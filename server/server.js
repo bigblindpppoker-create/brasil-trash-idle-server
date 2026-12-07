@@ -296,7 +296,11 @@ const server = http.createServer(async (req, res) => {
       if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
       // O mapa do corpo vale quando é válido (o save pode estar com o
       // mapa anterior: o jogador trocou de mapa e ainda não salvou).
-      const bodyMapId = (typeof body.mapId === 'string' && rules.MAPS.some(m => m.id === body.mapId)) ? body.mapId : null;
+      // 'boate' explícito no corpo vale como Boate (não está em MAPS,
+      // mas é um mapa válido): sem isso, o fallback para save.map
+      // rolava drop/ticket de farm num saque da Boate.
+      const bodyMapId = body.mapId === 'boate' ? 'boate'
+        : (typeof body.mapId === 'string' && rules.MAPS.some(m => m.id === body.mapId)) ? body.mapId : null;
       const mapId = bodyMapId || (save.map && save.map.id);
       // Na Boate não cai item nem ticket: o único drop lá é o recruta na saída.
       if (mapId === 'boate') return sendJson(res, 200, { drop: null, ticket: false, tickets: save.tickets || 0, sinceDrop: save.sinceDrop || 0 });
@@ -328,7 +332,11 @@ const server = http.createServer(async (req, res) => {
       if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
       const count = Math.max(0, Math.min(10000, Math.floor(Number(body.count) || 0)));
       if (!count) return sendJson(res, 200, { drops: [], tickets: 0, sinceDrop: save.sinceDrop || 0, ticketsTotal: save.tickets || 0 });
-      const bodyMapId = (typeof body.mapId === 'string' && rules.MAPS.some(m => m.id === body.mapId)) ? body.mapId : null;
+      // 'boate' explícito no corpo vale como Boate (ver /api/event/loot):
+      // sem isso, o fallback para save.map rolava drop/ticket de farm
+      // num lote da Boate.
+      const bodyMapId = body.mapId === 'boate' ? 'boate'
+        : (typeof body.mapId === 'string' && rules.MAPS.some(m => m.id === body.mapId)) ? body.mapId : null;
       const mapId = bodyMapId || (save.map && save.map.id);
       if (mapId === 'boate') return sendJson(res, 200, { drops: [], tickets: 0, sinceDrop: save.sinceDrop || 0, ticketsTotal: save.tickets || 0 });
       const map = rules.MAPS.find(m => m.id === mapId);
