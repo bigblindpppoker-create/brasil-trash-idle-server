@@ -401,6 +401,7 @@
     S.kills = Math.max(0, int(save.kills, 0));
     S.tickets = Math.max(0, int(save.tickets, 0));
     S.vip = bool(save.vip, false); // VIP só vale se o servidor guardou (só pagamento marca)
+   
     S.equipped = arr(save.equipped).filter(function (i) {
       return i && typeof i.name === 'string' && Number.isFinite(Number(i.bonus));
     });

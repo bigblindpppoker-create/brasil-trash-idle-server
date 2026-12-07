@@ -259,9 +259,6 @@ canvas{width:100%;height:100%;background:#111;border:0;border-radius:0;image-ren
 .drop-ico{width:34px;height:34px;object-fit:contain;image-rendering:pixelated;flex:none}
 .drop-ico-sm{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;vertical-align:-5px;margin-right:3px}
 .empty{color:var(--muted);font-size:14px;line-height:1.55}
-.vipbox{background:linear-gradient(160deg,#2b2103,#171a17);border:1px solid #8a6d1f;border-radius:12px;padding:14px}
-.vipbox h3{margin:0 0 6px;color:var(--gold);font-size:16px}
-.vipbox p{color:#e7ddba;font-size:13.5px;line-height:1.55;margin:0 0 10px}
 .market-item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:9px 2px;font-size:14px}
 .market-item b{color:var(--gold);white-space:nowrap}
 dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:14px;max-width:440px;width:calc(100% - 32px);padding:22px}
@@ -1092,6 +1089,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           <h2>⚡ BUFFS ATIVOS</h2>
           <div class="shop-active-list" id="shopActiveList"></div>
         </div>
+        <div id="vipShopCard" aria-label="VIP à venda no Shop"></div>
         <div class="market-cat-head" id="shopCatHead">
           <svg width="30" height="30" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="13" y="1" width="7" height="4" fill="#000"/><rect x="14" y="2" width="5" height="2" fill="#f59e0b"/><rect x="10" y="4" width="9" height="4" fill="#000"/><rect x="11" y="5" width="7" height="2" fill="#f59e0b"/><rect x="7" y="7" width="10" height="4" fill="#000"/><rect x="8" y="8" width="8" height="2" fill="#f59e0b"/><rect x="9" y="10" width="6" height="4" fill="#000"/><rect x="10" y="11" width="4" height="2" fill="#f59e0b"/><rect x="7" y="13" width="6" height="4" fill="#000"/><rect x="8" y="14" width="4" height="2" fill="#f59e0b"/><rect x="5" y="16" width="6" height="7" fill="#000"/><rect x="6" y="17" width="4" height="5" fill="#f59e0b"/></svg>
           <div><h2 id="shopCatTitle">Todos os buffs</h2><p id="shopCatDesc">Tudo que a loja vende, sem filtro.</p></div>
@@ -1328,14 +1326,8 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
         </div>
         <p class="auto-note">Saqueia cada corpo sozinho, sem clicar na barrinha. Precisa do VIP ativo.</p>
       </div>
-      <div class="vipbox" id="vipBox">
-        <h3>👑 VIP — Farm 100% automático</h3>
-        <p>Sem VIP: saque e poção são na mão — a cada abate você clica em <b>Saquear</b>, um por um, e cura por conta própria.<br>Com VIP: o loot é saqueado sozinho, a <b>poção de vida é usada sozinha</b> quando o HP cai abaixo do limite e o <b>revive levanta sozinho</b> ao desmaiar.<br><br>Por enquanto o jogo é <b>100% gratuito</b>: ative o VIP sem pagar nada pra testar. O preço futuro já está definido (R$ 7,50 via Pix) e a cobrança entra só numa fase depois, quando o jogo estiver pronto.</p>
-        <button class="btn gold" id="openVipBtn" style="width:100%">Ativar VIP grátis (teste)</button>
-      </div>
       <div class="auto-controls">
         <button class="btn" id="lootBtn">🧤 Saquear loot (<span id="lootCount">0</span>)</button>
-        <button class="btn sec" id="pauseBtn">⏸ Pausar farm</button>
       </div>
 
       <h2>📜 REGISTRO DE FARM</h2>
@@ -1478,9 +1470,10 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
 <!-- COMPRA DE BUFF DO SHOP — os buffs são vendidos por dinheiro real
      (R$, via Pix), mas o pagamento via Pix ainda está em construção:
-     nada é cobrado. Igual à janela do VIP, nesta fase de testes o
+     nada é cobrado. Igual ao VIP no Shop, nesta fase de testes o
      player ativa o buff de graça pra testar, pelo tempo do pacote
-     escolhido (Luvas: 1h, 2h ou 3h; Aura: só 20min). Preenchida por openShopPix(). -->
+     escolhido (Luvas: 1h, 2h ou 3h; Aura: só 20min). Preenchida por openShopPix().
+     O VIP também é comprado aqui no Shop (openVipShop), pelo mesmo diálogo. -->
 <dialog id="shopPixDialog">
   <h3 class="pixelfont" style="font-size:13px;line-height:1.7;margin-top:0">SHOP — BUFF VIA PIX</h3>
   <p style="line-height:1.6;color:var(--muted)">Você escolheu este buff da loja oficial:</p>
@@ -1489,17 +1482,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn gold" id="shopPixConfirmBtn" type="button">Ativar grátis pra testar</button>
     <button class="btn sec" id="shopPixCloseBtn" type="button">Agora não</button>
-  </div>
-</dialog>
-
-<dialog id="vipDialog">
-  <h3 class="pixelfont" style="font-size:13px;line-height:1.7;margin-top:0">VIP — GRÁTIS NOS TESTES</h3>
-  <p style="line-height:1.6;color:var(--muted)">Farm 100% automático: todo loot saqueado sozinho, poção de vida usada sozinha quando o HP cai abaixo do limite e revive automático ao desmaiar — sem clicar um por um.</p>
-  <div class="pixcode">Estrutura do Pix preparada pra fase final<br>Preço futuro do VIP: R$ 7,50 — hoje: R$ 0,00</div>
-  <p style="font-size:13.5px;color:var(--muted);line-height:1.55">Nenhum pagamento é feito agora: o Pix entra só depois que o jogo estiver pronto. Toque abaixo pra ativar o VIP de graça e testar o farm automático.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn gold" id="confirmVipBtn">Ativar VIP grátis</button>
-    <button class="btn sec" id="closeVipBtn">Cancelar</button>
   </div>
 </dialog>
 
@@ -1688,7 +1670,7 @@ function boateResetSession(){ boateEnteredAt = 0; boateAccumMs = 0; boateLastTs 
    ticket pra começar uma Boate nova (sessão nova, contagem zerada). */
 function boateStayComplete(){ return inBoate() && !!boateEnteredAt && boateElapsedMs() >= BOATE_STAY_MS; }
 function boateTick(ts){
-  if(!inBoate() || !boateEnteredAt || !S.fighter || S.paused || isPlayerDead()){ boateLastTs = ts; return; }
+  if(!inBoate() || !boateEnteredAt || !S.fighter || isPlayerDead()){ boateLastTs = ts; return; }
   var gs = $("gameScreen"); if(!gs || gs.classList.contains("hidden")){ boateLastTs = ts; return; }
   if(!boateLastTs){ boateLastTs = ts; return; }
   var dt = ts - boateLastTs; boateLastTs = ts;
@@ -1696,7 +1678,7 @@ function boateTick(ts){
   boateAccumMs += dt;
 }
 function isGameActive(){
-  if(!S.fighter || S.paused) return false;
+  if(!S.fighter) return false;
   var gs = $("gameScreen"); if(!gs || gs.classList.contains("hidden")) return false;
   if(isPlayerDead()) return false;
   return true;
@@ -1777,7 +1759,7 @@ function isPlayerDead(){ return !!(S.fighter && S.hp != null && S.hp <= 0); }
 
 /* ================= ESTADO (sessão) ================= */
 var S = { name:"", fighter:null, map:MAPS[0], level:2, xp:0, hp:null, gold:0, kills:0, vip:false, tickets:0,
-          equipped:[], inventory:[], potions:{}, revives:{}, recruits:[], rmtListings:[], buffs:{}, activeBuffs:[], bags:0, sinceDrop:0, paused:false, startedAt:Date.now(),
+          equipped:[], inventory:[], potions:{}, revives:{}, recruits:[], rmtListings:[], buffs:{}, activeBuffs:[], bags:0, sinceDrop:0, startedAt:Date.now(),
           autoPotions:true, potionThreshold:70, autoLoot:false, autoRevive:false, recruitPity:0,
           starterId:null, charState:{} }; /* starterId: o lutador inicial escolhido; charState: nível/XP/HP guardados de CADA membro da equipe, pra troca de personagem manter o progresso de cada um; recruitPity: saídas vitoriosas da Boate seguidas sem recruta — a cada 5, a próxima saída garante um recruta (ver rollCaravanaOnExit) */
 var selectedFighter = null;
@@ -2741,8 +2723,9 @@ $("pixDialogCloseBtn").addEventListener("click", function(){ var d = $("pixDialo
    player pra player. Os buffs são vendidos por DINHEIRO REAL (R$,
    via Pix), em pacotes de tempo — o pagamento via Pix ainda está em
    construção, então nesta fase de testes a ativação é GRÁTIS pela
-   janela do Shop (openShopPix), igual ao VIP: nada é cobrado, mas o
-   buff ativa de verdade, pelo tempo do pacote.
+   janela do Shop (openShopPix): nada é cobrado, mas o
+   buff ativa de verdade, pelo tempo do pacote. O VIP também é
+   comprado aqui no Shop (openVipShop), pelo mesmo diálogo.
    - BUFFS: o catálogo. Cada buff tem options: os pacotes à venda,
      { hours, price } com o preço oficial em R$.
    - LUVAS DE SAQUE ("luvas"): corta a dificuldade dos drops FORA da
@@ -2864,6 +2847,19 @@ function renderShopActive(){
   });
   if(!box.children.length) box.innerHTML = "<p class='shop-active-none'>Nenhum buff ativo no momento. Quando você ativar um buff, ele aparece aqui com o tempo que falta pra acabar.</p>";
 }
+/* cartão do VIP no Shop: mostra o status e o botão de comprar */
+function renderShopVip(){
+  var box = $("vipShopCard"); if(!box) return;
+  if(S.vip){
+    var until = Math.max(S.vipTrialUntil || 0, S.vipPaidUntil || 0);
+    var remain = (until && until > Date.now()) ? " · resta <b>" + fmtBuffTime(until - Date.now()) + "</b>" : "";
+    box.innerHTML = "<article class='buff-card' style='border-color:var(--gold)'><div class='buff-stage'>👑</div><h3 class='buff-name'>VIP</h3><p class='buff-effect'>Farm 100% automático</p><p class='buff-desc'>Loot saqueado sozinho, poção de vida usada sozinha abaixo do limite e revive automático ao desmaiar.</p><span class='buff-active-tag'>👑 VIP ATIVO" + remain + "</span></article>";
+    return;
+  }
+  box.innerHTML = "<article class='buff-card' style='border-color:var(--gold)'><div class='buff-stage'>👑</div><h3 class='buff-name'>VIP</h3><p class='buff-effect'>Farm 100% automático</p><p class='buff-desc'>Sem VIP, saque e poção são na mão — a cada abate você clica em <b>Saquear</b>, um por um. Com VIP, o loot é saqueado sozinho, a <b>poção de vida é usada sozinha</b> quando o HP cai abaixo do limite e o <b>revive levanta sozinho</b> ao desmaiar.</p><p class='buff-desc'>Preço oficial: <b>R$ 7,50 via Pix</b> — hoje: <b>R$ 0,00 (testes)</b>. Nesta fase, a ativação grátis vale 24 h, uma vez por conta.</p><div class='buff-options'><div class='buff-opt'><span class='dur'>VIP</span><span class='pr'>R$ 7,50<small>via Pix</small></span><button class='btn' id='vipShopBuyBtn' type='button' aria-label='Comprar VIP por R$ 7,50 via Pix'>Comprar</button></div></div></article>";
+  var btn = $("vipShopBuyBtn"); if(btn && typeof openVipShop === "function") btn.addEventListener("click", openVipShop);
+}
+
 function renderShop(){
   if(!S.buffs) S.buffs = {};
   if(!S.activeBuffs) S.activeBuffs = [];
@@ -2884,6 +2880,7 @@ function renderShop(){
   var title = $("shopCatTitle"); if(title) title.textContent = cat.title;
   var desc = $("shopCatDesc"); if(desc) desc.textContent = cat.desc;
   renderShopActive();
+  renderShopVip();
   /* grade de buffs da categoria aberta */
   var grid = $("buffGrid"); if(!grid) return;
   grid.innerHTML = "";
@@ -2957,8 +2954,8 @@ function activateShopBuff(){
   renderDropInfo();
   updateHUD();
 }
-$("shopPixConfirmBtn").addEventListener("click", activateShopBuff);
-$("shopPixCloseBtn").addEventListener("click", function(){ pendingShopBuff = null; var d = $("shopPixDialog"); if(d && d.open) d.close(); });
+$("shopPixConfirmBtn").addEventListener("click", function(){ if(pendingVipPurchase){ confirmVipPurchase(); return; } activateShopBuff(); });
+$("shopPixCloseBtn").addEventListener("click", function(){ pendingShopBuff = null; pendingVipPurchase = false; var d = $("shopPixDialog"); if(d && d.open) d.close(); });
 /* relógio dos buffs: a cada 1s atualiza as contagens regressivas
    (painel de ativos, cartões e painel do jogador) e, quando um buff
    acaba, avisa no log e re-renderiza o que estiver na tela */
@@ -4466,10 +4463,6 @@ cv.addEventListener("click", function(e){
   npcs.forEach(function(n){ var d=Math.hypot(n.x-x,n.y-y); if(d<bd){bd=d;best=n;} });
   if(best && bd < 90){ var near = nearestNpc(); log("🎯 Seu lutador sempre vai no <b>inimigo mais próximo</b>"+(near && near!==best ? " — não é esse que você clicou." : "!")+" Quando ele cair, vai pro próximo mais próximo."); }
 });
-$("pauseBtn").addEventListener("click", function(){
-  S.paused = !S.paused;
-  $("pauseBtn").textContent = S.paused ? "▶ Retomar farm" : "⏸ Pausar farm";
-});
 $("chatSendBtn").addEventListener("click", sendChat);
 $("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); sendChat(); } });
 /* ================= CARAVANA — quem viu a briga na Boate =================
@@ -5207,200 +5200,198 @@ function loop(ts){
   player.moving = false;
   npcs.forEach(function(n){ n.moving = false; });
   var currentDuelist = getDuelist();
-  if(!S.paused){
-    if(npcs.length < 3 && ts - lastSpawn > 500 && !boateStayComplete()){ spawnNpc(); lastSpawn = ts; currentDuelist = getDuelist(); }
-    /* ---------- movimento dos inimigos: sempre em direção ao jogador, com passo de verdade ---------- */
-    if(currentDuelist){
-      var waitingList = npcs.filter(function(n){ return n !== currentDuelist; });
-      npcs.forEach(function(n){
-        var isDuelist = (n === currentDuelist);
-        var destX, destY, stopDist;
-        if(isDuelist){
-          /* quem duela vai direto pro jogador e para na distância de duelo */
-          destX = player.x; destY = player.y; stopDist = 56;
-        } else {
-          /* quem espera forma um círculo em volta do jogador e aguarda a vez */
-          var wi = waitingList.indexOf(n);
-          var ang = -Math.PI/2 + wi * (Math.PI*2 / Math.max(4, waitingList.length)) + 0.35;
-          var radius = 108;
-          destX = player.x + Math.cos(ang) * radius;
-          destY = player.y + Math.sin(ang) * radius * 0.82;
-          destX = Math.max(46, Math.min(914, destX));
-          destY = Math.max(62, Math.min(548, destY));
-          stopDist = 7;
-        }
-        var ndx = destX - n.x, ndy = destY - n.y, ndist = Math.hypot(ndx, ndy);
-        if(ndist > stopDist){
-          var nsp = (isDuelist ? 0.85 : 0.72) * dtFactor;
-          var step = Math.min(nsp, ndist - stopDist);
-          if(step <= 0) step = 0;
-          var nmx = ndx/ndist*step, nmy = ndy/ndist*step;
-          n.x += nmx; n.y += nmy;
-          n.vx = nmx; n.vy = nmy;
-          n.moving = true;
-          if(Math.abs(ndx) > 4) n.face = ndx >= 0 ? 1 : -1;
-          n.dir = dirFromVec(ndx, ndy, n.dir); /* vira pro sentido em que está andando — nunca de ré */
-          if(!REDUCED_MOTION){
-            n.walkPhase += step * 0.125;
-            var nSin = Math.sin(n.walkPhase);
-            if(n.prevStepSin <= 0 && nSin > 0 || n.prevStepSin >= 0 && nSin < 0){
-              walkDust.push({ x: n.x - n.face*6, y: n.y + 27, vx: -nmx*0.22 + (Math.random()-0.5)*0.35, vy: -0.3 - Math.random()*0.25, life: 22, max: 22, r: 1.8 + Math.random()*1.8 });
-              if(walkDust.length > 44) walkDust.shift();
-            }
-            n.prevStepSin = nSin;
-          }
-        } else {
-          /* chegou: duelista encara o jogador; quem espera também fica de frente pra ele */
-          if(Math.abs(player.x - n.x) > 4) n.face = player.x >= n.x ? 1 : -1;
-          n.dir = dirFromVec(player.x - n.x, player.y - n.y, n.dir);
-        }
-        n.x = Math.max(36, Math.min(924, n.x));
-        n.y = Math.max(54, Math.min(556, n.y));
-      });
-    }
-    var t = currentDuelist;
-    player.target = t;
-    if(t){
-      var dx = t.x - player.x, dy = t.y - player.y, dist = Math.hypot(dx,dy);
-      if(Math.abs(dx) > 4) player.face = dx >= 0 ? 1 : -1;
-      /* andando, vira pro sentido do passo; parado no alcance, vira de frente pro inimigo do duelo */
-      player.dir = dirFromVec(dx, dy, player.dir);
-      if(dist > S.fighter.range){
-        var sp = 2.0 * dtFactor;
-        var mx = dx/dist*sp, my = dy/dist*sp;
-        player.x += mx; player.y += my;
-        player.vx = mx; player.vy = my;
-        player.moving = true;
-        /* a fase da caminhada avança pela DISTÂNCIA percorrida (não pelo relógio):
-           os passos acompanham o chão, sem deslizar nem patinar */
+  if(npcs.length < 3 && ts - lastSpawn > 500 && !boateStayComplete()){ spawnNpc(); lastSpawn = ts; currentDuelist = getDuelist(); }
+  /* ---------- movimento dos inimigos: sempre em direção ao jogador, com passo de verdade ---------- */
+  if(currentDuelist){
+    var waitingList = npcs.filter(function(n){ return n !== currentDuelist; });
+    npcs.forEach(function(n){
+      var isDuelist = (n === currentDuelist);
+      var destX, destY, stopDist;
+      if(isDuelist){
+        /* quem duela vai direto pro jogador e para na distância de duelo */
+        destX = player.x; destY = player.y; stopDist = 56;
+      } else {
+        /* quem espera forma um círculo em volta do jogador e aguarda a vez */
+        var wi = waitingList.indexOf(n);
+        var ang = -Math.PI/2 + wi * (Math.PI*2 / Math.max(4, waitingList.length)) + 0.35;
+        var radius = 108;
+        destX = player.x + Math.cos(ang) * radius;
+        destY = player.y + Math.sin(ang) * radius * 0.82;
+        destX = Math.max(46, Math.min(914, destX));
+        destY = Math.max(62, Math.min(548, destY));
+        stopDist = 7;
+      }
+      var ndx = destX - n.x, ndy = destY - n.y, ndist = Math.hypot(ndx, ndy);
+      if(ndist > stopDist){
+        var nsp = (isDuelist ? 0.85 : 0.72) * dtFactor;
+        var step = Math.min(nsp, ndist - stopDist);
+        if(step <= 0) step = 0;
+        var nmx = ndx/ndist*step, nmy = ndy/ndist*step;
+        n.x += nmx; n.y += nmy;
+        n.vx = nmx; n.vy = nmy;
+        n.moving = true;
+        if(Math.abs(ndx) > 4) n.face = ndx >= 0 ? 1 : -1;
+        n.dir = dirFromVec(ndx, ndy, n.dir); /* vira pro sentido em que está andando — nunca de ré */
         if(!REDUCED_MOTION){
-          player.walkPhase += sp * 0.115;
-          var stepSin = Math.sin(player.walkPhase);
-          if(player.prevStepSin <= 0 && stepSin > 0 || player.prevStepSin >= 0 && stepSin < 0){
-            /* pé tocou o chão: poeirinha atrás, no sentido contrário ao passo */
-            walkDust.push({ x: player.x - player.face*10, y: player.y + 30, vx: -mx*0.25 + (Math.random()-0.5)*0.4, vy: -0.35 - Math.random()*0.3, life: 26, max: 26, r: 3 + Math.random()*3 });
-            if(walkDust.length > 26) walkDust.shift();
+          n.walkPhase += step * 0.125;
+          var nSin = Math.sin(n.walkPhase);
+          if(n.prevStepSin <= 0 && nSin > 0 || n.prevStepSin >= 0 && nSin < 0){
+            walkDust.push({ x: n.x - n.face*6, y: n.y + 27, vx: -nmx*0.22 + (Math.random()-0.5)*0.35, vy: -0.3 - Math.random()*0.25, life: 22, max: 22, r: 1.8 + Math.random()*1.8 });
+            if(walkDust.length > 44) walkDust.shift();
           }
-          player.prevStepSin = stepSin;
+          n.prevStepSin = nSin;
         }
-      } else if(ts - player.lastAtk > S.fighter.atkMs){
-        player.lastAtk = ts;
-        /* avanço do ataque: guarda a direção pro alvo; o vaivém leve
-           pra frente e pra trás é aplicado só no desenho (sem mexer na posição real) */
-        player.lungeStart = ts;
-        if(dist > 0.001){ player.lungeDx = dx / dist; player.lungeDy = dy / dist; }
-        /* dano do lutador em campo: o dano total (nível + equipamento)
-           passa pela DEFESA do inimigo do mapa — mesma regra dos dois
-           lados: redução em porcentagem com teto de 60% e pelo menos
-           1 de dano por golpe, em qualquer mapa */
-        var dmg = applyDefReduction(totalDmg(), enemyDef());
-        t.hp -= dmg; t.lastHurtAt = ts;
-        t.struckByPlayer = true; /* o jogador bateu PRIMEIRO neste duelo: só a partir daqui o duelista pode revidar */
-        parts.push({x:t.x, y:t.y-34, txt:"-"+dmg, life:42, col: S.fighter.isRecruit ? (S.fighter.dmgCol || "#fca5a5") : (S.fighter.id === "santo" ? "#f87171" : (S.fighter.id === "mosqueteiro" ? "#ef4444" : (S.fighter.id === "baleia" ? "#7dd3fc" : (S.fighter.dmgCol || "#fca5a5"))))});
-        if(S.fighter.id === "santo"){
-          /* Santo Paulo: SEM bombinha — o golpe é uma EXPLOSÃO pegando fogo SOBRE o oponente,
-             predominantemente VERMELHA (ver explosions): bola de fogo em camadas, línguas de
-             chama tremulando, núcleo quente e brasas vermelhas voando. */
-          explosions.push({ x:t.x, y:t.y-6, life:30, max:30, seed: Math.random()*6.2832 });
-          if(explosions.length > 6) explosions.shift();
-          var emberCols = ["#ef4444","#dc2626","#f97316","#fbbf24","#b91c1c","#ff3b1f"];
-          for(var ei = 0; ei < 14; ei++){
-            var eang = Math.random() * 6.2832, esp = 1.1 + Math.random() * 2.8;
-            sparks.push({ x:t.x, y:t.y-6, vx:Math.cos(eang)*esp, vy:Math.sin(eang)*esp - 1.1, life:18 + Math.random()*12, max:30, col: emberCols[ei % emberCols.length] });
-          }
-        } else if(S.fighter.id === "mancha"){
-          /* Mancha Verde fica inteira e parada: o golpe é o sinal de murro/impacto SOBRE o oponente, junto do dano */
-          impacts.push({ x:t.x, y:t.y-6, life:22, max:22, seed: Math.random()*6.2832 });
-          if(impacts.length > 6) impacts.shift();
-          for(var si = 0; si < 7; si++){
-            var sang = Math.random() * 6.2832, ssp = 1 + Math.random() * 2.4;
-            sparks.push({ x:t.x, y:t.y-6, vx:Math.cos(sang)*ssp, vy:Math.sin(sang)*ssp - 0.9, life:16 + Math.random()*8, max:24, col: si % 2 ? "#fde68a" : "#ffffff" });
-          }
-        } else if(S.fighter.id === "mosqueteiro"){
-          /* Mosqueteiro: CORTE DE ESPADA COM SANGUE PINGANDO sobre o oponente (ver slashes):
-             rasgo diagonal bem visível, sangue escorrendo em filetes e gotas caindo do corte,
-             mais respingos de sangue voando no impacto da lâmina. */
-          slashes.push({ x:t.x, y:t.y-6, life:46, max:46, seed: Math.random()*6.2832, flip: player.face || 1 });
-          if(slashes.length > 6) slashes.shift();
-          var bloodCols = ["#dc2626","#b91c1c","#ef4444","#991b1b","#7f1d1d"];
-          for(var bi2 = 0; bi2 < 12; bi2++){
-            var bang = Math.random() * 6.2832, bsp = 1 + Math.random() * 2.6;
-            sparks.push({ x:t.x, y:t.y-6, vx:Math.cos(bang)*bsp, vy:Math.sin(bang)*bsp - 0.7, life:16 + Math.random()*10, max:26, col: bloodCols[bi2 % bloodCols.length] });
-          }
-        } else if(S.fighter.id === "baleia"){
-          /* Baleia: SEM gotinha — o golpe é um MONTE DE ÁGUA CAINDO sobre o oponente
-             (ver waters): tromba d'água grossa despencando de cima, chuva pesada em
-             volta, espuma e respingos voando e poça se abrindo no chão do impacto. */
-          waters.push({ x:t.x, y:t.y-6, life:46, max:46, seed: Math.random()*6.2832 });
-          if(waters.length > 6) waters.shift();
-          var waterCols = ["#38bdf8","#0ea5e9","#7dd3fc","#0284c7","#e0f2fe","#ffffff"];
-          for(var wi2 = 0; wi2 < 16; wi2++){
-            var wang = -Math.PI/2 + (Math.random()-0.5) * 1.9, wsp = 1.4 + Math.random() * 2.8;
-            sparks.push({ x:t.x + (Math.random()-0.5)*22, y:t.y+8, vx:Math.cos(wang)*wsp, vy:Math.sin(wang)*wsp - 0.6, life:16 + Math.random()*10, max:26, col: waterCols[wi2 % waterCols.length] });
-          }
-        } else if(S.fighter.isRecruit || RECRUIT_FX[S.fighter.id]){
-          /* membro da máfia em campo OU um dos 4 novos iniciais: o golpe
-             é o DELE, com o efeito próprio de cada um (ver RECRUIT_FX /
-             recruitAttackFx) — Lucas fura com o garfo, Higor dá o soco
-             azul igual ao murro da Mancha, Larissa explode o rojão e
-             Tereza arremessa o leque */
-          recruitAttackFx(S.fighter, t);
-        }
-        if(t.hp <= 0){ npcs.splice(npcs.indexOf(t),1); player.target = null; onKill(t); }
+      } else {
+        /* chegou: duelista encara o jogador; quem espera também fica de frente pra ele */
+        if(Math.abs(player.x - n.x) > 4) n.face = player.x >= n.x ? 1 : -1;
+        n.dir = dirFromVec(player.x - n.x, player.y - n.y, n.dir);
       }
-      /* ataque do inimigo duelista — DEPOIS do ataque do jogador: no duelo,
-         quem bate PRIMEIRO é o JOGADOR. Este bloco roda em seguida, no mesmo
-         quadro, e só se o duelista ainda estiver vivo (npcs.indexOf) — quem
-         caiu no golpe do jogador NÃO revida. E como o alcance do inimigo é
-         maior que o do jogador, ele só pode atacar DEPOIS de já ter levado
-         o primeiro golpe do jogador neste duelo (t.struckByPlayer): sem
-         isso, ele acertaria o jogador durante a aproximação/recarga, antes
-         da vez do jogador. Quando ele está colado no jogador, ele também
-         ataca — o disparo do avanço dele (o vaivém é aplicado só no
-         desenho). O intervalo do golpe dele é o npcAtkMs do mapa
-         (Segurança da Boate: 7000ms; demais mapas: 980ms).
-         Na Boate, quando o tempo de permanência já foi cumprido, os
-         Seguranças param de atacar (ficam passivos) pra saída ser segura
-         — ver boateStayComplete. */
-      if(npcs.indexOf(t) !== -1 && t.struckByPlayer && dist <= 66 && ts - (t.lastAtk || 0) > (S.map.npcAtkMs || 980) && !boateStayComplete()){
-        t.lastAtk = ts; t.lungeStart = ts;
-        if(dist > 0.001){ t.lungeDx = -dx / dist; t.lungeDy = -dy / dist; }
-        /* dano do golpe do duelista: faixa calculada do ATK do inimigo
-           (ver enemyDmgRange — a Nóinha, ATK 6, tira de 3 a 4 de HP por
-           golpe; o Segurança, ATK 3, tira 1 a 2). Esse dano bruto passa
-           pela DEFESA de quem está em campo: a DEF (que cresce por
-           nível) vira redução em porcentagem, com teto de 60% — e o
-           golpe sempre tira pelo menos 1 de HP, em qualquer mapa, pra
-           ninguém ficar imortal só com DEF. É esse HP que a barrinha
-           dos 4 lutadores iniciais mostra. Zerou? Ele cai: sem revive,
-           outro membro da equipe com vida entra em campo
-           automaticamente; o Posto de Saúde só vem quando TODA a
-           equipe está sem vida — sem cura automática ao morrer. */
-        var eDmgRaw = enemyDmgRaw(S.map);
-        var eDmg = applyDefReduction(eDmgRaw, playerDef());
-        player.lastHurtAt = ts;
-        if(S.hp == null) S.hp = playerMaxHp();
-        S.hp = Math.max(0, playerCurrHp() - eDmg);
-        if(S.hp <= 0){
-          /* morreu: com "Usar Revive ao desmaiar" ligado e revive na
-             mochila, levanta pelo revive (Água 10% / Glicose 100%);
-             sem revive, se outro membro da equipe ainda tem vida, ele
-             entra em campo AUTOMATICAMENTE e a luta continua; só vai
-             pro Posto de Saúde quando TODA a equipe está sem vida —
-             aí sim o HP fica em 0 e a enfermeira cura todo mundo lá */
-          if(!tryAutoRevive()){
-            S.hp = 0;
-            if(!autoSwapAfterDeath()){
-              sendToPosto();
-              return;
-            }
+      n.x = Math.max(36, Math.min(924, n.x));
+      n.y = Math.max(54, Math.min(556, n.y));
+    });
+  }
+  var t = currentDuelist;
+  player.target = t;
+  if(t){
+    var dx = t.x - player.x, dy = t.y - player.y, dist = Math.hypot(dx,dy);
+    if(Math.abs(dx) > 4) player.face = dx >= 0 ? 1 : -1;
+    /* andando, vira pro sentido do passo; parado no alcance, vira de frente pro inimigo do duelo */
+    player.dir = dirFromVec(dx, dy, player.dir);
+    if(dist > S.fighter.range){
+      var sp = 2.0 * dtFactor;
+      var mx = dx/dist*sp, my = dy/dist*sp;
+      player.x += mx; player.y += my;
+      player.vx = mx; player.vy = my;
+      player.moving = true;
+      /* a fase da caminhada avança pela DISTÂNCIA percorrida (não pelo relógio):
+         os passos acompanham o chão, sem deslizar nem patinar */
+      if(!REDUCED_MOTION){
+        player.walkPhase += sp * 0.115;
+        var stepSin = Math.sin(player.walkPhase);
+        if(player.prevStepSin <= 0 && stepSin > 0 || player.prevStepSin >= 0 && stepSin < 0){
+          /* pé tocou o chão: poeirinha atrás, no sentido contrário ao passo */
+          walkDust.push({ x: player.x - player.face*10, y: player.y + 30, vx: -mx*0.25 + (Math.random()-0.5)*0.4, vy: -0.35 - Math.random()*0.3, life: 26, max: 26, r: 3 + Math.random()*3 });
+          if(walkDust.length > 26) walkDust.shift();
+        }
+        player.prevStepSin = stepSin;
+      }
+    } else if(ts - player.lastAtk > S.fighter.atkMs){
+      player.lastAtk = ts;
+      /* avanço do ataque: guarda a direção pro alvo; o vaivém leve
+         pra frente e pra trás é aplicado só no desenho (sem mexer na posição real) */
+      player.lungeStart = ts;
+      if(dist > 0.001){ player.lungeDx = dx / dist; player.lungeDy = dy / dist; }
+      /* dano do lutador em campo: o dano total (nível + equipamento)
+         passa pela DEFESA do inimigo do mapa — mesma regra dos dois
+         lados: redução em porcentagem com teto de 60% e pelo menos
+         1 de dano por golpe, em qualquer mapa */
+      var dmg = applyDefReduction(totalDmg(), enemyDef());
+      t.hp -= dmg; t.lastHurtAt = ts;
+      t.struckByPlayer = true; /* o jogador bateu PRIMEIRO neste duelo: só a partir daqui o duelista pode revidar */
+      parts.push({x:t.x, y:t.y-34, txt:"-"+dmg, life:42, col: S.fighter.isRecruit ? (S.fighter.dmgCol || "#fca5a5") : (S.fighter.id === "santo" ? "#f87171" : (S.fighter.id === "mosqueteiro" ? "#ef4444" : (S.fighter.id === "baleia" ? "#7dd3fc" : (S.fighter.dmgCol || "#fca5a5"))))});
+      if(S.fighter.id === "santo"){
+        /* Santo Paulo: SEM bombinha — o golpe é uma EXPLOSÃO pegando fogo SOBRE o oponente,
+           predominantemente VERMELHA (ver explosions): bola de fogo em camadas, línguas de
+           chama tremulando, núcleo quente e brasas vermelhas voando. */
+        explosions.push({ x:t.x, y:t.y-6, life:30, max:30, seed: Math.random()*6.2832 });
+        if(explosions.length > 6) explosions.shift();
+        var emberCols = ["#ef4444","#dc2626","#f97316","#fbbf24","#b91c1c","#ff3b1f"];
+        for(var ei = 0; ei < 14; ei++){
+          var eang = Math.random() * 6.2832, esp = 1.1 + Math.random() * 2.8;
+          sparks.push({ x:t.x, y:t.y-6, vx:Math.cos(eang)*esp, vy:Math.sin(eang)*esp - 1.1, life:18 + Math.random()*12, max:30, col: emberCols[ei % emberCols.length] });
+        }
+      } else if(S.fighter.id === "mancha"){
+        /* Mancha Verde fica inteira e parada: o golpe é o sinal de murro/impacto SOBRE o oponente, junto do dano */
+        impacts.push({ x:t.x, y:t.y-6, life:22, max:22, seed: Math.random()*6.2832 });
+        if(impacts.length > 6) impacts.shift();
+        for(var si = 0; si < 7; si++){
+          var sang = Math.random() * 6.2832, ssp = 1 + Math.random() * 2.4;
+          sparks.push({ x:t.x, y:t.y-6, vx:Math.cos(sang)*ssp, vy:Math.sin(sang)*ssp - 0.9, life:16 + Math.random()*8, max:24, col: si % 2 ? "#fde68a" : "#ffffff" });
+        }
+      } else if(S.fighter.id === "mosqueteiro"){
+        /* Mosqueteiro: CORTE DE ESPADA COM SANGUE PINGANDO sobre o oponente (ver slashes):
+           rasgo diagonal bem visível, sangue escorrendo em filetes e gotas caindo do corte,
+           mais respingos de sangue voando no impacto da lâmina. */
+        slashes.push({ x:t.x, y:t.y-6, life:46, max:46, seed: Math.random()*6.2832, flip: player.face || 1 });
+        if(slashes.length > 6) slashes.shift();
+        var bloodCols = ["#dc2626","#b91c1c","#ef4444","#991b1b","#7f1d1d"];
+        for(var bi2 = 0; bi2 < 12; bi2++){
+          var bang = Math.random() * 6.2832, bsp = 1 + Math.random() * 2.6;
+          sparks.push({ x:t.x, y:t.y-6, vx:Math.cos(bang)*bsp, vy:Math.sin(bang)*bsp - 0.7, life:16 + Math.random()*10, max:26, col: bloodCols[bi2 % bloodCols.length] });
+        }
+      } else if(S.fighter.id === "baleia"){
+        /* Baleia: SEM gotinha — o golpe é um MONTE DE ÁGUA CAINDO sobre o oponente
+           (ver waters): tromba d'água grossa despencando de cima, chuva pesada em
+           volta, espuma e respingos voando e poça se abrindo no chão do impacto. */
+        waters.push({ x:t.x, y:t.y-6, life:46, max:46, seed: Math.random()*6.2832 });
+        if(waters.length > 6) waters.shift();
+        var waterCols = ["#38bdf8","#0ea5e9","#7dd3fc","#0284c7","#e0f2fe","#ffffff"];
+        for(var wi2 = 0; wi2 < 16; wi2++){
+          var wang = -Math.PI/2 + (Math.random()-0.5) * 1.9, wsp = 1.4 + Math.random() * 2.8;
+          sparks.push({ x:t.x + (Math.random()-0.5)*22, y:t.y+8, vx:Math.cos(wang)*wsp, vy:Math.sin(wang)*wsp - 0.6, life:16 + Math.random()*10, max:26, col: waterCols[wi2 % waterCols.length] });
+        }
+      } else if(S.fighter.isRecruit || RECRUIT_FX[S.fighter.id]){
+        /* membro da máfia em campo OU um dos 4 novos iniciais: o golpe
+           é o DELE, com o efeito próprio de cada um (ver RECRUIT_FX /
+           recruitAttackFx) — Lucas fura com o garfo, Higor dá o soco
+           azul igual ao murro da Mancha, Larissa explode o rojão e
+           Tereza arremessa o leque */
+        recruitAttackFx(S.fighter, t);
+      }
+      if(t.hp <= 0){ npcs.splice(npcs.indexOf(t),1); player.target = null; onKill(t); }
+    }
+    /* ataque do inimigo duelista — DEPOIS do ataque do jogador: no duelo,
+       quem bate PRIMEIRO é o JOGADOR. Este bloco roda em seguida, no mesmo
+       quadro, e só se o duelista ainda estiver vivo (npcs.indexOf) — quem
+       caiu no golpe do jogador NÃO revida. E como o alcance do inimigo é
+       maior que o do jogador, ele só pode atacar DEPOIS de já ter levado
+       o primeiro golpe do jogador neste duelo (t.struckByPlayer): sem
+       isso, ele acertaria o jogador durante a aproximação/recarga, antes
+       da vez do jogador. Quando ele está colado no jogador, ele também
+       ataca — o disparo do avanço dele (o vaivém é aplicado só no
+       desenho). O intervalo do golpe dele é o npcAtkMs do mapa
+       (Segurança da Boate: 7000ms; demais mapas: 980ms).
+       Na Boate, quando o tempo de permanência já foi cumprido, os
+       Seguranças param de atacar (ficam passivos) pra saída ser segura
+       — ver boateStayComplete. */
+    if(npcs.indexOf(t) !== -1 && t.struckByPlayer && dist <= 66 && ts - (t.lastAtk || 0) > (S.map.npcAtkMs || 980) && !boateStayComplete()){
+      t.lastAtk = ts; t.lungeStart = ts;
+      if(dist > 0.001){ t.lungeDx = -dx / dist; t.lungeDy = -dy / dist; }
+      /* dano do golpe do duelista: faixa calculada do ATK do inimigo
+         (ver enemyDmgRange — a Nóinha, ATK 6, tira de 3 a 4 de HP por
+         golpe; o Segurança, ATK 3, tira 1 a 2). Esse dano bruto passa
+         pela DEFESA de quem está em campo: a DEF (que cresce por
+         nível) vira redução em porcentagem, com teto de 60% — e o
+         golpe sempre tira pelo menos 1 de HP, em qualquer mapa, pra
+         ninguém ficar imortal só com DEF. É esse HP que a barrinha
+         dos 4 lutadores iniciais mostra. Zerou? Ele cai: sem revive,
+         outro membro da equipe com vida entra em campo
+         automaticamente; o Posto de Saúde só vem quando TODA a
+         equipe está sem vida — sem cura automática ao morrer. */
+      var eDmgRaw = enemyDmgRaw(S.map);
+      var eDmg = applyDefReduction(eDmgRaw, playerDef());
+      player.lastHurtAt = ts;
+      if(S.hp == null) S.hp = playerMaxHp();
+      S.hp = Math.max(0, playerCurrHp() - eDmg);
+      if(S.hp <= 0){
+        /* morreu: com "Usar Revive ao desmaiar" ligado e revive na
+           mochila, levanta pelo revive (Água 10% / Glicose 100%);
+           sem revive, se outro membro da equipe ainda tem vida, ele
+           entra em campo AUTOMATICAMENTE e a luta continua; só vai
+           pro Posto de Saúde quando TODA a equipe está sem vida —
+           aí sim o HP fica em 0 e a enfermeira cura todo mundo lá */
+        if(!tryAutoRevive()){
+          S.hp = 0;
+          if(!autoSwapAfterDeath()){
+            sendToPosto();
+            return;
           }
         }
-        /* tomou o golpe e o HP caiu: confere a poção automática NA HORA,
-           no mesmo quadro do dano — se o HP cruzou o limite, a poção mais
-           fraca da mochila é usada imediatamente, sem depender do relógio */
-        tickAutoPotions();
       }
+      /* tomou o golpe e o HP caiu: confere a poção automática NA HORA,
+         no mesmo quadro do dano — se o HP cruzou o limite, a poção mais
+         fraca da mochila é usada imediatamente, sem depender do relógio */
+      tickAutoPotions();
     }
   }
   /* ---------- corpo do inimigo caído: o MESMO inimigo, deitado no chão, morto e sujo de sangue ----------
@@ -5471,7 +5462,7 @@ function loop(ts){
   var renderOrder = npcs.slice().sort(function(a,b){ return a.y - b.y; });
   renderOrder.forEach(function(n){
     n.wob += 0.05;
-    var nBlendTarget = (n.moving && !S.paused) ? 1 : 0;
+    var nBlendTarget = n.moving ? 1 : 0;
     n.moveBlend += (nBlendTarget - n.moveBlend) * 0.16;
     if(n.moveBlend < 0.01) n.moveBlend = nBlendTarget === 0 ? 0 : n.moveBlend;
     var nBlend = REDUCED_MOTION ? 0 : n.moveBlend;
@@ -5561,7 +5552,7 @@ function loop(ts){
     ctx.fillText(isDuel ? "⚔ DUELANDO" : "⏳ ESPERANDO A VEZ", nRX, nRY + 44);
   });
   /* ---------- ciclo de caminhada do lutador ---------- */
-  var blendTarget = (player.moving && !S.paused) ? 1 : 0;
+  var blendTarget = player.moving ? 1 : 0;
   player.moveBlend += (blendTarget - player.moveBlend) * 0.16;
   if(player.moveBlend < 0.01) player.moveBlend = blendTarget === 0 ? 0 : player.moveBlend;
   var blend = REDUCED_MOTION ? 0 : player.moveBlend;
@@ -5581,7 +5572,7 @@ function loop(ts){
   /* poeira dos passos */
   for(var di = walkDust.length - 1; di >= 0; di--){
     var dp = walkDust[di];
-    if(!S.paused){ dp.x += dp.vx; dp.y += dp.vy; dp.life--; }
+    dp.x += dp.vx; dp.y += dp.vy; dp.life--;
     if(dp.life <= 0){ walkDust.splice(di, 1); continue; }
     ctx.beginPath();
     ctx.arc(dp.x, dp.y, dp.r * (1.6 - dp.life / dp.max), 0, 6.2832);
@@ -5771,7 +5762,7 @@ function loop(ts){
   /* sinal de murro/impacto da Mancha Verde SOBRE o oponente: estrela de impacto + punho, junto do número de dano */
   for(var imi=impacts.length-1; imi>=0; imi--){
     var imp = impacts[imi];
-    if(!S.paused) imp.life--;
+    imp.life--;
     if(imp.life <= 0){ impacts.splice(imi,1); continue; }
     var iProg = 1 - imp.life / imp.max;
     var iScale = REDUCED_MOTION ? 1 : (0.55 + 0.65 * (1 - Math.pow(1 - Math.min(1, iProg * 2.2), 3)));
@@ -5842,7 +5833,7 @@ function loop(ts){
      ESCORRENDO em filetes do corte, formando gotas que PINGAM pra baixo. */
   for(var sli=slashes.length-1; sli>=0; sli--){
     var sl = slashes[sli];
-    if(!S.paused) sl.life--;
+    sl.life--;
     if(sl.life <= 0){ slashes.splice(sli,1); continue; }
     var slProg = 1 - sl.life / sl.max;
     var slAlpha = sl.life < 14 ? Math.max(0, sl.life / 14) : 1;
@@ -5963,7 +5954,7 @@ function loop(ts){
   };
   for(var exi=explosions.length-1; exi>=0; exi--){
     var ex = explosions[exi];
-    if(!S.paused) ex.life--;
+    ex.life--;
     if(ex.life <= 0){ explosions.splice(exi,1); continue; }
     var eProg = 1 - ex.life / ex.max;
     var eLifeFrac = ex.life / ex.max;
@@ -6030,7 +6021,7 @@ function loop(ts){
      no chão. Predominantemente azul — nada de gotinha solta no meio do caminho. */
   for(var wai=waters.length-1; wai>=0; wai--){
     var wa = waters[wai];
-    if(!S.paused) wa.life--;
+    wa.life--;
     if(wa.life <= 0){ waters.splice(wai,1); continue; }
     var wProg = 1 - wa.life / wa.max;
     var wAlpha = wa.life < 14 ? Math.max(0, wa.life / 14) : 1;
@@ -6145,7 +6136,7 @@ function loop(ts){
      amarelo no ponto do impacto — o choque dos fios desencapados dele */
   for(var boi=bolts.length-1; boi>=0; boi--){
     var bo = bolts[boi];
-    if(!S.paused) bo.life--;
+    bo.life--;
     if(bo.life <= 0){ bolts.splice(boi,1); continue; }
     var bAlpha = Math.max(0, bo.life / bo.max);
     var bProg = 1 - bo.life / bo.max;
@@ -6180,7 +6171,7 @@ function loop(ts){
      - Bete (seringas): rastro verde da seringa voando e respingo verde em cruz no alvo */
   for(var shi=shots.length-1; shi>=0; shi--){
     var sh = shots[shi];
-    if(!S.paused) sh.life--;
+    sh.life--;
     if(sh.life <= 0){ shots.splice(shi,1); continue; }
     var shAlpha = Math.max(0, sh.life / sh.max);
     var shProg = 1 - sh.life / sh.max;
@@ -6216,7 +6207,7 @@ function loop(ts){
   /* faíscas do impacto */
   for(var spi=sparks.length-1; spi>=0; spi--){
     var spk = sparks[spi];
-    if(!S.paused){ spk.x += spk.vx; spk.y += spk.vy; spk.vy += 0.12; spk.life--; }
+    spk.x += spk.vx; spk.y += spk.vy; spk.vy += 0.12; spk.life--;
     if(spk.life <= 0){ sparks.splice(spi,1); continue; }
     ctx.globalAlpha = Math.max(0, spk.life / spk.max);
     ctx.fillStyle = spk.col;
@@ -6642,20 +6633,41 @@ var lastGameMapId = null;
 var lastGameFighterId = null;
 setInterval(function(){ if(S.fighter && !$("gameScreen").classList.contains("hidden")){ renderFighterMini(); updateHUD(); } }, 1500);
 
-/* VIP */
-$("openVipBtn").addEventListener("click", function(){ $("vipDialog").showModal(); });
-$("closeVipBtn").addEventListener("click", function(){ $("vipDialog").close(); });
+/* VIP — comprado DENTRO DO SHOP (não existe mais caixa amarela do VIP
+   na lateral nem janela separada dele): o cartão do VIP fica no Shop
+   (renderShopVip), e a compra usa o mesmo diálogo de confirmação dos
+   buffs (shopPixDialog). Nesta fase de testes a ativação é grátis por
+   24 h, uma vez por conta (trial registrado no servidor); quando o Pix
+   ligar, passa a cobrar o preço oficial (R$ 7,50). Com VIP ativo, as
+   automações ligam direto; sem VIP, tocar num interruptor abre o Shop
+   (goBuyVip). */
 function activateVipUi(){
-  S.vip = true; S.autoLoot = true; $("vipDialog").close(); refreshAutoPanel(); updateHUD();
-  $("vipBox").innerHTML = "<h3>👑 VIP ATIVO (grátis nos testes)</h3><p>Farm 100% automático ligado: todo loot é saqueado sozinho, a poção de vida cura sozinha abaixo do limite e o revive automático pode ser ligado no painel. Bom farm, lenda!</p>";
+  S.vip = true; S.autoLoot = true; refreshAutoPanel(); updateHUD();
+  if(!$("shopScreen").classList.contains("hidden")) renderShop();
   while(S.bags > 0) collectBag();
   toast("VIP grátis ativado! Farm 100% automático.");
   log("👑 <b>VIP grátis ativado!</b> Agora o loot é saqueado automaticamente a cada abate, a poção de vida é usada sozinha quando o HP cai abaixo de " + S.potionThreshold + "% e o revive automático está liberado no painel de Automações.");
   tickAutoPotions(); /* VIP acabou de ligar: se o HP já está abaixo do limite e tem poção na mochila, cura já */
 }
-$("confirmVipBtn").addEventListener("click", function(){
-  /* VIP de teste (G3): com BTI, o trial de 24 h (uma vez por conta) é
-     registrado no servidor — sem BTI, liga local como antes. */
+/* abre o Shop direto no cartão do VIP (usado quando o player tenta
+   ligar uma automação de VIP sem ter VIP) */
+function goBuyVip(){
+  toast("Isso é do VIP — compre o VIP no Shop pra ligar.");
+  openShop();
+}
+var pendingVipPurchase = false; /* compra de VIP aguardando confirmação no diálogo do Shop */
+function openVipShop(){
+  if(S.vip){ toast("O VIP já está ativo."); return; }
+  pendingVipPurchase = true; pendingShopBuff = null;
+  var box = $("shopPixItem");
+  if(box) box.innerHTML = "VIP — Farm 100% automático<br>Preço oficial: R$ 7,50 via Pix — hoje: R$ 0,00 (testes)";
+  var d = $("shopPixDialog"); if(d && !d.open) d.showModal();
+}
+function confirmVipPurchase(){
+  pendingVipPurchase = false;
+  var d = $("shopPixDialog"); if(d && d.open) d.close();
+  /* VIP de teste: trial de 24 h, uma vez por conta, registrado no
+     servidor — sem BTI, liga local como antes. */
   if(window.BTI && typeof window.BTI.trialVip === "function"){
     window.BTI.trialVip().then(function(res){
       if(!res || res.error){ toast("Não deu pra ativar o VIP: " + ((res && res.error) || "tente de novo.")); return; }
@@ -6664,13 +6676,13 @@ $("confirmVipBtn").addEventListener("click", function(){
     return;
   }
   activateVipUi();
-});
+}
 setInterval(updateHUD, 5000);
 
 /* ================= AUTOMAÇÕES — REVIVE, POÇÕES + SAQUEAR AUTOMÁTICO =================
    Painel na parte direita superior do mapa. As três automações são
    recursos do VIP: sem VIP ativo, tocar em qualquer um dos três
-   interruptores abre a janela do VIP e nenhuma automação roda.
+   interruptores abre o Shop pra comprar o VIP e nenhuma automação roda.
    - "Usar Revive ao desmaiar": interruptor ligado/desligado + os 2
      revives do Market (Água e Glicose) com quantos o jogador tem de
      cada um; ligado, quando o HP zera ele usa sozinho um revive —
@@ -6821,8 +6833,7 @@ function refreshLootHints(){
 }
 $("autoReviveSwitch").addEventListener("click", function(){
   if(!S.vip){
-    toast("Usar Revive automático é do VIP — ative o VIP grátis pra ligar.");
-    $("vipDialog").showModal();
+    goBuyVip();
     return;
   }
   S.autoRevive = !S.autoRevive;
@@ -6833,8 +6844,7 @@ $("autoReviveSwitch").addEventListener("click", function(){
 });
 $("autoPotionSwitch").addEventListener("click", function(){
   if(!S.vip){
-    toast("Usar Poções automático é do VIP — ative o VIP grátis pra ligar.");
-    $("vipDialog").showModal();
+    goBuyVip();
     return;
   }
   S.autoPotions = !S.autoPotions;
@@ -6851,8 +6861,7 @@ $("potionThresholdRange").addEventListener("input", function(){
 });
 $("autoLootSwitch").addEventListener("click", function(){
   if(!S.vip){
-    toast("Saquear Automático é do VIP — ative o VIP grátis pra ligar.");
-    $("vipDialog").showModal();
+    goBuyVip();
     return;
   }
   S.autoLoot = !S.autoLoot;
@@ -6879,7 +6888,7 @@ function usePotionAuto(name){
 var lastNoPotionWarnAt = 0;
 function tickAutoPotions(){
   if(inBoate()) return; /* regra da Boate: lá dentro NÃO pode usar poção de vida — a automação fica pausada e volta sozinha nos mapas de farm */
-  if(!autoPotionsOn() || !S.fighter || S.paused) return; /* cura automática é só do VIP */
+  if(!autoPotionsOn() || !S.fighter) return; /* cura automática é só do VIP */
   if($("gameScreen").classList.contains("hidden")) return;
   var max = playerMaxHp(); if(!max) return;
   var cur = playerCurrHp(); if(cur <= 0) return;
@@ -7058,7 +7067,7 @@ document.addEventListener("visibilitychange", function(){
        verdade (vivo, em campo, num mapa de farm, na tela do jogo) */
     awayFarmSnapshot = null;
     var gs = $("gameScreen");
-    if(S.fighter && !S.paused && !isPlayerDead() && isFarmMap(S.map) && gs && !gs.classList.contains("hidden")){
+    if(S.fighter && !isPlayerDead() && isFarmMap(S.map) && gs && !gs.classList.contains("hidden")){
       awayFarmSnapshot = { at: Date.now(), mapId: S.map.id };
     }
     return;
