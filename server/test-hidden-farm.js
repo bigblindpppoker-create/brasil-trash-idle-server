@@ -132,6 +132,11 @@ function loadGame(path) {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(m[1], sandbox, { filename: 'game-inline.js' });
+  // Overlays começam escondidos no HTML (class="hidden"); o stub não lê
+  // classes do HTML, então marca aqui — sem isso, boateResultWindowOpen
+  // acharia a janela da máfia aberta e adiaria o resumo do farm oculto.
+  documentStub.getElementById('caravanaFlash').classList.add('hidden');
+  documentStub.getElementById('awayFlash').classList.add('hidden');
   return { ctx: sandbox, els };
 }
 
@@ -211,6 +216,7 @@ function flush() { return new Promise((r) => setImmediate(r)).then(() => new Pro
     setupFighter(g, 'bares-itaquera', 20);
     ctx.S.tickets = 1;
     ctx.S.map = ctx.BOATE_MAP;
+    ctx.boateStartSession(); // entrada de verdade: sem ela, startGame NÃO abre sessão na Boate (ver test-boate-exit.js)
     ctx.startGame();
     assert(ctx.inBoate(), 'deveria estar na Boate');
     // VIP + poções na mochila + HP baixo: na Boate NADA pode ser usado

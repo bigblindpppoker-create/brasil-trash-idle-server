@@ -377,6 +377,11 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 /* janela de aviso da Boate — abre ao clicar em entrar com ticket:
    indicado Nv. 20+, risco de perder o ticket, por conta e risco */
 #boateWarnDialog{border-color:#7f1d1d;max-width:480px}
+#boateDoneDialog{border-color:#a21caf;max-width:480px}
+#boateNoRecruitDialog{border-color:#581c87;max-width:480px}
+.boate-done-body p,.boate-norecruit-body p{font-size:15px;line-height:1.6;color:#e9d5ff;margin:0 0 10px}
+.boate-done-body p:last-child,.boate-norecruit-body p:last-child{margin-bottom:0}
+.boate-done-body b,.boate-norecruit-body b{color:#fff}
 .boate-warn-body p{font-size:15px;line-height:1.6;color:#fecaca;margin:0 0 10px}
 .boate-warn-body p:last-child{margin-bottom:0}
 .boate-warn-body b{color:#fff}
@@ -1393,6 +1398,26 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
 </dialog>
 
+<!-- JANELA DE FIM DA BOATE — abre sozinha quando os 12 minutos acabam:
+     a visita TERMINOU e nenhuma outra começa sozinha: o jogador escolhe
+     se entra de novo gastando outro ticket ou se sai da Boate. Sem
+     escolher, nada acontece — nenhum ticket é gasto sem confirmação. -->
+<dialog id="boateDoneDialog" aria-label="Tempo da Boate cumprido">
+  <div class="maps-head">
+    <h3 class="maps-title" style="color:#f0abfc">⏱ 12 MINUTOS CUMPRIDOS!</h3>
+    <button class="maps-close" id="boateDoneCloseBtn" type="button" aria-label="Fechar e sair da Boate">✕</button>
+  </div>
+  <div class="boate-done-body">
+    <p>🪩 Você <b>sobreviveu 12 minutos na Boate</b> sem morrer — a visita <b>acabou</b> e não aparece mais nenhum Segurança aqui dentro.</p>
+    <p id="boateDoneText">🎟 Você tem <b>0 ticket(s)</b> da Boate.</p>
+    <p>Quer <b>entrar de novo</b> numa Boate nova, gastando <b>1 ticket</b>? Ou prefere <b>sair da Boate</b> e voltar a farmar?</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+    <button class="btn" id="boateDoneReenterBtn" type="button">🪩 Entrar de novo — usar 1 ticket</button>
+    <button class="btn sec" id="boateDoneLeaveBtn" type="button">🚪 Sair da Boate</button>
+  </div>
+</dialog>
+
 <!-- JANELA DA BOLSA — abre pelo botão "Bolsa" no menu de cima: tudo que
      o player tem (loot raro equipado e em qual personagem, loot na
      mochila, tickets, poções e revives), com equipar/desequipar pelo
@@ -1514,6 +1539,25 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     </div>
   </div>
 </div>
+
+<!-- JANELA DE RESULTADO DA BOATE (SEM RECRUTA) — abre SEMPRE que o jogador
+     sai vitorioso da Boate (12 min cumpridos) e ninguém quis entrar pra
+     máfia: antes, esse caso só aparecia numa linha do log, e o Lucas
+     achou que o sorteio nem tinha acontecido. Agora o resultado é
+     explícito, com o motivo (equipe cheia, coleção completa ou azar) e
+     o que vem na próxima saída. -->
+<dialog id="boateNoRecruitDialog" aria-label="Resultado da Boate — ninguém quis entrar">
+  <div class="maps-head">
+    <h3 class="maps-title" style="color:#d8b4fe">👀 NINGUÉM QUIS ENTRAR</h3>
+    <button class="maps-close" id="boateNoRecruitCloseBtn" type="button" aria-label="Fechar resultado da Boate">✕</button>
+  </div>
+  <div class="boate-norecruit-body">
+    <p id="boateNoRecruitText">Você saiu da Boate depois dos 12 minutos, mas <b>dessa vez ninguém da plateia quis entrar pra sua máfia</b>.</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+    <button class="btn gold" id="boateNoRecruitOkBtn" type="button">Entendi</button>
+  </div>
+</dialog>
 
 <div class="drop-flash hidden" id="dropFlash">
   <div class="inner">
@@ -1705,9 +1749,14 @@ var boateEnteredAt = 0; /* flag: 0 = fora da Boate; !=0 = sessão ativa */
 var boateStayDone = false; /* true quando os 12 min da visita atual foram cumpridos */
 var boateAccumMs = 0; /* tempo ATIVO acumulado na Boate: só anda em campo, sem pausar, sem trocar de tela */
 var boateLastTs = 0;
+var boatePrevMapId = null; /* mapa de farm onde o jogador estava antes de entrar na Boate: ao sair, volta pra ele */
+var boateDonePending = false; /* os 12 min acabaram mas a pergunta "entrar de novo?" ainda não foi mostrada (aba oculta ou outra janela na frente) */
+var boateReenterPending = false; /* o jogador confirmou "entrar de novo" na janela de fim da Boate: a nova entrada só começa DEPOIS da janela de resultado do recruta fechar */
+var boateExitResolved = false; /* a saída vitoriosa desta visita já foi resolvida (sorteio do recruta): nunca rola duas vezes */
+var awayWindowPending = null; /* resumo do farm com a aba oculta aguardando a janela de resultado da Boate fechar pra aparecer */
 function inBoate(){ return !!(S.map && S.map.isBoate); }
 function boateElapsedMs(){ return boateAccumMs; }
-function boateStartSession(){ boateEnteredAt = Date.now(); boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; }
+function boateStartSession(){ boateEnteredAt = Date.now(); boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateExitResolved = false; boateDonePending = false; boateReenterPending = false; }
 function boateResetSession(){ boateEnteredAt = 0; boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; }
 /* true quando a permanência de 12 min da visita atual já foi cumprida:
    a partir daí a Boate NÃO gera mais inimigo nenhum (ver spawnNpc) —
@@ -1778,7 +1827,155 @@ function updateBoateTimer(){
     boateStayDone = true;
     log("🪩⏱ <b>TEMPO CUMPRIDO!</b> Você ficou <b>12 minutos</b> na Boate sem morrer — e o tempo <b>acabou</b>: a partir de agora <b>não aparece mais nenhum Segurança</b> aqui dentro, então não tem mais XP nem ouro nesta visita. Saia e escolha outro mapa, ou use outro ticket pra começar uma nova Boate. Ao sair, alguém que viu sua briga pode querer entrar pra sua máfia.");
     toast("⏱ 12 minutos cumpridos! Não aparece mais inimigo — saia da Boate.");
+    /* FIM DA BOATE (pedido do Lucas, 2026-12-07): a visita acabou e
+       NENHUMA outra começa sozinha — pergunta se ele quer entrar de
+       novo gastando outro ticket, ou sair. Se outra janela estiver na
+       frente (resumo do farm com a aba oculta, janela da máfia), a
+       pergunta espera a vez dela (boateDonePending). */
+    maybeShowBoateDone();
   }
+}
+
+/* ============ FIM DA BOATE — pergunta antes de gastar outro ticket ============
+   Pedido do Lucas (2026-12-07): ele deixou o boneco Nv. 40 na Boate com
+   7 tickets, voltou, a primeira Boate terminou e OUTRA COMEÇOU SOZINHA
+   gastando ticket sem perguntar. O que acontecia: aos 12 min o jogo só
+   parava de gerar inimigos e deixava o jogador sentado na pista — e
+   qualquer caminho que chamasse startGame() com S.map ainda na Boate e
+   sem sessão ativa (ver o fallback antigo em startGame) recomeçava a
+   sessão do zero, sem gastar ticket na hora nem pedir confirmação.
+   Agora o fluxo é outro: aos 12 min abre a janela de fim da Boate e a
+   visita SÓ termina quando o jogador escolhe — "Entrar de novo" (gasta
+   1 ticket, com confirmação) ou "Sair" (volta pro mapa de farm).
+   A saída vitoriosa sempre resolve o sorteio do recruta (no servidor)
+   e SEMPRE mostra uma janela de resultado (ver resolveBoateExit). */
+function openDialogSafe(dlg){
+  if(!dlg) return false;
+  /* showModal joga erro se outro <dialog> já estiver aberto: fecha as
+     janelas conhecidas antes de abrir esta */
+  ["mapsDialog", "boateWarnDialog", "boateDoneDialog", "boateNoRecruitDialog", "shopPixDialog", "soroDialog"].forEach(function(id){
+    if(dlg.id !== id){ var o = $(id); if(o && o.open){ try{ o.close(); }catch(e){} } }
+  });
+  if(dlg.open) return true;
+  try{ dlg.showModal(); return true; }
+  catch(e){
+    /* sem showModal (teste/ambiente antigo): mostra como overlay comum */
+    try{ dlg.setAttribute("open", ""); }catch(e2){}
+    return false;
+  }
+}
+function closeDialogSafe(dlg){ if(dlg && dlg.open){ try{ dlg.close(); }catch(e){} } }
+function boateResultWindowOpen(){
+  var cf = $("caravanaFlash");
+  var nr = $("boateNoRecruitDialog");
+  return !!( (cf && !cf.classList.contains("hidden")) || (nr && nr.open) );
+}
+function maybeShowBoateDone(){
+  if(!boateStayComplete() || !boateStayDone) return;
+  /* resumo do farm com a aba oculta ou janela da máfia na frente: a
+     pergunta espera a vez dela */
+  var af = $("awayFlash");
+  if((af && !af.classList.contains("hidden")) || boateResultWindowOpen() || (typeof document !== "undefined" && document.hidden)){ boateDonePending = true; return; }
+  boateDonePending = false;
+  var d = $("boateDoneDialog"); if(!d) return;
+  var tx = $("boateDoneText");
+  if(tx) tx.innerHTML = "🎟 Você tem <b>" + boateTickets() + " ticket(s)</b> da Boate." + (boateTickets() <= 0 ? " Sem ticket, só dá pra sair — farme nos <b>mapas Nv. 10</b> pra achar outro (1 em 800 no saque)." : "");
+  var rb = $("boateDoneReenterBtn");
+  if(rb){
+    rb.disabled = boateTickets() <= 0;
+    rb.textContent = boateTickets() > 0 ? "🪩 Entrar de novo — usar 1 ticket" : "🪩 Entrar de novo — sem ticket";
+  }
+  openDialogSafe(d);
+}
+/* encerrar a visita da Boate: resolve a saída vitoriosa (sorteio do
+   recruta no servidor + janela de resultado) e volta pro mapa de farm
+   onde o jogador estava antes de entrar. reenter=true = o jogador já
+   confirmou "entrar de novo" na janela de fim: a nova Boate só começa
+   DEPOIS da janela de resultado fechar (afterBoateResultClosed). */
+function leaveBoateVisit(reenter){
+  if(!inBoate()){ boateReenterPending = false; return; }
+  boateReenterPending = !!reenter;
+  onLeaveBoate();
+  var prev = null;
+  if(boatePrevMapId){ for(var i = 0; i < MAPS.length; i++){ if(MAPS[i].id === boatePrevMapId){ prev = MAPS[i]; break; } } }
+  S.map = prev || MAPS[0];
+  npcs.length = 0; clearAllLootBags(); impacts.length = 0; explosions.length = 0; slashes.length = 0; waters.length = 0; bolts.length = 0; shots.length = 0; player.target = null;
+  gameSessionActive = false;
+  startGame();
+  log("🗺 Você saiu da <b>Boate</b> e voltou a farmar em <b>" + S.map.name + "</b>.");
+}
+/* janela de resultado SEM recruta: abre SEMPRE que a saída é vitoriosa
+   e ninguém quis entrar — antes só havia uma linha no log, e o Lucas
+   achou que o sorteio nem tinha acontecido. */
+function showBoateNoRecruitWindow(text){
+  var t = $("boateNoRecruitText");
+  if(t) t.innerHTML = text;
+  log("👀 " + text.replace(/<[^>]*>/g, ""));
+  openDialogSafe($("boateNoRecruitDialog"));
+}
+function boateNoRecruitDefaultText(extra){
+  var pity = S.recruitPity || 0;
+  var txt = "Você saiu da Boate depois dos <b>12 minutos</b>, mas <b>dessa vez ninguém da plateia quis entrar pra sua máfia</b>. O sorteio rolou — foi azar mesmo, não erro.";
+  if(extra) txt += " " + extra;
+  if(pity >= RECRUIT_PITY_EXITS - 1) txt += "<br>🍀 Na próxima saída vitoriosa, <b>alguém aparece garantido</b>.";
+  else txt += "<br>Na próxima saída vitoriosa a chance rola de novo.";
+  return txt;
+}
+/* resultado da saída vitoriosa vindo do servidor: recruta → janela da
+   máfia (aceitar/recusar); sem recruta → janela de "ninguém quis
+   entrar". Nunca some em silêncio no log. */
+function handleBoateExitResult(res){
+  if(res && res.recruit){
+    window.__caravanaFromServer = true;
+    var entry = (typeof recruitById === "function") ? recruitById(res.recruit.id) : null;
+    if(entry){ openCaravanaWindow(entry); return; }
+    /* recruta sorteado mas fora do catálogo local (não deveria
+       acontecer): mostra a janela mesmo assim, com os dados do servidor */
+    openCaravanaWindow({ id:res.recruit.id, name:res.recruit.name, role:"", rarity:res.recruit.rarity || "comum", img:"assets/recruit-" + res.recruit.id + ".png", stats:(res.recruit.baseStats || {hp:40, atk:40, def:40}), dmg:10, desc:"" });
+    return;
+  }
+  var reason = (res && res.reason) || "";
+  if(reason.indexOf("equipe cheia") >= 0){
+    showBoateNoRecruitWindow("Você cumpriu os 12 min na Boate, mas sua <b>equipe já está cheia (5/5)</b> — ninguém novo cabe na máfia. Libere um slot pra tentar de novo.");
+  } else if(reason.indexOf("coleção completa") >= 0){
+    showBoateNoRecruitWindow("Você cumpriu os 12 min na Boate — e <b>todo mundo que podia aparecer já está na sua máfia</b>. Lenda!");
+  } else {
+    showBoateNoRecruitWindow(boateNoRecruitDefaultText());
+  }
+}
+/* resolve a saída vitoriosa UMA vez por visita: o sorteio do recruta
+   acontece NO SERVIDOR (BTI.exitBoate) e o resultado chega na janela —
+   inclusive quando o jogador estava com a aba oculta/minimizada. Sem
+   BTI, cai pro sorteio local (mesma regra) — nunca some sem janela. */
+function resolveBoateExit(stayedMs){
+  if(stayedMs < BOATE_STAY_MS) return;
+  if(boateExitResolved) return;
+  boateExitResolved = true;
+  if(window.BTI && typeof window.BTI.exitBoate === "function"){
+    window.BTI.exitBoate(stayedMs).then(function(res){ handleBoateExitResult(res); }).catch(function(){ rollCaravanaOnExit(stayedMs); });
+  } else rollCaravanaOnExit(stayedMs);
+}
+/* a janela de resultado da Boate fechou (recruta aceito/recusado, ou
+   "ninguém quis entrar" confirmado): se o jogador tinha confirmado
+   "entrar de novo", a nova Boate começa AGORA — com ticket e com a
+   confirmação que ele já deu. Depois, o resumo do farm com a aba
+   oculta (se ficou esperando) aparece. */
+function afterBoateResultClosed(){
+  maybeShowAwayWindow();
+  if(!boateReenterPending) return;
+  boateReenterPending = false;
+  if(boateTickets() > 0 && S.fighter && !isPlayerDead()){
+    enterBoateWithTicket();
+  } else {
+    toast("Sem Ticket da Boate pra entrar de novo — farme nos mapas Nv. 10 pra achar outro.");
+    log("🎟 Sem Ticket da Boate pra entrar de novo — farme nos <b>mapas Nv. 10</b> pra achar outro (1 em 800 no saque).");
+  }
+}
+function maybeShowAwayWindow(){
+  if(!awayWindowPending) return;
+  if(boateResultWindowOpen()) return;
+  var p = awayWindowPending; awayWindowPending = null;
+  showAwayWindow(p.res, p.ms);
 }
 
 /* ================= POSTO DE SAÚDE — mapa do socorro =================
@@ -3181,6 +3378,9 @@ function enterBoateNow(){
   ensurePlayer();
   diedInBoate = false;
   mustChooseMapAfterDeath = false; /* entrar na Boate com ticket é uma escolha de destino do próprio player */
+  /* guarda o mapa de farm de onde ele veio: ao sair da Boate (fim dos
+     12 min ou escolha dele), volta pra cá — sem voltar pra Boate */
+  if(S.map && !S.map.isBoate) boatePrevMapId = S.map.id;
   S.map = BOATE_MAP;
   boateStartSession();
   startGame();
@@ -3219,6 +3419,37 @@ $("boateWarnCancelBtn").addEventListener("click", function(){
 $("boateWarnCloseBtn").addEventListener("click", function(){
   var wd = $("boateWarnDialog"); if(wd && wd.open) wd.close();
 });
+/* JANELA DE FIM DA BOATE — botões: "Entrar de novo" resolve a visita
+   atual (sorteio do recruta + janela de resultado) e só depois começa
+   a nova Boate com outro ticket; "Sair" (ou fechar/Esc) só resolve a
+   visita e volta pro farm — nenhum ticket é gasto sem confirmar. */
+$("boateDoneReenterBtn").addEventListener("click", function(){
+  var d = $("boateDoneDialog"); if(d && d.open) d.close();
+  if(boateTickets() <= 0){ toast("Sem Ticket da Boate pra entrar de novo."); return; }
+  leaveBoateVisit(true);
+});
+$("boateDoneLeaveBtn").addEventListener("click", function(){
+  var d = $("boateDoneDialog"); if(d && d.open) d.close();
+  leaveBoateVisit(false);
+});
+$("boateDoneCloseBtn").addEventListener("click", function(){
+  var d = $("boateDoneDialog"); if(d && d.open) d.close();
+  leaveBoateVisit(false);
+});
+$("boateDoneDialog").addEventListener("cancel", function(){
+  /* Esc no diálogo = sair da Boate, sem gastar ticket */
+  leaveBoateVisit(false);
+});
+/* JANELA DE RESULTADO SEM RECRUTA — fechar também destrava a reentrada
+   (se o jogador tinha confirmado "entrar de novo") e o resumo do farm
+   com a aba oculta (se ficou esperando). */
+function closeBoateNoRecruitWindow(){
+  closeDialogSafe($("boateNoRecruitDialog"));
+  afterBoateResultClosed();
+}
+$("boateNoRecruitOkBtn").addEventListener("click", closeBoateNoRecruitWindow);
+$("boateNoRecruitCloseBtn").addEventListener("click", closeBoateNoRecruitWindow);
+$("boateNoRecruitDialog").addEventListener("cancel", closeBoateNoRecruitWindow);
 /* ================= POSTO DE SAÚDE — tela, enfermeira e cura da equipe =================
    O botão "Posto de Saúde" no menu de cima abre esta tela A QUALQUER
    MOMENTO. Ela também abre SOZINHA — e só nesse caso — quando TODA a
@@ -3303,10 +3534,14 @@ function sendToPosto(){
      rola aqui, antes de zerar a sessão). */
   if(inBoate()){
     var stayWasDone = boateStayComplete();
+    var stayedMs = boateElapsedMs();
     boateResetSession();
     if(stayWasDone){
       log("🪩⏱ Seu lutador caiu <b>dentro da Boate</b>, mas os <b>12 minutos já estavam cumpridos</b> — o sorteio da máfia foi mantido, quem viu a briga ainda pode querer entrar pra máfia.");
-      rollCaravanaOnExit(BOATE_STAY_MS);
+      /* o sorteio da saída vitoriosa rola NO SERVIDOR e o resultado
+         SEMPRE aparece numa janela (ver resolveBoateExit) — antes
+         rolava no cliente e, sem recruta, sumia só no log. */
+      resolveBoateExit(stayedMs);
     } else {
       log("🪩⏱ Seu lutador caiu <b>dentro da Boate</b> — a contagem dos <b>12 minutos</b> de permanência <b>zerou</b>. Depois de curar no Posto, use o botão <b>Mapas</b> do Posto pra escolher pra onde ir.");
     }
@@ -5088,7 +5323,7 @@ function openCaravanaWindow(ch){
   playDropSound("item");
   $("caravanaFlash").classList.remove("hidden");
 }
-function closeCaravanaWindow(){ pendingCaravanaChar = null; $("caravanaFlash").classList.add("hidden"); }
+function closeCaravanaWindow(){ pendingCaravanaChar = null; $("caravanaFlash").classList.add("hidden"); afterBoateResultClosed(); }
 $("caravanaAcceptBtn").addEventListener("click", function(){
   var ch = pendingCaravanaChar;
   if(ch && window.__caravanaFromServer && window.BTI && typeof window.BTI.acceptRecruit === "function"){
@@ -5167,12 +5402,12 @@ var RECRUIT_PITY_EXITS = 5;
 function rollCaravanaOnExit(stayedMs){
   if(stayedMs < BOATE_STAY_MS) return false;
   if(teamSize() >= 5){
-    log("👥 Você cumpriu os 12 min na Boate, mas sua <b>equipe já está cheia (5/5)</b> — ninguém novo cabe na máfia.");
+    showBoateNoRecruitWindow("Você cumpriu os 12 min na Boate, mas sua <b>equipe já está cheia (5/5)</b> — ninguém novo cabe na máfia. Libere um slot pra tentar de novo.");
     return false;
   }
   var pool = CARAVANA_RECRUITS.filter(function(c){ return !recruitAlreadyIn(c.id); });
   if(!pool.length){
-    log("👀 Você cumpriu os 12 min na Boate — e <b>todo mundo que podia aparecer já está na sua máfia</b>. Lenda!");
+    showBoateNoRecruitWindow("Você cumpriu os 12 min na Boate — e <b>todo mundo que podia aparecer já está na sua máfia</b>. Lenda!");
     return false;
   }
   /* AURA (Shop) ativa na saída: a dificuldade do "drop" da Boate cai
@@ -5186,7 +5421,10 @@ function rollCaravanaOnExit(stayedMs){
   var guaranteed = pity >= RECRUIT_PITY_EXITS - 1;
   if(!guaranteed && Math.random() >= total){
     S.recruitPity = pity + 1;
-    log("👀 Você saiu da Boate depois dos 12 min, mas <b>dessa vez ninguém da plateia se ofereceu</b> pra máfia." + (mult > 1 ? " E olha que a <b>Aura</b> estava ativa — a chance estava <b>dobrada</b>." : "") + (S.recruitPity >= RECRUIT_PITY_EXITS - 1 ? " Na próxima saída vitoriosa, <b>alguém aparece garantido</b>." : " Na próxima saída vitoriosa a chance rola de novo."));
+    /* sem recruta desta vez: ANTES só aparecia uma linha no log e o
+       Lucas achou que o sorteio nem tinha rolado — agora abre a janela
+       de resultado "ninguém quis entrar" (ver showBoateNoRecruitWindow). */
+    showBoateNoRecruitWindow(boateNoRecruitDefaultText(mult > 1 ? "E olha que a <b>Aura</b> estava ativa — a chance estava <b>dobrada</b>." : ""));
     return false;
   }
   S.recruitPity = 0;
@@ -5209,21 +5447,11 @@ function onLeaveBoate(){
     log("🪩⏱ Você saiu da <b>Boate</b> com <b>" + fmtClock(stayed) + "</b> lá dentro — faltavam <b>" + fmtClock(BOATE_STAY_MS - stayed) + "</b> pros 12 minutos. A contagem <b>zerou</b>: na próxima entrada, começa do zero.");
   }
   boateResetSession();
-  if(done){
-    if(window.BTI && typeof window.BTI.exitBoate === "function"){
-      window.BTI.exitBoate(stayed).then(function(res){
-        if(res && res.recruit){
-          window.__caravanaFromServer = true;
-          var entry = (typeof recruitById === "function") ? recruitById(res.recruit.id) : null;
-          if(entry) openCaravanaWindow(entry);
-        } else if(res && res.reason){
-          log("👀 " + res.reason + ".");
-        } else {
-          log("👀 Você saiu da Boate depois dos 12 min, mas <b>dessa vez ninguém da plateia se ofereceu</b> pra máfia.");
-        }
-      }).catch(function(){ rollCaravanaOnExit(stayed); });
-    } else rollCaravanaOnExit(stayed);
-  }
+  /* saída vitoriosa: o sorteio do recruta rola NO SERVIDOR e o
+     resultado SEMPRE aparece numa janela (recruta, ou "ninguém quis
+     entrar") — ver resolveBoateExit. Sair antes dos 12 min não rola
+     sorteio nem janela. */
+  if(done) resolveBoateExit(stayed);
 }
 var XP_EVENT_MULT = 1; /* EVENTO DE XP DESATIVADO: sem bônus por enquanto — o XP por abate é o valor normal do mapa. Evento fica pra uma fase futura. */
 function onKill(n){
@@ -6692,7 +6920,14 @@ function startGame(){
   player.x = 480; player.y = 320; player.moving = false; player.moveBlend = 0; player.dir = "down"; player.face = 1; player.lungeStart = -9999; player.lungeDx = 0; player.lungeDy = 0; walkDust.length = 0; sparks.length = 0; impacts.length = 0; explosions.length = 0; slashes.length = 0; waters.length = 0; bolts.length = 0; shots.length = 0; npcs.length = 0;
   for(var i=0;i<3;i++) spawnNpc();
   lastSpawn = performance.now();
-  if(S.map.isBoate){ if(!boateEnteredAt) boateStartSession(); log("🪩 A máfia entrou na <b>Boate</b>. Seu "+S.fighter.name+" já está encarando o Segurança da Boate na pista — <b>sem poção de vida e sem revive</b> aqui dentro! Aguenta <b>12 minutos</b> sem morrer: o cronômetro no topo do mapa mostra o tempo."); }
+  /* Boate sem sessão ativa NÃO recomeça sozinha: antes, este fallback
+     chamava boateStartSession() e uma Boate nova começava sem gastar
+     ticket e sem perguntar (foi o que o Lucas viu: a primeira terminou
+     e outra começou sozinha). Agora, sem sessão, o jogador volta pra
+     tela da Boate pra decidir se entra com ticket — nunca entra
+     sozinho. A entrada com ticket (enterBoateNow) já abre a sessão
+     antes de chamar startGame, então o caminho normal não muda. */
+  if(S.map.isBoate){ if(!boateEnteredAt){ openBoate(); return; } log("🪩 A máfia entrou na <b>Boate</b>. Seu "+S.fighter.name+" já está encarando o Segurança da Boate na pista — <b>sem poção de vida e sem revive</b> aqui dentro! Aguenta <b>12 minutos</b> sem morrer: o cronômetro no topo do mapa mostra o tempo."); }
   else log("🔥 A máfia chegou em <b>"+S.map.name+"</b>. Seu "+S.fighter.name+" já está caçando "+S.map.npc.toLowerCase()+"s!");
 }
 var gameSessionActive = false;
@@ -7141,7 +7376,7 @@ function showAwayWindow(res, awayMs){
   t.innerHTML = html;
   var fl = $("awayFlash"); if(fl) fl.classList.remove("hidden");
 }
-$("awayFlashBtn").addEventListener("click", function(){ $("awayFlash").classList.add("hidden"); });
+$("awayFlashBtn").addEventListener("click", function(){ $("awayFlash").classList.add("hidden"); maybeShowBoateDone(); });
 function finishAwayFarm(res, awayMs){
   updateHUD(); if(S.fighter) renderFighterMini(); refreshAutoPanel();
   if(res.kills > 0){
@@ -7149,7 +7384,13 @@ function finishAwayFarm(res, awayMs){
   } else if(res.died){
     log("⏱💀 <b>Farm com o navegador minimizado:</b> sua equipe <b>caiu</b> em <b>" + S.map.name + "</b> enquanto você estava fora — nenhum abate concluído e o farm parou na morte.");
   }
-  if(res.kills > 0 || res.died) showAwayWindow(res, awayMs);
+  if(res.kills > 0 || res.died){
+    /* janela de resultado da Boate na frente (recruta ou "ninguém quis
+       entrar"): o resumo espera a vez dela (maybeShowAwayWindow) pra
+       não empilhar duas janelas na volta da aba oculta. */
+    if(boateResultWindowOpen()){ awayWindowPending = { res:res, ms:awayMs }; }
+    else showAwayWindow(res, awayMs);
+  }
 }
 /* ============ MOTOR DO FARM COM A ABA OCULTA ============
    hiddenFarm: o período oculto em curso — {at, mapId, res} onde res
@@ -7218,6 +7459,9 @@ function endHiddenFarm(){
   var res = hf.res;
   function done(){
     finishAwayFarm(res, totalMs);
+    /* a Boate pode ter cumprido os 12 min com a aba oculta: a pergunta
+       "entrar de novo?" aparece agora (ou espera o resumo fechar). */
+    maybeShowBoateDone();
     /* o progresso farmado com a aba oculta já está no S: salva logo,
        pra fechar a aba em seguida não perder nada dele. */
     try{ if(window.BTI && typeof window.BTI.saveNow === "function") window.BTI.saveNow(); }catch(e){}

@@ -206,6 +206,7 @@ function setupFighter(g, mapId, level) {
   // entra na Boate com ticket (sem gastar de verdade no teste local)
   ctx.S.tickets = 1;
   ctx.S.map = ctx.BOATE_MAP;
+  ctx.boateStartSession(); // entrada de verdade: sem ela, startGame NÃO abre sessão na Boate (ver test-boate-exit.js)
   ctx.startGame();
   assert(ctx.inBoate(), 'deveria estar na Boate');
   g.runFrames(120, 16.7); // ~2s dentro da Boate
