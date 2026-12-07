@@ -86,14 +86,14 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/auth/google/callback') {
       if (!auth.configured) return sendJson(res, 501, { error: 'Login Google ainda não configurado.' });
       const { user, token } = await auth.handleGoogleCallback(url.searchParams.get('code') || '');
-      res.writeHead(302, { Location: '/', 'Set-Cookie': `bti_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}` });
+      res.writeHead(302, { Location: '/', 'Set-Cookie': `bti_session=${token}; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}` });
       return res.end();
     }
     if (url.pathname === '/api/auth/dev-login' && req.method === 'POST') {
       const body = await readBody(req);
       try {
         const { user, token } = await auth.devLogin(body.name);
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': `bti_session=${token}; HttpOnly; Path=/; SameSite=Lax` });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': `bti_session=${token}; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}` });
         return res.end(JSON.stringify({ ok: true, user }));
       } catch (e) { return sendJson(res, 403, { error: e.message }); }
     }

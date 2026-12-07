@@ -79,3 +79,7 @@ descartado pelo servidor.
 - Inimigo no mapa: 38px -> 60px (jogável continua 84px); anel, sombra, HP, nome e rótulo reposicionados; stopDist 46 -> 56.
 - Segurança da Boate refeito no estilo blocado; Nóinha com folha nova (descrição neutra).
 - Ficha animada usa idle 1-2 da folha; corpo caído usa o frame morto da folha, sem rotação nem X desenhado.
+
+## Sessão persistente + entrada no mapa sem flash verde (2026-12-07)
+- Bug 1 — tinha que clicar no Google toda vez: o cookie já tinha Max-Age 30 dias, mas (a) o OAuth pedia `prompt=consent` e mostrava a tela de consentimento a cada login; (b) o `loadSave()` do client.js não tinha retry — no plano gratuito o Render dorme após 15 min parado e a primeira tentativa caía no servidor acordando, o que deixava o jogador na tela de login. Correção: removido `prompt=consent` (auth.js); `loadSave()` retenta até 6x com backoff (1s/2s/4s/8s/8s, ~25 s) só em erro de rede — 401 não retenta; mostra "Acordando o servidor..." no login; cookie agora com `Secure` (callback e dev-login, ambos com Max-Age 30 dias). Teste novo: server/test-session-retry.js.
+- Bug 2 — flash verde + travada ao entrar no mapa: o loop do jogo pintava o canvas de verde escuro (#14210f) enquanto o fundo do mapa (.webp ~650 KB) não tinha carregado. Correção: fallback virou #000 (preto, igual ao clear do canvas) em game/index.html; na auto-entrada o client.js espera o fundo do mapa + sprites do lutador/inimigo carregarem (até 5 s) antes de chamar startGame.

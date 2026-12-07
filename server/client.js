@@ -11,13 +11,16 @@
 //  5. AUTO-ENTRADA: com sessão válida E save com fundador, pula a
 //     tela de login e entra direto no jogo (o callback do Google
 //     voltava para a tela de login e exigia clicar "Ir pra intro").
-//  6. ESCOLHA DO FUNDADOR APÓS O LOGIN: com sessão válida MAS SEM
-//     save com fundador, vai direto para a tela de escolha do
-//     fundador (chooseScreen) — sem passar pela tela de login
-//     "Entrar pra máfia". Sem sessão (401 no /api/save), fica na
-//     tela de login normalmente.
-// O jogo em si (combate, mapas, Boate, Posto, Market, RMT, Shop) não
-// muda: o cliente continua jogando, o servidor valida e guarda.
+//  7. SESSÃO PERSISTENTE: o /api/save é tentado de novo quando a rede
+//     falha (o plano gratuito do Render dorme após 15 min parado e a
+//     primeira tentativa pode cair no servidor acordando — sem retry o
+//     jogo caía na tela de login e o jogador tinha que clicar no Google
+//     de novo toda vez). Um 401 é "sem sessão" de verdade e não retenta.
+//     Enquanto retenta, mostra "acordando o servidor..." no login.
+//  8. ENTRADA NO MAPA SEM FLASH VERDE: na auto-entrada, espera o fundo
+//     do mapa e os sprites do lutador/inimigo terminarem de carregar
+//     (até 5 s) antes de chamar startGame — antes o mapa abria com o
+//     fundo verde de fallback (#14210f) enquanto o .webp carregava.
 (function () {
   'use strict';
   var hydrating = true; // true até a hidratação terminar: nada salva por cima do save do servidor antes disso
@@ -58,15 +61,68 @@
     } catch (e) { /* cai para o fetch normal */ }
     saveNow();
   }
+  // Mostra um aviso discreto na tela de login enquanto o servidor
+  // acorda / o save é carregado (some quando a decisão é tomada).
+  var loginStatusEl = null;
+  function setLoginStatus(msg) {
+    if (msg) {
+      if (!loginStatusEl) {
+        var card = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
+        if (!card || typeof document.createElement !== 'function') return;
+        loginStatusEl = document.createElement('p');
+        loginStatusEl.id = 'serverWakeStatus';
+        loginStatusEl.style.cssText = 'margin:12px 0 0;text-align:center;font-size:13.5px;color:#9aa79c;line-height:1.5';
+        card.appendChild(loginStatusEl);
+      }
+      loginStatusEl.textContent = msg;
+    } else if (loginStatusEl) {
+      loginStatusEl.remove();
+      loginStatusEl = null;
+    }
+  }
   // Distingue os 3 casos do /api/save — é o que decide para onde ir:
   //   { ok: true, save: {...} }  = sessão válida, com save
   //   { ok: true, save: null }   = sessão válida, sem save (novo jogador)
   //   { ok: false }              = sem sessão (401) — fica no login
-  function loadSave() {
+  // Retry só em erro de rede (servidor gratuito acordando): um 401
+  // volta na hora, sem retentar. Até 6 tentativas (~25 s no total).
+  function loadSave(attempt) {
+    attempt = attempt || 1;
     return api('/api/save').then(function (r) {
       if (!r.ok) return { ok: false, save: null };
       return r.json().then(function (d) { return { ok: true, save: d && d.save ? d.save : null }; });
-    }).catch(function () { return { ok: false, save: null }; });
+    }).catch(function (err) {
+      if (attempt >= 6) return { ok: false, save: null };
+      setLoginStatus('⏳ Acordando o servidor... tentando de novo (' + attempt + '/6)');
+      var wait = Math.min(8000, 1000 * Math.pow(2, attempt - 1));
+      return new Promise(function (resolve) { setTimeout(resolve, wait); })
+        .then(function () { return loadSave(attempt + 1); });
+    });
+  }
+
+  // Espera o fundo do mapa e os sprites do lutador/inimigo carregarem
+  // antes de entrar no mapa (no máximo 5 s — depois entra mesmo assim,
+  // para uma imagem lenta nunca travar a entrada).
+  function mapAssetsReady() {
+    var imgs = window.imgs || {};
+    if (!window.S || !window.S.map || !window.S.fighter) return true;
+    var keys = ['bg_' + window.S.map.id, 'npc_' + window.S.map.id,
+      'f_' + window.S.fighter.id, 'sheet_' + window.S.fighter.id,
+      'npcsheet_' + window.S.map.id];
+    for (var i = 0; i < keys.length; i++) {
+      var im = imgs[keys[i]];
+      if (im && !im.complete) return false;
+    }
+    return true;
+  }
+  function waitForMapAssets() {
+    return new Promise(function (resolve) {
+      var started = Date.now();
+      (function check() {
+        if (mapAssetsReady() || Date.now() - started > 5000) return resolve();
+        setTimeout(check, 100);
+      })();
+    });
   }
 
   // --- Hidratação: reconstrói S a partir do save do servidor ---
@@ -198,24 +254,30 @@
       }, true);
     }
     // Carrega o save do servidor e decide a tela inicial:
-    //   save com fundador -> entra direto no jogo;
+    //   save com fundador -> espera os assets do mapa e entra direto no jogo;
     //   sessão válida sem fundador -> direto para a escolha do fundador;
     //   sem sessão -> fica na tela de login ("Entrar pra máfia").
+    setLoginStatus('⏳ Carregando seu save...');
     loadSave().then(function (data) {
       hydrating = false;
       var save = data && data.save;
       if (save && save.starterId) {
         try { hydrate(save); } catch (e) { hydrated = false; }
         if (hydrated && window.S && window.S.fighter && typeof window.startGame === 'function') {
-          window.startGame();
+          setLoginStatus('⏳ Preparando o mapa...');
+          waitForMapAssets().then(function () {
+            setLoginStatus(null);
+            window.startGame();
+          });
           return;
         }
       }
+      setLoginStatus(null);
       if (save) window.__serverSave = save;
       if (data && data.ok && typeof window.show === 'function') {
         window.show('chooseScreen');
       }
-    }).catch(function () { hydrating = false; });
+    }).catch(function () { hydrating = false; setLoginStatus(null); });
     setInterval(saveNow, 30000);
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) saveNow();

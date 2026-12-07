@@ -4989,7 +4989,7 @@ function loop(ts){
   ctx.scale(mapZoom, mapZoom);
   ctx.translate(-camX, -camY);
   if(bg && bg.complete && bg.naturalWidth){ ctx.imageSmoothingEnabled = false; ctx.drawImage(bg,0,0,960,600); /* os mapas em arte pixel art vista de cima: chão plano e caminhável (nos mapas Nv. 1, as ruas dos territórios da máfia em SP — Cracolândia, Capão Redondo, Paraisópolis e Heliópolis — com asfalto rachado, calçadas, barracas, casas de tijolo e telhados; nos mapas Nv. 10, os territórios pesados da máfia — Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho — com casas de tijolo, prédios de conjunto, quadra e trilhos de trem) — véu bem leve pra arte ler como chão de verdade */ ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(0,0,960,600); }
-  else { ctx.fillStyle="#14210f"; ctx.fillRect(0,0,960,600); }
+  else { ctx.fillStyle="#000"; ctx.fillRect(0,0,960,600); } /* fundo neutro enquanto o mapa carrega: antes era verde e piscava verde na tela na entrada do mapa */
   player.moving = false;
   npcs.forEach(function(n){ n.moving = false; });
   var currentDuelist = getDuelist();

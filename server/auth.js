@@ -27,7 +27,8 @@ function googleAuthUrl(state) {
     scope: 'openid profile email',
     state,
     access_type: 'offline',
-    prompt: 'consent',
+    // Sem prompt=consent: quem já autorizou o app entra direto, sem
+    // a tela de consentimento do Google a cada clique no botão.
   });
   return 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString();
 }
