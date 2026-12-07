@@ -73,3 +73,9 @@ descartado pelo servidor.
    persistente entre atualizações).
 4. Só depois: 4 mapas Nv. 15.
 5. Pix/RMT reais por último, com autoridade do servidor.
+
+## Animação pixel art (2026-12-07, commit 16753fda)
+- Folhas de sprites animadas (31 personagens) em game/assets/sheet-*.png; jogo desenha a célula da folha (drawImage 9 args) com fallback para os PNGs antigos.
+- Inimigo no mapa: 38px -> 60px (jogável continua 84px); anel, sombra, HP, nome e rótulo reposicionados; stopDist 46 -> 56.
+- Segurança da Boate refeito no estilo blocado; Nóinha com folha nova (descrição neutra).
+- Ficha animada usa idle 1-2 da folha; corpo caído usa o frame morto da folha, sem rotação nem X desenhado.
