@@ -3,7 +3,7 @@
 // é a autoridade: o cliente propõe eventos, o servidor valida e rola
 // drops/tickets/recrutas. Números aprovados pelo Lucas — não mudar
 // sem ele pedir. Calibragem de balanceamento de 2026-12-07 (simulação
-// Monte Carlo): Boate possível no Nv. 20, ticket 1/800, farm Nv. 10
+// Monte Carlo): Boate possível no Nv. 20, ticket 1/1.200, farm Nv. 10
 // sem poção com no máximo ~4 mortes, pity de drop e de recruta.
 //
 // Referências no jogo original:
@@ -183,7 +183,7 @@ function dropChanceWithPity(sinceDrop, luvas) {
   const cap = luvas ? 1 / 1000 : DROP_PITY_CAP;
   return Math.min(ch, cap);
 }
-const TICKET_CHANCE = 1 / 800;       // por saque em mapa Nv. 10 (1/400 com Luvas)
+const TICKET_CHANCE = 1 / 1200;      // por saque em mapa Nv. 10 (1/600 com Luvas) — mudado em 2026-12-07 a pedido do Lucas (era 1/800, fácil demais)
 const POSTO_HEAL_COST = 250;
 const POSTO_HEAL_FREE_UNTIL = 15;
 const UNEQUIP_COST = 15000;

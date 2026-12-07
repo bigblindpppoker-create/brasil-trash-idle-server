@@ -168,12 +168,12 @@ function baseSave(over = {}) {
   await saveAs(bruno.cookie, baseSave({ map: { id: 'boate' } }));
   t = await call(bruno.cookie, '/api/event/loot', { method: 'POST', body: JSON.stringify({}) });
   assert.deepStrictEqual([t.b.drop, t.b.ticket], [null, false], 'na Boate não cai drop nem ticket');
-  // Determinístico: Math.random = 0.002 NÃO dá ticket sem Luvas
-  // (1/800) nem com body.luvas=true forjado; COM Luvas do servidor dá.
+  // Determinístico: Math.random = 0.001 NÃO dá ticket sem Luvas
+  // (1/1.200) nem com body.luvas=true forjado; COM Luvas do servidor dá (1/600).
   await saveAs(bruno.cookie, baseSave({ map: { id: 'vila' }, tickets: 0, sinceDrop: 5 }));
   const origRandom = Math.random;
   try {
-    Math.random = () => 0.002;
+    Math.random = () => 0.001;
     t = await call(bruno.cookie, '/api/event/loot', { method: 'POST', body: JSON.stringify({ luvas: true }) });
     assert.strictEqual(t.s, 200);
     assert.strictEqual(t.b.ticket, false, 'flag luvas do corpo é ignorada (G7)');
@@ -183,7 +183,7 @@ function baseSave(over = {}) {
     // Concede Luvas no servidor e rola de novo: agora o ticket cai.
     await call(owner.cookie, '/api/shop/grant-buff', { method: 'POST', body: JSON.stringify({ userId: bruno.id, buffId: 'luvas', durationMs: 3600000 }) });
     t = await call(bruno.cookie, '/api/event/loot', { method: 'POST', body: JSON.stringify({}) });
-    assert.strictEqual(t.b.ticket, true, 'com Luvas do servidor, ticket 1/400 cai');
+    assert.strictEqual(t.b.ticket, true, 'com Luvas do servidor, ticket 1/600 cai');
     sv = await getSave(bruno.cookie);
     assert.strictEqual(sv.tickets, 1, 'ticket persistido no save');
     // Math.random = 0: drop + ticket garantidos e persistidos.

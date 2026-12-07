@@ -1137,7 +1137,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     <div class="boate-level-warn" role="alert"><span class="warn-title">⚠ BOATE · CADEADO Nv. 20 ⚠</span>🔒 <b>Bloqueada por nível:</b> a porta da Boate só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra (e nenhum ticket é gasto). Se cair lá dentro, você <b>perde o ticket</b>.</div>
     <div class="boate-ticket" role="status" aria-label="Seus Tickets da Boate">
       <svg width="34" height="34" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="7" width="20" height="10" fill="#000"/><rect x="3" y="8" width="18" height="8" fill="#f5c542"/><rect x="5" y="10" width="6" height="2" fill="#000"/><rect x="5" y="13" width="9" height="1" fill="#000"/><rect x="15" y="8" width="1" height="2" fill="#000"/><rect x="15" y="11" width="1" height="2" fill="#000"/><rect x="15" y="14" width="1" height="2" fill="#000"/><rect x="17" y="10" width="3" height="4" fill="#000"/><rect x="18" y="11" width="1" height="2" fill="#f5c542"/></svg>
-      <div><b>🎟 Ticket da Boate: <span id="boateTicketCount">0</span></b><small>Cada entrada usa 1 ticket. O ticket cai como <b style="color:#fff">drop de 1 em 800 (0,125%)</b> nos saques dos <b style="color:#fff">mapas Nv. 10</b>: Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho.</small></div>
+      <div><b>🎟 Ticket da Boate: <span id="boateTicketCount">0</span></b><small>Cada entrada usa 1 ticket. O ticket cai como <b style="color:#fff">drop de 1 em 1.200 (0,083%)</b> nos saques dos <b style="color:#fff">mapas Nv. 10</b>: Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho.</small></div>
     </div>
     <div class="boate-rules">
       <p>💪 O Segurança da Boate é <b>Nv. 15</b> — um muro lento que bate devagar (um golpe a cada ~7s). <b>Fique lá dentro por 12 minutos sem morrer:</b> um <b>cronômetro no topo do mapa</b> mostra quanto falta. Se morrer, a contagem <b>zera</b>.</p>
@@ -1411,9 +1411,11 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     <p>🪩 Você <b>sobreviveu 12 minutos na Boate</b> sem morrer — a visita <b>acabou</b> e não aparece mais nenhum Segurança aqui dentro.</p>
     <p id="boateDoneText">🎟 Você tem <b>0 ticket(s)</b> da Boate.</p>
     <p>Quer <b>entrar de novo</b> numa Boate nova, gastando <b>1 ticket</b>? Ou prefere <b>sair da Boate</b> e voltar a farmar?</p>
+    <p>💡 Antes de entrar de novo, você pode <b>trocar o lutador na EQUIPE</b> (na esquerda do mapa): se um membro novo entrou pra máfia, coloque ele em campo com o botão “Ir pra campo” e entre na Boate com ele.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
     <button class="btn" id="boateDoneReenterBtn" type="button">🪩 Entrar de novo — usar 1 ticket</button>
+    <button class="btn sec" id="boateDoneSwapBtn" type="button">🔄 Trocar de lutador antes</button>
     <button class="btn sec" id="boateDoneLeaveBtn" type="button">🚪 Sair da Boate</button>
   </div>
 </dialog>
@@ -1625,7 +1627,7 @@ function setSoundMuted(m){
 var DROP_CHANCE = 1/24000; /* 0,0042% — drops equipáveis dos mapas */
 var DROP_PITY_STEP = 12000; /* PITY: a cada 12.000 saques sem drop, a chance DOBRA (ver dropChanceWithPity) */
 var DROP_PITY_CAP = 1/2000; /* teto do pity sem Luvas; com Luvas o teto é 1/1.000 */
-var TICKET_CHANCE = 1/800; /* 0,125% — Ticket da Boate, só nos saques dos mapas Nv. 10. Calibrado em 2026-12-07 (era 1/1.500): com 1/1.500 o jogador mediano só achava o 1º ticket no Nv. 22-24, quando a Boate já era trivial; com 1/800 a mediana é ~537 saques, chegando no Nv. 18, e a média ~777 saques, no Nv. 20 — o ticket chega perto do cadeado (Nv. 20), não muito acima. Com Luvas, 1/400. */
+var TICKET_CHANCE = 1/1200; /* 0,083% — Ticket da Boate, só nos saques dos mapas Nv. 10. Mudado em 2026-12-07 a pedido do Lucas (era 1/800, fácil demais): mediana ~832 saques e média ~1.200 saques. Com Luvas, 1/600. */
 /* ============ OS 4 FUNDADORES DA MÁFIA — os iniciais atuais ============
    Lucas (italiano), Higor (japonês), Larissa (brasileira) e Tereza
    (espanhola), em pixel art macabra no mesmo traço simples dos membros
@@ -1751,19 +1753,23 @@ var boateAccumMs = 0; /* tempo ATIVO acumulado na Boate: só anda em campo, sem 
 var boateLastTs = 0;
 var boatePrevMapId = null; /* mapa de farm onde o jogador estava antes de entrar na Boate: ao sair, volta pra ele */
 var boateDonePending = false; /* os 12 min acabaram mas a pergunta "entrar de novo?" ainda não foi mostrada (aba oculta ou outra janela na frente) */
+var boateEndFrozen = false; /* FIM DA BOATE (pedido do Lucas, 2026-12-07): aos 12 min o jogo TRAVA — nada mais acontece na tela — até a visita terminar */
+var boateTimerEndPending = false; /* o fim chegou pelos 12 min: falta mostrar o recruta e depois a pergunta de entrar de novo */
+var boateEndResultClosed = false; /* a janela do recruta do fim da Boate já fechou */
 var boateReenterPending = false; /* o jogador confirmou "entrar de novo" na janela de fim da Boate: a nova entrada só começa DEPOIS da janela de resultado do recruta fechar */
 var boateExitResolved = false; /* a saída vitoriosa desta visita já foi resolvida (sorteio do recruta): nunca rola duas vezes */
 var awayWindowPending = null; /* resumo do farm com a aba oculta aguardando a janela de resultado da Boate fechar pra aparecer */
 function inBoate(){ return !!(S.map && S.map.isBoate); }
 function boateElapsedMs(){ return boateAccumMs; }
-function boateStartSession(){ boateEnteredAt = Date.now(); boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateExitResolved = false; boateDonePending = false; boateReenterPending = false; }
-function boateResetSession(){ boateEnteredAt = 0; boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; }
+function boateStartSession(){ boateEnteredAt = Date.now(); boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateExitResolved = false; boateDonePending = false; boateReenterPending = false; boateEndFrozen = false; boateTimerEndPending = false; boateEndResultClosed = false; }
+function boateResetSession(){ boateEnteredAt = 0; boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateEndFrozen = false; boateTimerEndPending = false; boateEndResultClosed = false; }
 /* true quando a permanência de 12 min da visita atual já foi cumprida:
    a partir daí a Boate NÃO gera mais inimigo nenhum (ver spawnNpc) —
    o jogador tem que sair e escolher outro mapa, ou gastar outro
    ticket pra começar uma Boate nova (sessão nova, contagem zerada). */
 function boateStayComplete(){ return inBoate() && !!boateEnteredAt && boateElapsedMs() >= BOATE_STAY_MS; }
 function boateTick(ts){
+  if(boateEndFrozen){ boateLastTs = ts; return; }
   if(!inBoate() || !boateEnteredAt || !S.fighter || isPlayerDead()){ boateLastTs = ts; return; }
   if(!boateLastTs){ boateLastTs = ts; return; }
   var dt = ts - boateLastTs; boateLastTs = ts;
@@ -1783,6 +1789,7 @@ function boateTick(ts){
    beginHiddenFarm) continua a simulação por trás (ver o bloco do
    farm com o navegador minimizado, no fim do script). */
 function farmSessionActive(){
+  if(boateEndFrozen) return false; /* fim da Boate: jogo travado — nada de farm, combate, respawn, saque ou automação até a visita terminar */
   if(!S.fighter || isPlayerDead()) return false;
   if(!S.map || S.map.isPosto) return false;
   if(mustChooseMapAfterDeath) return false;
@@ -1820,19 +1827,21 @@ function updateBoateTimer(){
   var sub = $("boateTimerSub");
   if(sub){
     sub.innerHTML = done
-      ? "✓ <b>Tempo cumprido!</b> Os 12 min acabaram: <b>não aparece mais nenhum Segurança</b> e os que estão no mapa <b>pararam de atacar</b> — a saída é segura. Saia e escolha outro mapa — ou use outro ticket pra começar uma nova Boate."
+      ? "✓ <b>Tempo cumprido!</b> Os 12 min acabaram: <b>não aparece mais nenhum Segurança</b> e os que estão no mapa <b>pararam de atacar</b> — o jogo está travado. Depois do resultado do recruta, clique aqui no cronômetro pra decidir: entrar de novo ou sair."
       : "Faltam <b>" + fmtClock(BOATE_STAY_MS - elapsed) + "</b> — fique 12 min lá dentro sem morrer.";
   }
   if(done && !boateStayDone){
     boateStayDone = true;
-    log("🪩⏱ <b>TEMPO CUMPRIDO!</b> Você ficou <b>12 minutos</b> na Boate sem morrer — e o tempo <b>acabou</b>: a partir de agora <b>não aparece mais nenhum Segurança</b> aqui dentro, então não tem mais XP nem ouro nesta visita. Saia e escolha outro mapa, ou use outro ticket pra começar uma nova Boate. Ao sair, alguém que viu sua briga pode querer entrar pra sua máfia.");
-    toast("⏱ 12 minutos cumpridos! Não aparece mais inimigo — saia da Boate.");
-    /* FIM DA BOATE (pedido do Lucas, 2026-12-07): a visita acabou e
-       NENHUMA outra começa sozinha — pergunta se ele quer entrar de
-       novo gastando outro ticket, ou sair. Se outra janela estiver na
-       frente (resumo do farm com a aba oculta, janela da máfia), a
-       pergunta espera a vez dela (boateDonePending). */
-    maybeShowBoateDone();
+    log("🪩⏱ <b>TEMPO CUMPRIDO!</b> Você ficou <b>12 minutos</b> na Boate sem morrer — e o tempo <b>acabou</b>: a partir de agora <b>não aparece mais nenhum Segurança</b> aqui dentro, então não tem mais XP nem ouro nesta visita. O jogo travou: primeiro aparece se alguém que viu sua briga quer entrar pra sua máfia.");
+    toast("⏱ 12 minutos cumpridos! O jogo travou — veja quem quer entrar pra máfia.");
+    /* FIM DA BOATE (pedido do Lucas, 2026-12-07): a PRIMEIRA coisa é
+       travar o jogo e mostrar a janela do RECRUTA (a mesma da saída),
+       ANTES de qualquer pergunta de entrar de novo — pra ele poder
+       pegar o novo membro, colocar na equipe e escolher com qual
+       boneco entrar na próxima Boate. Só depois que a janela do
+       recruta fecha é que aparece a pergunta de entrar de novo/sair
+       (ver startBoateEnd / afterBoateResultClosed). */
+    startBoateEnd();
   }
 }
 
@@ -1870,8 +1879,24 @@ function boateResultWindowOpen(){
   var nr = $("boateNoRecruitDialog");
   return !!( (cf && !cf.classList.contains("hidden")) || (nr && nr.open) );
 }
+/* FIM DA BOATE PELOS 12 MIN: trava o jogo e resolve o recruta
+   PRIMEIRO. Só depois que a janela do recruta fechar é que a pergunta
+   de entrar de novo aparece (afterBoateResultClosed → maybeShowBoateDone).
+   Se outra janela estiver na frente (resumo do farm com a aba oculta),
+   o fim espera a vez dela (boateDonePending). */
+function startBoateEnd(){
+  if(!boateStayComplete() || !boateStayDone) return;
+  if(boateEndFrozen && boateExitResolved && !boateEndResultClosed) return; /* janela do recruta já rolando/na frente: espera ela fechar */
+  if(boateEndFrozen && boateEndResultClosed){ maybeShowBoateDone(); return; }
+  boateEndFrozen = true; boateTimerEndPending = true;
+  var af = $("awayFlash");
+  if((af && !af.classList.contains("hidden")) || (typeof document !== "undefined" && document.hidden)){ boateDonePending = true; return; }
+  boateDonePending = false;
+  resolveBoateExit(boateElapsedMs());
+}
 function maybeShowBoateDone(){
   if(!boateStayComplete() || !boateStayDone) return;
+  if(boateTimerEndPending && !boateEndResultClosed) return; /* recruta primeiro: a pergunta só aparece depois da janela do recruta fechar */
   /* resumo do farm com a aba oculta ou janela da máfia na frente: a
      pergunta espera a vez dela */
   var af = $("awayFlash");
@@ -1879,7 +1904,7 @@ function maybeShowBoateDone(){
   boateDonePending = false;
   var d = $("boateDoneDialog"); if(!d) return;
   var tx = $("boateDoneText");
-  if(tx) tx.innerHTML = "🎟 Você tem <b>" + boateTickets() + " ticket(s)</b> da Boate." + (boateTickets() <= 0 ? " Sem ticket, só dá pra sair — farme nos <b>mapas Nv. 10</b> pra achar outro (1 em 800 no saque)." : "");
+  if(tx) tx.innerHTML = "🎟 Você tem <b>" + boateTickets() + " ticket(s)</b> da Boate." + (boateTickets() <= 0 ? " Sem ticket, só dá pra sair — farme nos <b>mapas Nv. 10</b> pra achar outro (1 em 1.200 no saque)." : "");
   var rb = $("boateDoneReenterBtn");
   if(rb){
     rb.disabled = boateTickets() <= 0;
@@ -1894,7 +1919,13 @@ function maybeShowBoateDone(){
    DEPOIS da janela de resultado fechar (afterBoateResultClosed). */
 function leaveBoateVisit(reenter){
   if(!inBoate()){ boateReenterPending = false; return; }
-  boateReenterPending = !!reenter;
+  /* fim pelos 12 min: o recruta JÁ foi mostrado e fechado — a nova
+     Boate começa AGORA (se ele confirmou "entrar de novo"), sem
+     esperar outra janela de resultado. Nos outros caminhos (saída
+     pelos Mapas), o recruta ainda vai fechar e a reentrada espera
+     afterBoateResultClosed, como antes. */
+  var resultAlreadyClosed = boateEndResultClosed;
+  boateReenterPending = !!reenter && !resultAlreadyClosed;
   onLeaveBoate();
   var prev = null;
   if(boatePrevMapId){ for(var i = 0; i < MAPS.length; i++){ if(MAPS[i].id === boatePrevMapId){ prev = MAPS[i]; break; } } }
@@ -1903,6 +1934,7 @@ function leaveBoateVisit(reenter){
   gameSessionActive = false;
   startGame();
   log("🗺 Você saiu da <b>Boate</b> e voltou a farmar em <b>" + S.map.name + "</b>.");
+  if(reenter && resultAlreadyClosed && boateTickets() > 0 && S.fighter && !isPlayerDead()) enterBoateWithTicket();
 }
 /* janela de resultado SEM recruta: abre SEMPRE que a saída é vitoriosa
    e ninguém quis entrar — antes só havia uma linha no log, e o Lucas
@@ -1961,14 +1993,19 @@ function resolveBoateExit(stayedMs){
    confirmação que ele já deu. Depois, o resumo do farm com a aba
    oculta (se ficou esperando) aparece. */
 function afterBoateResultClosed(){
+  if(boateTimerEndPending) boateEndResultClosed = true;
   maybeShowAwayWindow();
+  /* fim pelos 12 min: o recruta acabou de fechar — AGORA aparece a
+     pergunta de entrar de novo/sair, com o jogo ainda travado, e o
+     jogador pode trocar de lutador na EQUIPE antes de decidir. */
+  if(boateTimerEndPending){ maybeShowBoateDone(); return; }
   if(!boateReenterPending) return;
   boateReenterPending = false;
   if(boateTickets() > 0 && S.fighter && !isPlayerDead()){
     enterBoateWithTicket();
   } else {
     toast("Sem Ticket da Boate pra entrar de novo — farme nos mapas Nv. 10 pra achar outro.");
-    log("🎟 Sem Ticket da Boate pra entrar de novo — farme nos <b>mapas Nv. 10</b> pra achar outro (1 em 800 no saque).");
+    log("🎟 Sem Ticket da Boate pra entrar de novo — farme nos <b>mapas Nv. 10</b> pra achar outro (1 em 1.200 no saque).");
   }
 }
 function maybeShowAwayWindow(){
@@ -2984,7 +3021,7 @@ $("pixDialogCloseBtn").addEventListener("click", function(){ var d = $("pixDialo
      { hours, price } com o preço oficial em R$.
    - LUVAS DE SAQUE ("luvas"): corta a dificuldade dos drops FORA da
      Boate pela metade — drop equipável de 1 em 24.000 pra 1 em
-     12.000 por saque e Ticket da Boate de 1 em 800 pra 1 em 400.
+     12.000 por saque e Ticket da Boate de 1 em 1.200 pra 1 em 600.
      As Luvas NÃO travam a Boate: comprar Luvas não bloqueia a entrada
      (Aura e Luvas coexistem) — o efeito só não vale lá dentro
      (dropChanceNow/ticketChanceNow conferem o mapa).
@@ -3015,7 +3052,7 @@ var BUFFS = [
   { id:"luvas", name:"Luvas de Saque", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Luva de saque verde em pixel art, com punho dourado"><rect x="6" y="2" width="4" height="8" fill="#000"/><rect x="10" y="1" width="4" height="9" fill="#000"/><rect x="14" y="2" width="4" height="8" fill="#000"/><rect x="18" y="4" width="4" height="6" fill="#000"/><rect x="7" y="3" width="2" height="6" fill="#22c55e"/><rect x="11" y="2" width="2" height="7" fill="#22c55e"/><rect x="15" y="3" width="2" height="6" fill="#22c55e"/><rect x="19" y="5" width="2" height="4" fill="#22c55e"/><rect x="7" y="3" width="1" height="3" fill="#86efac"/><rect x="11" y="2" width="1" height="3" fill="#86efac"/><rect x="2" y="10" width="4" height="5" fill="#000"/><rect x="3" y="11" width="2" height="3" fill="#22c55e"/><rect x="5" y="9" width="17" height="8" fill="#000"/><rect x="6" y="10" width="15" height="6" fill="#22c55e"/><rect x="6" y="10" width="15" height="2" fill="#16a34a"/><rect x="8" y="13" width="2" height="2" fill="#86efac"/><rect x="5" y="17" width="17" height="5" fill="#000"/><rect x="6" y="18" width="15" height="3" fill="#f5c542"/><rect x="8" y="19" width="1" height="1" fill="#000"/><rect x="12" y="19" width="1" height="1" fill="#000"/><rect x="16" y="19" width="1" height="1" fill="#000"/><rect x="19" y="19" width="1" height="1" fill="#000"/></svg>',
     effect:"Drops 2× mais fáceis fora da Boate",
-    desc:"Corta a dificuldade dos drops pela metade nos mapas de farm: o drop equipável vai de 1 em 24.000 pra 1 em 12.000 por saque, e o Ticket da Boate de 1 em 800 pra 1 em 400.",
+    desc:"Corta a dificuldade dos drops pela metade nos mapas de farm: o drop equipável vai de 1 em 24.000 pra 1 em 12.000 por saque, e o Ticket da Boate de 1 em 1.200 pra 1 em 600.",
     warn:"🧤 As Luvas não bloqueiam a entrada na Boate.",
     options:BUFF_PACKAGES },
   { id:"aura", name:"Aura", cat:"drops",
@@ -3074,7 +3111,7 @@ function dropChanceNow(){
   return dropChanceWithPity(S.sinceDrop, !inB && buffActive("luvas"));
 }
 /* Ticket da Boate: drop de fora da Boate (mapas Nv. 10) — as LUVAS
-   cortam a dificuldade dele pela metade também (1 em 800 → 1 em 400) */
+   cortam a dificuldade dele pela metade também (1 em 1.200 → 1 em 600) */
 function ticketChanceNow(){
   return TICKET_CHANCE * (buffActive("luvas") ? 2 : 1);
 }
@@ -3359,9 +3396,9 @@ $("boateEnterBtn").addEventListener("click", function(){
   /* entrada SÓ com ticket: sem Ticket da Boate na mochila, a porta não abre */
   if(boateTickets() <= 0){
     renderBoate();
-    var tst = $("boateTicketStatus"); if(tst) tst.textContent = "⚠ Sem Ticket da Boate: a entrada é só com ticket. Farme nos mapas Nv. 10 — o ticket cai no saque, 1 em 800.";
-    toast("Sem Ticket da Boate — farme nos mapas Nv. 10 pra achar um (1 em 800).");
-    log("🎟 <b>Boate:</b> entrada barrada — a Boate agora é <b>só com Ticket da Boate</b>. O ticket cai no saque dos <b>mapas Nv. 10</b> com chance de <b>1 em 800</b>.");
+    var tst = $("boateTicketStatus"); if(tst) tst.textContent = "⚠ Sem Ticket da Boate: a entrada é só com ticket. Farme nos mapas Nv. 10 — o ticket cai no saque, 1 em 1.200.";
+    toast("Sem Ticket da Boate — farme nos mapas Nv. 10 pra achar um (1 em 1.200).");
+    log("🎟 <b>Boate:</b> entrada barrada — a Boate agora é <b>só com Ticket da Boate</b>. O ticket cai no saque dos <b>mapas Nv. 10</b> com chance de <b>1 em 1.200</b>.");
     return;
   }
   /* AVISO DA BOATE: passou pelo cadeado Nv. 20 e tem ticket — antes de
@@ -3431,6 +3468,19 @@ $("boateDoneReenterBtn").addEventListener("click", function(){
 $("boateDoneLeaveBtn").addEventListener("click", function(){
   var d = $("boateDoneDialog"); if(d && d.open) d.close();
   leaveBoateVisit(false);
+});
+/* "Trocar de lutador antes": fecha só a pergunta (o jogo CONTINUA
+   travado na Boate) pra ele trocar quem está em campo na EQUIPE —
+   depois é só clicar no cronômetro da Boate pra pergunta voltar. */
+$("boateDoneSwapBtn").addEventListener("click", function(){
+  var d = $("boateDoneDialog"); if(d && d.open) d.close();
+  toast("Troque o lutador na EQUIPE (esquerda) e depois clique no cronômetro da Boate pra decidir: entrar de novo ou sair.");
+  log("🔄 Troca de lutador antes de entrar de novo: escolha quem vai entrar na próxima Boate na <b>EQUIPE</b> (botão “Ir pra campo”) e depois clique no <b>cronômetro da Boate</b> pra pergunta voltar.");
+});
+/* cronômetro da Boate clicável quando o tempo acabou: reabre a
+   pergunta de entrar de novo/sair (depois de trocar de lutador). */
+$("boateTimer").addEventListener("click", function(){
+  if(boateStayDone && boateEndFrozen && boateEndResultClosed) maybeShowBoateDone();
 });
 $("boateDoneCloseBtn").addEventListener("click", function(){
   var d = $("boateDoneDialog"); if(d && d.open) d.close();
@@ -4568,7 +4618,7 @@ function rollDropLocal(offlineLoot){
   /* Chances EFETIVAS do saque, já com os buffs do Shop e com o PITY:
      Luvas de Saque ativas (fora da Boate) cortam a dificuldade pela
      metade — drop equipável 1 em 24.000 → 1 em 12.000 e Ticket 1 em
-     800 → 1 em 400. O pity dobra a chance do drop a cada 12.000
+     1.200 → 1 em 600. O pity dobra a chance do drop a cada 12.000
      saques sem drop, até o teto (ver dropChanceNow). Na Boate não cai
      item nenhum: o único drop lá são os membros da equipe, na saída
      vitoriosa. */
@@ -5163,7 +5213,7 @@ function saveFieldState(){
 function switchFieldMember(id){
   if(!S.fighter || S.fighter.id === id) return;
   if(isPlayerDead()){ toast("Seu lutador está caído (HP 0) — cura a equipe no Posto de Saúde antes de trocar."); return; }
-  if(inBoate()){ toast("Na Boate não tem troca: quem entrou na pista é quem aguenta os 12 minutos."); return; }
+  if(inBoate() && !boateEndFrozen){ toast("Na Boate não tem troca: quem entrou na pista é quem aguenta os 12 minutos."); return; } /* fim da Boate (jogo travado): AQUI PODE trocar — é pra escolher com qual boneco entrar na próxima Boate */
   var target = fieldObjForMember(id); if(!target) return;
   if(memberCurrHp(id) <= 0){ toast(target.name + " está caído (HP 0) — cura a equipe no Posto de Saúde."); return; }
   var outName = S.fighter.name;
@@ -6686,7 +6736,7 @@ function renderInventory(){
   }
   if(boateTickets() > 0){
     var td = document.createElement("div"); td.className = "inv-item";
-    td.innerHTML = "<span style='font-size:22px'>🎟</span><div class='grow'><b>Ticket da Boate ×"+boateTickets()+"</b><small>Entrada da Boate · cai nos mapas Nv. 10 (1 em 800) · cada entrada usa 1</small></div>";
+    td.innerHTML = "<span style='font-size:22px'>🎟</span><div class='grow'><b>Ticket da Boate ×"+boateTickets()+"</b><small>Entrada da Boate · cai nos mapas Nv. 10 (1 em 1.200) · cada entrada usa 1</small></div>";
     box.appendChild(td);
   }
   S.equipped.forEach(function(it, idx){
@@ -7376,7 +7426,7 @@ function showAwayWindow(res, awayMs){
   t.innerHTML = html;
   var fl = $("awayFlash"); if(fl) fl.classList.remove("hidden");
 }
-$("awayFlashBtn").addEventListener("click", function(){ $("awayFlash").classList.add("hidden"); maybeShowBoateDone(); });
+$("awayFlashBtn").addEventListener("click", function(){ $("awayFlash").classList.add("hidden"); if(boateDonePending){ boateDonePending = false; startBoateEnd(); } else maybeShowBoateDone(); });
 function finishAwayFarm(res, awayMs){
   updateHUD(); if(S.fighter) renderFighterMini(); refreshAutoPanel();
   if(res.kills > 0){
@@ -7459,9 +7509,10 @@ function endHiddenFarm(){
   var res = hf.res;
   function done(){
     finishAwayFarm(res, totalMs);
-    /* a Boate pode ter cumprido os 12 min com a aba oculta: a pergunta
-       "entrar de novo?" aparece agora (ou espera o resumo fechar). */
-    maybeShowBoateDone();
+    /* a Boate pode ter cumprido os 12 min com a aba oculta: o fim
+       começa agora — jogo trava e janela do recruta primeiro; a
+       pergunta "entrar de novo?" só depois que ela fechar. */
+    startBoateEnd();
     /* o progresso farmado com a aba oculta já está no S: salva logo,
        pra fechar a aba em seguida não perder nada dele. */
     try{ if(window.BTI && typeof window.BTI.saveNow === "function") window.BTI.saveNow(); }catch(e){}

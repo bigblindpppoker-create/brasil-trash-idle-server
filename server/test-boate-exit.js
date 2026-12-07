@@ -1,9 +1,13 @@
 // test-boate-exit.js — saída da Boate (pedido do Lucas, 2026-12-07):
-// 1) Aos 12 min a Boate TERMINA e PERGUNTA se entra de novo gastando
-//    outro ticket — nenhuma outra Boate começa sozinha, nenhum ticket é
-//    gasto sem confirmação.
+// 1) Aos 12 min o jogo TRAVA e a PRIMEIRA coisa é a janela do RECRUTA
+//    (a mesma da saída) — a pergunta de entrar de novo só aparece
+//    DEPOIS que ela fecha. Nenhuma outra Boate começa sozinha, nenhum
+//    ticket é gasto sem confirmação, e dá pra trocar de lutador na
+//    EQUIPE antes de entrar de novo (botão "Trocar de lutador antes"
+//    + clique no cronômetro pra pergunta voltar).
 // 2) Ao sair vitorioso, SEMPRE aparece uma janela de resultado: recruta
 //    (aceitar/recusar) ou "ninguém quis entrar" — nunca some só no log.
+// 3) Ticket da Boate: 1 em 1.200 por saque (1 em 600 com Luvas).
 // O sorteio do recruta acontece no servidor (BTI.exitBoate), inclusive
 // com a aba oculta/minimizada, e a morte após os 12 min usa o mesmo
 // caminho (antes sorteava no cliente e sumia no log).
@@ -230,16 +234,23 @@ function enterBoate(g, tickets) {
   assert(ctx.boateEnteredAt, 'sessão da Boate deveria estar ativa');
 }
 
-// Deixa o cronômetro da Boate nos 12 min e roda o loop até a pergunta aparecer.
-function completeStay(g) {
+// Deixa o cronômetro da Boate nos 12 min e roda o loop: o jogo trava e
+// a janela do RECRUTA aparece primeiro — a pergunta de entrar de novo
+// NÃO pode aparecer antes dela fechar.
+async function completeStay(g) {
   const { ctx, els } = g;
   ctx.boateAccumMs = ctx.BOATE_STAY_MS;
   g.runFrames(10, 16.7);
-  assert(els.boateDoneDialog.open, 'janela de fim da Boate deveria ter aberto aos 12 min');
+  await flush(); await flush();
+  assert(ctx.boateEndFrozen, 'aos 12 min o jogo deveria TRAVAR (boateEndFrozen)');
+  assert(!ctx.farmSessionActive(), 'com o jogo travado, o farm não pode continuar');
+  assert(!els.boateDoneDialog.open, 'a pergunta de entrar de novo NÃO pode aparecer antes da janela do recruta');
+  assert(els.boateNoRecruitDialog.open || !els.caravanaFlash.classList.contains('hidden'),
+    'a janela do recruta deveria ter aberto primeiro aos 12 min');
 }
 
 async function main() {
-  // --- Teste 1: aos 12 min pergunta, e NADA recomeça sozinho ---
+  // --- Teste 1: aos 12 min TRAVA o jogo, recruta primeiro, e NADA recomeça sozinho ---
   {
     const g = loadGame(GAME_PATH);
     const { ctx, els } = g;
@@ -247,37 +258,45 @@ async function main() {
     mockBTI(ctx, { exitRes: { recruit: null } });
     enterBoate(g, 7);
     const enteredAt = ctx.boateEnteredAt;
-    completeStay(g);
+    const kills0 = ctx.S.kills;
+    await completeStay(g);
     assert.strictEqual(ctx.S.tickets, 7, 'nenhum ticket pode ser gasto antes de escolher');
-    // mais 10s de jogo com a pergunta na tela: nenhuma sessão nova
+    // mais 10s de jogo travado: nenhum abate, nenhuma sessão nova
     g.runFrames(600, 16.7);
+    assert.strictEqual(ctx.S.kills, kills0, 'com o jogo travado, nenhum abate pode acontecer');
     assert.strictEqual(ctx.boateEnteredAt, enteredAt, 'uma Boate nova COMEÇOU SOZINHA sem perguntar');
     assert.strictEqual(ctx.S.tickets, 7, 'ticket sumiu sem confirmação');
-    assert(els.boateDoneDialog.open, 'a pergunta sumiu sozinha');
-    console.log('  12 min: pergunta aparece, nada recomeça sozinho, 7 tickets intactos: OK');
+    assert(els.boateNoRecruitDialog.open, 'a janela do recruta deveria continuar aberta');
+    // fecha o resultado: SÓ AGORA aparece a pergunta de entrar de novo
+    g.click('boateNoRecruitOkBtn');
+    assert(els.boateDoneDialog.open, 'a pergunta só deveria aparecer depois da janela do recruta fechar');
+    assert(ctx.boateEndFrozen, 'o jogo continua travado até escolher entrar de novo ou sair');
+    console.log('  12 min: jogo trava, recruta primeiro, depois a pergunta, 7 tickets intactos: OK');
   }
 
-  // --- Teste 2: "Sair da Boate" sem recruta mostra a janela "ninguém quis entrar" ---
+  // --- Teste 2: sem recruta, fecha o resultado, pergunta aparece, "Sair" volta pro farm ---
   {
     const g = loadGame(GAME_PATH);
     const { ctx, els } = g;
     setupFighter(g, 40);
     const bti = mockBTI(ctx, { exitRes: { recruit: null } });
     enterBoate(g, 7);
-    completeStay(g);
+    await completeStay(g);
+    assert(els.boateNoRecruitDialog.open, 'janela "ninguém quis entrar" deveria ter aberto primeiro');
+    assert(/ninguém/i.test(els.boateNoRecruitText.innerHTML), 'a janela deveria dizer que ninguém quis entrar, e não só logar');
+    assert(els.caravanaFlash.classList.contains('hidden'), 'janela da máfia não deveria abrir sem recruta');
+    g.click('boateNoRecruitOkBtn');
+    assert(!els.boateNoRecruitDialog.open, 'janela deveria fechar no Entendi');
+    assert(els.boateDoneDialog.open, 'a pergunta deveria aparecer depois do resultado fechar');
     g.click('boateDoneLeaveBtn');
     await flush(); await flush();
     assert.strictEqual(bti.exitCalls, 1, 'o sorteio da saída deveria rolar 1 vez no servidor');
     assert.strictEqual(ctx.S.tickets, 7, 'sair não gasta ticket');
     assert(!ctx.inBoate(), 'deveria ter saído da Boate');
     assert.strictEqual(ctx.S.map.id, 'bares-itaquera', 'deveria voltar pro mapa de farm anterior');
-    assert(els.boateNoRecruitDialog.open, 'janela "ninguém quis entrar" deveria ter aberto');
-    assert(/ninguém/i.test(els.boateNoRecruitText.innerHTML), 'a janela deveria dizer que ninguém quis entrar, e não só logar');
-    assert(els.caravanaFlash.classList.contains('hidden'), 'janela da máfia não deveria abrir sem recruta');
-    g.click('boateNoRecruitOkBtn');
-    assert(!els.boateNoRecruitDialog.open, 'janela deveria fechar no Entendi');
     assert.strictEqual(bti.enterCalls, 0, 'não pediu pra entrar de novo');
-    console.log('  sair sem recruta: janela "ninguém quis entrar" aparece: OK');
+    assert(!ctx.boateEndFrozen, 'ao sair, o jogo destrava e o farm volta');
+    console.log('  sair sem recruta: resultado, pergunta, sair, farm destravado: OK');
   }
 
   // --- Teste 3: "Entrar de novo" com recruta: janela da máfia, aceita, aí sim entra outra ---
@@ -291,23 +310,27 @@ async function main() {
     });
     enterBoate(g, 7);
     const enteredAt0 = ctx.boateEnteredAt;
-    completeStay(g);
-    g.click('boateDoneReenterBtn');
-    await flush(); await flush();
+    await completeStay(g);
     assert.strictEqual(bti.exitCalls, 1, 'o sorteio da saída deveria rolar 1 vez');
     assert(!els.caravanaFlash.classList.contains('hidden'), 'janela da máfia deveria abrir com o recruta');
+    assert(!els.boateDoneDialog.open, 'a pergunta não pode aparecer antes da janela do recruta fechar');
     assert.strictEqual(bti.enterCalls, 0, 'a nova Boate NÃO pode começar antes da janela do recruta fechar');
     assert.strictEqual(ctx.S.tickets, 7, 'ticket não pode ser gasto antes da decisão do recruta');
     g.click('caravanaAcceptBtn');
     await flush(); await flush();
     assert(ctx.S.recruits.some((r) => r.id === 'daniel'), 'Daniel deveria ter entrado pra equipe');
     assert(els.caravanaFlash.classList.contains('hidden'), 'janela da máfia deveria fechar ao aceitar');
-    assert.strictEqual(bti.enterCalls, 1, 'a nova Boate deveria começar depois de aceitar o recruta');
+    assert(els.boateDoneDialog.open, 'a pergunta deveria aparecer depois de aceitar o recruta');
+    assert(ctx.boateEndFrozen, 'o jogo continua travado até decidir entrar de novo ou sair');
+    g.click('boateDoneReenterBtn');
+    await flush(); await flush();
+    assert.strictEqual(bti.enterCalls, 1, 'a nova Boate deveria começar depois de confirmar entrar de novo');
     assert.strictEqual(ctx.S.tickets, 6, 'entrar de novo usa 1 ticket (7 -> 6)');
     assert(ctx.inBoate(), 'deveria estar na Boate nova');
     assert(ctx.boateEnteredAt && ctx.boateEnteredAt !== enteredAt0, 'sessão nova da Boate deveria ter começado');
     assert(ctx.boateAccumMs < ctx.BOATE_STAY_MS, 'cronômetro da Boate nova deveria começar do zero');
-    console.log('  entrar de novo com recruta: janela, aceita, aí sim gasta 1 ticket e entra: OK');
+    assert(!ctx.boateEndFrozen, 'na Boate nova o jogo destrava');
+    console.log('  entrar de novo com recruta: janela, aceita, pergunta, aí sim gasta 1 ticket e entra: OK');
   }
 
   // --- Teste 4: sair pela janela de Mapas (caminho antigo) também mostra a janela ---
@@ -369,7 +392,49 @@ async function main() {
     console.log('  saída vitoriosa resolve 1 vez só: OK');
   }
 
-  console.log('test-boate-exit.js: OK (7 testes)');
+  // --- Teste 8: "Trocar de lutador antes" — troca na EQUIPE com o jogo travado, cronômetro reabre a pergunta, entra com o novo boneco ---
+  {
+    const g = loadGame(GAME_PATH);
+    const { ctx, els } = g;
+    setupFighter(g, 40);
+    const bti = mockBTI(ctx, { exitRes: { recruit: null } });
+    // Daniel já está na equipe (como se tivesse entrado numa Boate anterior)
+    ctx.S.recruits.push({ id: 'daniel', name: 'Daniel', level: 10, stats: { hp: 40, atk: 40, def: 40 } });
+    ctx.S.charState['daniel'] = { level: 10, xp: 0, hp: null };
+    enterBoate(g, 7);
+    await completeStay(g);
+    g.click('boateNoRecruitOkBtn');
+    assert(els.boateDoneDialog.open, 'a pergunta deveria aparecer depois do resultado');
+    g.click('boateDoneSwapBtn');
+    assert(!els.boateDoneDialog.open, 'a pergunta fecha pra trocar de lutador');
+    assert(ctx.boateEndFrozen, 'o jogo continua travado enquanto troca de lutador');
+    assert(ctx.inBoate(), 'ainda está na Boate enquanto troca');
+    ctx.switchFieldMember('daniel');
+    assert.strictEqual(ctx.S.fighter.id, 'daniel', 'Daniel deveria entrar em campo mesmo dentro da Boate travada no fim');
+    g.click('boateTimer');
+    assert(els.boateDoneDialog.open, 'clicar no cronômetro deveria reabrir a pergunta');
+    g.click('boateDoneReenterBtn');
+    await flush(); await flush();
+    assert.strictEqual(bti.enterCalls, 1, 'a nova Boate deveria começar depois de confirmar');
+    assert.strictEqual(ctx.S.fighter.id, 'daniel', 'a nova Boate deveria começar com o Daniel, o boneco escolhido');
+    assert.strictEqual(ctx.S.tickets, 6, 'entrar de novo usa 1 ticket (7 -> 6)');
+    console.log('  trocar de lutador antes: troca na EQUIPE travada, cronômetro reabre, entra com o novo boneco: OK');
+  }
+
+  // --- Teste 9: ticket 1 em 1.200 (1 em 600 com Luvas) ---
+  {
+    const g = loadGame(GAME_PATH);
+    const { ctx } = g;
+    assert.strictEqual(ctx.TICKET_CHANCE, 1 / 1200, 'TICKET_CHANCE do cliente deveria ser 1/1.200');
+    assert.strictEqual(ctx.ticketChanceNow(), 1 / 1200, 'sem Luvas, ticket 1/1.200');
+    ctx.S.activeBuffs = [{ id: 'luvas', expiresAt: Date.now() + 3600000 }];
+    assert.strictEqual(ctx.ticketChanceNow(), 1 / 600, 'com Luvas, ticket 1/600');
+    const rules = require('./gameRules.js');
+    assert.strictEqual(rules.TICKET_CHANCE, 1 / 1200, 'TICKET_CHANCE do servidor deveria ser 1/1.200');
+    console.log('  ticket 1/1.200 (1/600 com Luvas) no cliente e no servidor: OK');
+  }
+
+  console.log('test-boate-exit.js: OK (9 testes)');
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
