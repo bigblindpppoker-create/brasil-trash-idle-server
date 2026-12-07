@@ -4457,17 +4457,18 @@ function expireBagById(id){
 }
 var lastLootTs = 0;
 /* o relógio do saque anda no MESMO relógio do resto do jogo (o loop
-   principal, chamado a cada quadro com o ts dele): pausou, trocou de
-   tela ou caiu — o loop não avança o saque e o tempo CONGELA junto
-   com o farm. Nada de relógio separado por fora do jogo: era ele que
-   dessincronizava a barrinha do combate (o saque não andava no mesmo
-   tempo do farm e os corpos se acumulavam sem expirar). */
+   principal, chamado a cada quadro com o ts dele): sem sessão de jogo
+   ou caído, o loop não avança o saque e o tempo CONGELA junto com o
+   farm. Abrir um menu NÃO congela: o farm continua por trás da janela
+   (ver farmSessionActive). Nada de relógio separado por fora do jogo:
+   era ele que dessincronizava a barrinha do combate (o saque não andava
+   no mesmo tempo do farm e os corpos se acumulavam sem expirar). */
 function tickLootBars(ts){
   if(!ts) return;
   if(!lastLootTs){ lastLootTs = ts; return; }
   var dt = ts - lastLootTs; lastLootTs = ts;
   if(dt < 0) dt = 0; if(dt > 250) dt = 250;
-  var active = isGameActive(); /* pausado, fora do mapa ou caído: o tempo do saque CONGELA */
+  var active = isGameActive(); /* sem sessão de jogo ou caído: o tempo do saque CONGELA (menu aberto NÃO congela) */
   for(var i=bagsArr.length-1;i>=0;i--){
     var bag = bagsArr[i];
     if(!bag) continue;
@@ -4478,8 +4479,8 @@ function tickLootBars(ts){
   }
 }
 /* saque automático do VIP: só saqueia com o jogo rodando de verdade —
-   pausado ou fora do mapa, ele ESPERA o farm voltar em vez de saquear
-   por trás da pausa */
+   sem sessão de jogo, ele ESPERA o farm voltar em vez de saquear por
+   trás da pausa (menu aberto NÃO pausa: o saque automático continua) */
 function scheduleAutoCollect(bid){
   setTimeout(function(){
     var still = false;
