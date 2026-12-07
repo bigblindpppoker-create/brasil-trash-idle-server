@@ -111,7 +111,7 @@ async function main() {
   } finally { Math.random = origRandom; }
   console.log('2. boate-exit persiste recruitPity (garantia na 5ª): OK.');
 
-  // --- 3. aceitar recruta: entra no nível do fundador (25), não Nv. 10 ---
+  // --- 3. aceitar recruta: entra no Nv. 10 (não no nível do fundador) ---
   await saveAs(bob.cookie, baseSave({ tickets: 5, recruitPity: 4, level: 25, charState: { lucas: { level: 25, xp: 0, hp: null, rolledStats: { hp: 46, atk: 48, def: 50 } } } }));
   t = await call(bob.cookie, '/api/event/boate-exit', { method: 'POST', body: { stayedMs: 12 * 60 * 1000 } });
   assert.ok(t.b.recruit, JSON.stringify(t.b));
@@ -119,16 +119,16 @@ async function main() {
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   sv = await getSave(bob.cookie);
   const rid = t.b.recruit.id;
-  assert.strictEqual(sv.recruits[0].level, 25, 'recruta entrou no Nv. 25 do fundador, não no Nv. 10');
-  assert.strictEqual(sv.charState[rid].level, 25);
+  assert.strictEqual(sv.recruits[0].level, 10, 'recruta entrou no Nv. 10, não no nível do fundador');
+  assert.strictEqual(sv.charState[rid].level, 10);
   assert.strictEqual(sv.pendingRecruit, null, 'pendente limpo ao aceitar');
-  console.log('3. recruta aceito no nível do fundador (Nv. 25): OK.');
+  console.log('3. recruta aceito no Nv. 10: OK.');
 
   // --- 4. Posto: custo pelo nível MÁXIMO da equipe ---
   // Fundador Nv. 20 + recruta Nv. 25 => custo 250 (nível máx. 25 > 15).
   // Com fundador Nv. 20 sozinho também 250; o caso que fecha a burla é
-  // o inverso: equipe toda Nv. 10 não existe mais (recruta entra Nv. 20+),
-  // mas o custo NUNCA usa o lutador em campo: salva com fighter recruta.
+  // o inverso: o custo NUNCA usa o lutador em campo — salva com fighter
+  // recruta Nv. 10 em campo e o custo segue pelo nível máximo (25).
   await saveAs(alice.cookie, baseSave({
     level: 20, gold: 1000,
     recruits: [{ id: 'daniel', name: 'Daniel', level: 25 }],

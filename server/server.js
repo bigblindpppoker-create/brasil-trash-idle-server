@@ -412,11 +412,10 @@ const server = http.createServer(async (req, res) => {
       const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
       if (teamSize >= 5) return sendJson(res, 400, { error: 'equipe cheia (5/5)' });
       if ((save.recruits || []).some(r => r && r.id === pending.id)) return sendJson(res, 400, { error: 'este membro já está na sua equipe' });
-      // Recruta entra no nível do FUNDADOR (mín. Nv. 20) — ver
-      // recruitEntryLevel: entrar no Nv. 10 faria dele um troféu (G10).
-      const founderState = save.charState && save.charState[save.starterId];
-      const founderLevel = (founderState && Number.isInteger(founderState.level)) ? founderState.level : save.level;
-      const entryLevel = rules.recruitEntryLevel(founderLevel);
+      // Recruta entra no Nv. 10 (ver recruitEntryLevel) — decisão do
+      // Lucas, 2026-12-07: os novos recrutas da primeira Boate
+      // começam no Nv. 10, como era originalmente.
+      const entryLevel = rules.recruitEntryLevel();
       save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
       save.recruits.push({ id: pending.id, name: pending.name, level: entryLevel });
       save.charState = (save.charState && typeof save.charState === 'object') ? save.charState : {};

@@ -232,9 +232,9 @@
       return btiPost('/api/event/boate-recruit-accept', {}).then(function (res) {
         var d = res.data || {};
         if (res.ok && d.recruit && window.S) {
-          // O recruta entra no nível do fundador (mín. Nv. 20) — o
+          // O recruta entra no Nv. 10 — o
           // servidor já guardou esse nível no save; aqui só espelha.
-          var entryLevel = (typeof window.recruitEntryLevel === 'function') ? window.recruitEntryLevel() : 20;
+          var entryLevel = (typeof window.recruitEntryLevel === 'function') ? window.recruitEntryLevel() : 10;
           var cat = (typeof window.recruitById === 'function') ? window.recruitById(d.recruit.id) : null;
           if (!Array.isArray(window.S.recruits)) window.S.recruits = [];
           var entry = { id: d.recruit.id, name: d.recruit.name, level: entryLevel };

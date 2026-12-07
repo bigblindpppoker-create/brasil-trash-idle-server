@@ -1129,7 +1129,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <p>🚫 <b>Sem poção e sem revive:</b> lá dentro <b>não pode usar poção de vida</b> e <b>não pode usar reviver</b>. As automações de poção e de revive ficam pausadas enquanto você estiver na Boate — é só você, seu HP e a briga.</p>
       <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 5%</b> cada · <b>Incomuns 3%</b> cada · <b>Raros 2%</b> cada · <b>Ultra Raros 0,5%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma.</p>
       <p>👥 <b>Equipe de até 5:</b> quem entrar pra máfia ocupa um slot da equipe e fica <b>jogável</b>: no mapa fica sempre só 1 dos 5, e no painel EQUIPE (na esquerda do mapa) você troca quem está em campo pelo botão “Ir pra campo” — quem entra luta com os stats, o dano e o golpe próprio dele. Equipe cheia (5/5), não cabe mais ninguém.</p>
-      <p>⭐ <b>Entrada no nível do fundador:</b> os recrutas <b>desta Boate</b> já entram no time no <b>nível do fundador</b> (no mínimo Nv. 20) — com o <b>XP total desse nível</b> e o <b>HP, o dano e a DEF correspondentes a ele</b>, não no Nv. 1 nem no Nv. 10. Daí pra frente, eles sobem de nível lutando, igual aos iniciais — e ganham <b>metade do XP</b> do personagem em campo mesmo quando estão no banco.</p>
+      <p>⭐ <b>Entrada no Nv. 10:</b> os recrutas <b>desta Boate</b> já entram no time no <b>Nv. 10</b> — com o <b>XP total desse nível</b> e o <b>HP, o dano e a DEF correspondentes a ele</b>. Daí pra frente, eles sobem de nível lutando, igual aos iniciais — <b>só quem está em campo ganha XP</b>, quem está no banco não upa junto.</p>
       <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b> — quem viu sua briga e quer entrar pra máfia na saída vitoriosa.</p>
       <p>✨ <b>Aura (Shop):</b> com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 5% → 10%).</p>
       <p>🧤 <b>Luvas de Saque (Shop):</b> as <b>Luvas de Saque</b> <b>não travam a Boate</b> — dá pra entrar com elas ativas, e Aura e Luvas coexistem. O efeito das Luvas só <b>não vale lá dentro</b>: na Boate não cai item nenhum, o único drop são os membros da equipe.</p>
@@ -1145,7 +1145,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <h3 class="ficha-panel-title" style="margin:0">👀 QUEM PODE QUERER ENTRAR PRA MÁFIA</h3>
       <span class="boate-cand-total">Chance total por saída vitoriosa: <b>51,5%</b></span>
     </div>
-    <p class="boate-cand-note">Esses são os membros que podem estar na plateia da Boate. Sobreviveu aos <b style="color:#fff">12 minutos</b> e saiu vivo? Aí cada um tem a sua chance de aparecer na janela da máfia — <b style="color:#fff">um por saída</b>, e quem já entrou pra equipe não aparece de novo. Melee bate de perto; ranged ataca de longe. Os stats de cada cartão já são os de <b style="color:#fff">entrada no nível do fundador</b> (no mínimo Nv. 20): é nesse nível que eles entram no time.</p>
+    <p class="boate-cand-note">Esses são os membros que podem estar na plateia da Boate. Sobreviveu aos <b style="color:#fff">12 minutos</b> e saiu vivo? Aí cada um tem a sua chance de aparecer na janela da máfia — <b style="color:#fff">um por saída</b>, e quem já entrou pra equipe não aparece de novo. Melee bate de perto; ranged ataca de longe. Os stats de cada cartão já são os de <b style="color:#fff">entrada no Nv. 10</b>: é nesse nível que eles entram no time.</p>
     <div id="boateCandidates" aria-label="Membros que podem entrar pra máfia ao vencer a Boate"></div>
     <h3 class="ficha-panel-title" style="margin-bottom:10px">👥 SUA EQUIPE — <span id="boateTeamCount" style="color:var(--gold)">1/5</span></h3>
     <div class="boate-recruits" id="boateRecruits" aria-label="Membros recrutados na Boate"></div>
@@ -1825,7 +1825,7 @@ function fighterDamageForLevel(f, L){
   var baseAtk = f.stats.atk;
   /* âncora: o nível em que o dano vale o dano-base — Nv. 2 pros iniciais,
      Nv. 1 pros membros da máfia (é só a base da fórmula deles: os
-     recrutas desta Boate entram no time no nível do fundador, já com
+     recrutas desta Boate entram no time no Nv. 10, já com
      o dano desse nível calculado a partir dessa base) */
   var anchor = f.anchor || 2;
   return (f.dmg || 0) + (dmgAtkCalc(baseAtk, L) - dmgAtkCalc(baseAtk, anchor));
@@ -4216,28 +4216,11 @@ function gainXp(v){
     log("⭐ <b>LEVEL UP!</b> Você subiu pro nível "+S.level+". Dano aumentado!");
     toast("LEVEL UP! Nível "+S.level);
   }
-  gainBenchXp(v);
 }
-/* XP DO BANCO: quem está na equipe mas NÃO está em campo ganha metade
-   (50%) do XP de cada abate — recruta não é troféu: ele sobe de nível
-   junto, mesmo sem lutar. O XP do banco é o do PRÓPRIO membro (nível e
-   XP dele, guardados em S.charState), com os level-ups dele; o XP do
-   personagem em campo não muda. Fundador no banco (quando um recruta
-   está em campo) também ganha a metade. */
-var BENCH_XP_SHARE = 0.5;
-function gainBenchXp(v){
-  if(!v) return;
-  var share = Math.floor(v * BENCH_XP_SHARE);
-  if(share <= 0) return;
-  teamMemberIds().forEach(function(id){
-    if(S.fighter && S.fighter.id === id) return; /* em campo já ganhou o XP cheio */
-    var st = memberState(id);
-    st.xp = (st.xp || 0) + share;
-    while(st.xp >= xpNeededForLevel(st.level)){
-      st.xp -= xpNeededForLevel(st.level); st.level++;
-    }
-  });
-}
+/* XP: SÓ o personagem em campo no mapa ganha XP. Membro no banco
+   (equipe) NÃO upa junto — ele só sobe de nível quando está em campo
+   lutando. Decisão do Lucas (2026-12-06, reafirmada em 2026-12-07):
+   "só upa o boneco q esta no mapa". */
 function rollDrop(offlineLoot){
   /* AUTORIDADE DO SERVIDOR (G4): com BTI, o sorteio do saque rola no
      servidor (/api/event/loot) — o cliente só mostra o resultado.
@@ -4525,16 +4508,18 @@ $("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e
    ~1.020). Com os 4 ex-iniciais, entram mais 2 melee (Mancha
    Verde e Mosqueteiro) e 2 ranged (Santo Paulo e Baleia). */
 /* Nível de entrada dos recrutas DESTA Boate: quem entra pra máfia
-   por ela já entra no time NO NÍVEL DO FUNDADOR (no mínimo Nv. 20)
-   — com o XP total desse nível e o HP, o dano e a DEF calculados
-   pra ele pelas mesmas fórmulas de progressão dos iniciais. Os
-   stats-base de cada membro continuam ancorados no Nv. 1 só como
-   base da fórmula (âncora 1): é a progressão do Nv. 1 até o nível
-   de entrada que gera os valores dele. Recruta NÃO é troféu: ele
-   entra jogável, no nível da briga, e ainda ganha metade do XP do
-   personagem em campo mesmo no banco (ver gainXp). */
-var RECRUIT_ENTRY_MIN_LEVEL = 20;
-function recruitEntryLevel(){ return Math.max(RECRUIT_ENTRY_MIN_LEVEL, S.level || 2); }
+   por ela já entra no time no Nv. 10 — com o XP total desse nível e
+   o HP, o dano e a DEF calculados pra ele pelas mesmas fórmulas de
+   progressão dos iniciais. Os stats-base de cada membro continuam
+   ancorados no Nv. 1 só como base da fórmula (âncora 1): é a
+   progressão do Nv. 1 até o nível de entrada que gera os valores
+   dele. Decisão do Lucas (2026-12-07): os novos recrutas da primeira
+   Boate começam no Nv. 10, como era originalmente (a entrada no nível
+   do fundador, da rodada de lançamento, foi revertida). Daí pra
+   frente, só sobe de nível lutando em campo — quem está no banco não
+   ganha XP (ver gainXp). */
+var RECRUIT_ENTRY_LEVEL = 10;
+function recruitEntryLevel(){ return RECRUIT_ENTRY_LEVEL; }
 var CARAVANA_RARITIES = {
   comum:   { label:"COMUM",     chance:0.05,  chanceLabel:"5%" },
   incomum: { label:"INCOMUM",   chance:0.03,  chanceLabel:"3%" },
@@ -4594,7 +4579,7 @@ var CARAVANA_RECRUITS = [
      (assets/recruit-ultra-*.png). Ids próprios ("ultra-...") pra não
      colidir com ninguém: eles NÃO são mais iniciais (os fundadores
      agora são Lucas, Higor, Larissa e Tereza) — aqui na máfia são
-     membros separados, que entram no nível do fundador como todo
+     membros separados, que entram no Nv. 10 como todo
      recruta desta Boate, com os stats-base e o dano-base que eles já
      tinham como iniciais. Poder uniformizado no Nv. 10 (2026-12-07):
      Baleia DEF 49 (era 65, fora da faixa dos demais ultras) e Santo
@@ -4625,7 +4610,7 @@ function teamSize(){ return (S.fighter ? 1 : 0) + ((S.recruits && S.recruits.len
    em S.charState: ao trocar, o estado de quem sai é salvo e o de quem
    entra é carregado — ninguém perde nível nem HP na troca.
    Os membros recrutados na Boate são JOGÁVEIS do mesmo jeito que os
-   iniciais: entram no nível do fundador (no mínimo Nv. 20 — os
+   iniciais: entram no Nv. 10 (os
    stats-base seguem ancorados no Nv. 1 nas fórmulas de HP, dano e
    DEF — a progressão até o nível de entrada é o que define os
    valores deles), têm ficha completa no Bestiário e golpe próprio
@@ -4704,7 +4689,7 @@ function recruitAsFighter(r){
   var weapon = r.weapon || m.weapon || "";
   /* quem já está na equipe manda os stats SORTEADOS dele (guardados no
      registro da equipe); vitrine de quem ainda não entrou usa a base.
-     O nível de entrada é o do fundador na hora (no mínimo Nv. 20):
+     O nível de entrada é o Nv. 10:
      quem já está na equipe guarda o nível que tinha quando entrou
      (entry.level); quem ainda não entrou mostra o nível que entraria
      agora (recruitEntryLevel). */
@@ -4753,7 +4738,7 @@ function teamMemberIds(){
 }
 /* estado guardado de um membro (nível/XP/HP dele): cria com os padrões
    se ainda não existir — iniciais começam no Nv. 2, recrutas desta
-   Boate no nível do fundador (no mínimo Nv. 20) */
+   Boate no Nv. 10 */
 function memberState(id){
   if(!S.charState) S.charState = {};
   if(!S.charState[id]){
@@ -4967,7 +4952,7 @@ function recruitAttackFx(f, t){
 /* ficha dos membros da máfia — IGUAL à dos iniciais: barrinhas de
    HP/XP, situação atual e a tabela de progressão por nível com XP,
    HP máximo e DANO, subindo sem teto. A diferença: eles entram no
-   nível do fundador (stats-base com âncora 1 na fórmula), e nível/
+   Nv. 10 (stats-base com âncora 1 na fórmula), e nível/
    HP/XP são os guardados do membro. */
 function memberProgressionHTML(f, lvl){
   var levels = [];
@@ -5018,7 +5003,7 @@ var pendingCaravanaChar = null; /* personagem mostrado na janela da máfia, agua
 function openCaravanaWindow(ch){
   if(!ch) return;
   pendingCaravanaChar = ch;
-  var entryLvl = recruitEntryLevel(); /* entra no nível do fundador (mín. Nv. 20) */
+  var entryLvl = recruitEntryLevel(); /* entra no Nv. 10 */
   var wrap = $("caravanaCharImgWrap");
   if(wrap){
     wrap.innerHTML = "";
@@ -5073,8 +5058,8 @@ $("caravanaAcceptBtn").addEventListener("click", function(){
       var chRolled = ensureRolledStats(ch.id, ch.stats);
       var entryLvl = recruitEntryLevel();
       S.recruits.push({ id:ch.id || "", name:ch.name, role:ch.role || "", rarity:ch.rarity || "", combat:ch.combat || "", weapon:ch.weapon || "", img:ch.img || "", level:entryLvl, stats:chRolled || ch.stats || null, dmg:ch.dmg || 0 });
-      /* ele já nasce JOGÁVEL e já entra no nível do fundador (mín.
-         Nv. 20): ganha o estado próprio dele nesse nível, com 0 de XP
+      /* ele já nasce JOGÁVEL e já entra no Nv. 10:
+         ganha o estado próprio dele nesse nível, com 0 de XP
          dentro do nível (o XP total dele é o total do nível de
          entrada) e HP cheio — e o HP máximo, o dano e a DEF dele em
          campo são os do nível de entrada, pelas fórmulas de

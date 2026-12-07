@@ -109,10 +109,10 @@ const RECRUIT_PITY_EXITS = 5; // pity de recruta: 5 saídas vitoriosas sem recru
 // jogo (só o que o servidor precisa validar/rolar: id, nome, raridade,
 // dano-base e stats-base). anchor: 1 — o cliente fixa anchor:1 em
 // recruitAsFighter; o servidor antes usava o padrão 2 e calculava
-// HP/dano/DEF dos recrutas errado (M7). Recrutas entram no nível do
-// fundador (no mínimo Nv. 20) — ver recruitEntryLevel. Poder dos ultras
-// uniformizado no Nv. 10 (2026-12-07): Baleia DEF 49 (era 65) e Santo
-// atkMs 950 no cliente (o servidor não usa atkMs).
+// HP/dano/DEF dos recrutas errado (M7). Recrutas entram no Nv. 10 —
+// ver recruitEntryLevel. Poder dos ultras uniformizado no Nv. 10
+// (2026-12-07): Baleia DEF 49 (era 65) e Santo atkMs 950 no cliente
+// (o servidor não usa atkMs).
 const CARAVANA_RARITIES = {
   comum: { label: 'COMUM', chance: 0.05, chanceLabel: '5%' },
   incomum: { label: 'INCOMUM', chance: 0.03, chanceLabel: '3%' },
@@ -141,16 +141,16 @@ const CARAVANA_RECRUITS = [
 ];
 const RECRUIT_BY_ID = {};
 CARAVANA_RECRUITS.forEach(c => { RECRUIT_BY_ID[c.id] = c; });
-// Piso de validação de saves antigos: recrutas que entraram antes da
-// calibragem de 2026-12-07 entraram no Nv. 10 — o save deles continua
-// válido. Novos recrutas entram no nível do fundador (mín. Nv. 20).
+// Piso de validação de saves antigos: recrutas entram no Nv. 10.
+// (A rodada de lançamento fez os recrutas entrarem no nível do
+// fundador, mín. Nv. 20 — revertido em 2026-12-07 a pedido do Lucas:
+// os novos recrutas da primeira Boate começam no Nv. 10, como era
+// originalmente.)
 const BOATE_RECRUIT_LEVEL = 10;
-const RECRUIT_ENTRY_MIN_LEVEL = 20;
-function recruitEntryLevel(founderLevel) { return Math.max(RECRUIT_ENTRY_MIN_LEVEL, founderLevel || 2); }
-// XP do banco: quem está na equipe mas não está em campo ganha 50% do
-// XP de cada abate (o cliente aplica em gainXp; o servidor valida o
-// charState resultante). Recruta não é troféu.
-const BENCH_XP_SHARE = 0.5;
+function recruitEntryLevel() { return BOATE_RECRUIT_LEVEL; }
+// XP: SÓ o personagem em campo ganha XP — membro no banco não upa
+// (decisão do Lucas, 2026-12-06, reafirmada em 2026-12-07; o XP do
+// banco, 50% por abate, foi removido em 2026-12-07).
 
 // Poções e revives do Market (nomes exatos do jogo — POTIONS/REVIVES).
 const POTION_NAMES = ['Cerveja', 'Whisky', 'Vodka', 'Cachaça', 'Caipirinha', 'Gin'];
@@ -295,9 +295,8 @@ function validateSave(save, now) {
   }
   checkCounts(save.potions, POTION_NAMES, 'potions');
   checkCounts(save.revives, REVIVE_NAMES, 'revives');
-  // Recrutas: só os 18 reais, sem repetir, nível de entrada Nv. 10+
-  // (piso de saves antigos; novos recrutas entram no nível do fundador,
-  // mín. Nv. 20 — ver recruitEntryLevel).
+  // Recrutas: só os 18 reais, sem repetir, nível de entrada Nv. 10
+  // (ver recruitEntryLevel).
   const ownedRecruitIds = new Set();
   if (save.recruits !== undefined) {
     if (!Array.isArray(save.recruits)) errors.push('recruits inválido');
@@ -452,7 +451,7 @@ module.exports = {
   enemyDmgRange,
   STARTERS, rollStats, MAPS, BOATE, RECRUIT_CHANCES, RECRUIT_TOTAL,
   CARAVANA_RECRUITS, RECRUIT_BY_ID, CARAVANA_RARITIES, BOATE_RECRUIT_LEVEL,
-  RECRUIT_ENTRY_MIN_LEVEL, recruitEntryLevel, RECRUIT_PITY_EXITS, BENCH_XP_SHARE,
+  recruitEntryLevel, RECRUIT_PITY_EXITS,
   POTION_NAMES, REVIVE_NAMES, DROP_BY_NAME, catalogStatsFor, catalogFighterFor,
   DROP_CHANCE, DROP_PITY_STEP, DROP_PITY_CAP, dropChanceWithPity,
   TICKET_CHANCE, POSTO_HEAL_COST, POSTO_HEAL_FREE_UNTIL,
