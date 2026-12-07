@@ -1601,13 +1601,13 @@ var TICKET_CHANCE = 1/1500; /* 0,067% — Ticket da Boate, só nos saques dos ma
    Baleia) NÃO estão mais aqui: eles vivem só como ULTRA RAROS da
    Boate, em CARAVANA_RECRUITS (ids "ultra-..."). */
 var FIGHTERS = [
-  {id:"lucas", name:"Lucas", team:"Itália", level:2, img:"assets/starter-lucas.png", side:"assets/starter-lucas-side.png", back:"assets/starter-lucas-back.png", dmg:12, range:56, atkMs:850, proj:null, stats:{hp:46, atk:48, def:50}, types:["Lutador"], dmgCol:"#fcd34d",
+  {id:"lucas", name:"Lucas", team:"Itália", level:2, img:"assets/starter-lucas.png", side:"assets/starter-lucas-side.png", back:"assets/starter-lucas-back.png", sheet:"assets/sheet-lucas.png", dmg:12, range:56, atkMs:850, proj:null, stats:{hp:46, atk:48, def:50}, types:["Lutador"], dmgCol:"#fcd34d",
    desc:"O italiano da máfia: terno risca-de-giz, fedora com faixa vermelha, cicatriz na bochecha e um garfo gigante de espaguete que já furou muito corrupto.", rangeLabel:"Perto — garfo gigante (1 casa)"},
-  {id:"higor", name:"Higor", team:"Japão", level:2, img:"assets/starter-higor.png", side:"assets/starter-higor-side.png", back:"assets/starter-higor-back.png", dmg:14, range:56, atkMs:820, proj:null, stats:{hp:36, atk:56, def:41}, types:["Duelista"], dmgCol:"#93c5fd",
+  {id:"higor", name:"Higor", team:"Japão", level:2, img:"assets/starter-higor.png", side:"assets/starter-higor-side.png", back:"assets/starter-higor-back.png", sheet:"assets/sheet-higor.png", dmg:14, range:56, atkMs:820, proj:null, stats:{hp:36, atk:56, def:41}, types:["Duelista"], dmgCol:"#93c5fd",
    desc:"O samurai da máfia: quimono azul, faixa branca, um olho marcado com um X de cicatriz e a katana que corta esquema pela raiz.", rangeLabel:"Perto — katana (1 casa)"},
-  {id:"larissa", name:"Larissa", team:"Brasil", level:2, img:"assets/starter-larissa.png", side:"assets/starter-larissa-side.png", back:"assets/starter-larissa-back.png", dmg:10, range:118, atkMs:1080, proj:null, stats:{hp:38, atk:53, def:44}, types:["Fogo"], dmgCol:"#86efac",
+  {id:"larissa", name:"Larissa", team:"Brasil", level:2, img:"assets/starter-larissa.png", side:"assets/starter-larissa-side.png", back:"assets/starter-larissa-back.png", sheet:"assets/sheet-larissa.png", dmg:10, range:118, atkMs:1080, proj:null, stats:{hp:38, atk:53, def:44}, types:["Fogo"], dmgCol:"#86efac",
    desc:"A brasileira da máfia: vestido verde e dourado, costura na bochecha e um rojão de festa sempre aceso na mão. De longe, ela transforma a briga em festa — pro outro lado, é funeral.", rangeLabel:"Longe — rojões a 2 casas"},
-  {id:"tereza", name:"Tereza", team:"Espanha", level:2, img:"assets/starter-tereza.png", side:"assets/starter-tereza-side.png", back:"assets/starter-tereza-back.png", dmg:11, range:72, atkMs:950, proj:null, stats:{hp:43, atk:49, def:57}, types:["Água"], dmgCol:"#fda4af",
+  {id:"tereza", name:"Tereza", team:"Espanha", level:2, img:"assets/starter-tereza.png", side:"assets/starter-tereza-side.png", back:"assets/starter-tereza-back.png", sheet:"assets/sheet-tereza.png", dmg:11, range:72, atkMs:950, proj:null, stats:{hp:43, atk:49, def:57}, types:["Água"], dmgCol:"#fda4af",
    desc:"A espanhola da máfia: vestido de flamenco vermelho de bolinhas, rosa no cabelo e um leque cortante que ela arremessa dançando. Elegante por fora, sentença de morte por dentro.", rangeLabel:"Curto — leque cortante a 1 casa"}
 ];
 var MAPS = [
@@ -1626,13 +1626,13 @@ var MAPS = [
      — inimigo Nv. 1 com HP 11 · ATK 6 · DEF 5, dano de 3 a 4 por golpe,
      +27 de XP e +42 de ouro por abate. O que muda de um mapa pro outro
      é só o território, o inimigo e o drop temático de cada um. */
-  {id:"parque", name:"Cracolândia", bg:"assets/map-cracolandia.webp", npc:"Nóinha", npcImg:"assets/noinha.png", npcFront:"assets/noinha-front.png", npcBack:"assets/noinha-back.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
+  {id:"parque", name:"Cracolândia", bg:"assets/map-cracolandia.webp", npc:"Nóinha", npcImg:"assets/noinha.png", npcFront:"assets/noinha-front.png", npcBack:"assets/noinha-back.png", npcSheet:"assets/sheet-npc-parque.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
    drop:{name:"Soco Inglês", bonus:15, price:"R$ 180,00"}},
-  {id:"morumba", name:"Capão Redondo", bg:"assets/map-capao.webp", npc:"Rapper sem Banho", npcImg:"assets/rapper.png", npcFront:"assets/rapper-front.png", npcBack:"assets/rapper-back.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
+  {id:"morumba", name:"Capão Redondo", bg:"assets/map-capao.webp", npc:"Rapper sem Banho", npcImg:"assets/rapper.png", npcFront:"assets/rapper-front.png", npcBack:"assets/rapper-back.png", npcSheet:"assets/sheet-npc-morumba.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
    drop:{name:"Canivete", bonus:18, price:"R$ 220,00"}},
-  {id:"itaquera", name:"Paraisópolis", bg:"assets/map-paraisopolis.webp", npc:"Empregada Doméstica", npcImg:"assets/empregada.png", npcFront:"assets/empregada-front.png", npcBack:"assets/empregada-back.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
+  {id:"itaquera", name:"Paraisópolis", bg:"assets/map-paraisopolis.webp", npc:"Empregada Doméstica", npcImg:"assets/empregada.png", npcFront:"assets/empregada-front.png", npcBack:"assets/empregada-back.png", npcSheet:"assets/sheet-npc-itaquera.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
    drop:{name:"Taser", bonus:22, price:"R$ 260,00"}},
-  {id:"serra", name:"Heliópolis", bg:"assets/map-heliopolis.webp", npc:"Traficante de Bairro", npcImg:"assets/traficante.png", npcFront:"assets/traficante-front.png", npcBack:"assets/traficante-back.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
+  {id:"serra", name:"Heliópolis", bg:"assets/map-heliopolis.webp", npc:"Traficante de Bairro", npcImg:"assets/traficante.png", npcFront:"assets/traficante-front.png", npcBack:"assets/traficante-back.png", npcSheet:"assets/sheet-npc-serra.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
    drop:{name:"Cano de Ferro", bonus:26, price:"R$ 300,00"}},
   /* ---------- mapas Nv. 10: territórios pesados da máfia em SP — bairros
      famosos pela criminalidade, um inimigo humano por mapa, em pixel art
@@ -1653,13 +1653,13 @@ var MAPS = [
      Recompensa igual nos 4 mapas: 120 de XP e 180 de ouro por abate.
      Cada um tem o seu drop temático, na mesma raridade dos outros mapas
      (1 em 24.000 por saque), equipável e com bônus de dano. */
-  {id:"vila", name:"Jardim Ângela", bg:"assets/map-jardim-angela.webp", npc:"Ladrãozinho de Faca", npcImg:"assets/ladraozinho.png", npcFront:"assets/ladraozinho-front.png", npcBack:"assets/ladraozinho-back.png", npcSide:"right", npcHp:31, level:10, stats:{hp:31, atk:21, def:17}, types:["Humano"], xp:120, gold:180, dmgMin:10, dmgMax:13,
+  {id:"vila", name:"Jardim Ângela", bg:"assets/map-jardim-angela.webp", npc:"Ladrãozinho de Faca", npcImg:"assets/ladraozinho.png", npcFront:"assets/ladraozinho-front.png", npcBack:"assets/ladraozinho-back.png", npcSheet:"assets/sheet-npc-vila.png", npcSide:"right", npcHp:31, level:10, stats:{hp:31, atk:21, def:17}, types:["Humano"], xp:120, gold:180, dmgMin:10, dmgMax:13,
    drop:{name:"Taco de Sinuca Rachado", bonus:30, price:"R$ 340,00"}, ticketDrop:{name:"Ticket da Boate"}},
-  {id:"botecos-morumba", name:"Brasilândia", bg:"assets/map-brasilandia.webp", npc:"Cobrador de Ônibus", npcImg:"assets/cobrador-onibus.png", npcFront:"assets/cobrador-onibus-front.png", npcBack:"assets/cobrador-onibus-back.png", npcSide:"right", npcHp:33, level:10, stats:{hp:33, atk:23, def:13}, types:["Humano"], xp:120, gold:180, dmgMin:10, dmgMax:12,
+  {id:"botecos-morumba", name:"Brasilândia", bg:"assets/map-brasilandia.webp", npc:"Cobrador de Ônibus", npcImg:"assets/cobrador-onibus.png", npcFront:"assets/cobrador-onibus-front.png", npcBack:"assets/cobrador-onibus-back.png", npcSheet:"assets/sheet-npc-botecos-morumba.png", npcSide:"right", npcHp:33, level:10, stats:{hp:33, atk:23, def:13}, types:["Humano"], xp:120, gold:180, dmgMin:10, dmgMax:12,
    drop:{name:"Espeto de Churrasco Enferrujado", bonus:34, price:"R$ 380,00"}, ticketDrop:{name:"Ticket da Boate"}},
-  {id:"palestra", name:"Cidade Tiradentes", bg:"assets/map-cidade-tiradentes.webp", npc:"Trapper Revoltado", npcImg:"assets/trapper.png", npcFront:"assets/trapper-front.png", npcBack:"assets/trapper-back.png", npcSide:"right", npcHp:33, level:10, stats:{hp:33, atk:17, def:14}, types:["Humano"], xp:120, gold:180, dmgMin:7, dmgMax:9,
+  {id:"palestra", name:"Cidade Tiradentes", bg:"assets/map-cidade-tiradentes.webp", npc:"Trapper Revoltado", npcImg:"assets/trapper.png", npcFront:"assets/trapper-front.png", npcBack:"assets/trapper-back.png", npcSheet:"assets/sheet-npc-palestra.png", npcSide:"right", npcHp:33, level:10, stats:{hp:33, atk:17, def:14}, types:["Humano"], xp:120, gold:180, dmgMin:7, dmgMax:9,
    drop:{name:"Rolo de Massa Macabro", bonus:38, price:"R$ 420,00"}, ticketDrop:{name:"Ticket da Boate"}},
-  {id:"bares-itaquera", name:"Favela do Moinho", bg:"assets/map-moinho.webp", npc:"Fogueteiro", npcImg:"assets/fogueteiro.png", npcFront:"assets/fogueteiro-front.png", npcBack:"assets/fogueteiro-back.png", npcSide:"right", npcHp:36, level:10, stats:{hp:36, atk:21, def:15}, types:["Humano"], xp:120, gold:180, dmgMin:7, dmgMax:9,
+  {id:"bares-itaquera", name:"Favela do Moinho", bg:"assets/map-moinho.webp", npc:"Fogueteiro", npcImg:"assets/fogueteiro.png", npcFront:"assets/fogueteiro-front.png", npcBack:"assets/fogueteiro-back.png", npcSheet:"assets/sheet-npc-bares-itaquera.png", npcSide:"right", npcHp:36, level:10, stats:{hp:36, atk:21, def:15}, types:["Humano"], xp:120, gold:180, dmgMin:7, dmgMax:9,
    drop:{name:"Garrafa Quebrada de Boteco", bonus:42, price:"R$ 460,00"}, ticketDrop:{name:"Ticket da Boate"}}
 ];
 /* ================= BOATE — mapa específico, fora dos mapas de farm =================
@@ -1674,7 +1674,7 @@ var MAPS = [
    a briga querer entrar pra máfia: aí abre a janela da máfia
    mostrando qual personagem é — os 18 membros possíveis estão em
    CARAVANA_RECRUITS, cada um com sua chance por raridade. */
-var BOATE_MAP = {id:"boate", name:"Boate", bg:"assets/map-boate.webp", npc:"Segurança da Boate", npcImg:"assets/seguranca-boate-side.png", npcFront:"assets/seguranca-boate-front.png", npcBack:"assets/seguranca-boate-back.png", npcSide:"left", npcHp:42, level:15, stats:{hp:42, atk:30, def:22}, types:["Humano"], xp:200, gold:350, dmgMin:12, dmgMax:15, isBoate:true};
+var BOATE_MAP = {id:"boate", name:"Boate", bg:"assets/map-boate.webp", npc:"Segurança da Boate", npcImg:"assets/seguranca-boate-side.png", npcFront:"assets/seguranca-boate-front.png", npcBack:"assets/seguranca-boate-back.png", npcSheet:"assets/sheet-npc-boate.png", npcSide:"left", npcHp:42, level:15, stats:{hp:42, atk:30, def:22}, types:["Humano"], xp:200, gold:350, dmgMin:12, dmgMax:15, isBoate:true};
 /* TEMPO DE PERMANÊNCIA — Boate: 12 minutos lá dentro, sem morrer */
 var BOATE_STAY_MS = 12 * 60 * 1000;
 var diedInBoate = false; /* true quando a última morte foi dentro da Boate: no Posto, o botão é "Mapas", não "Voltar pro jogo" */
@@ -3311,22 +3311,32 @@ function startFichaAnimForKey(imgKey){
   var c2 = cvs.getContext("2d");
   c2.imageSmoothingEnabled = false;
   var img = imgs[imgKey];
+  /* folha animada da ficha: "f_<id>" -> "sheet_<id>", "npc_<mapa>" -> "npcsheet_<mapa>" */
+  var fichaSheetKey = null, fichaCell = SHEET_P_CELL, fichaCols = SHEET_P_COLS;
+  if(imgKey.indexOf("f_") === 0){ fichaSheetKey = "sheet_" + imgKey.slice(2); }
+  else if(imgKey.indexOf("npc_") === 0){ fichaSheetKey = "npcsheet_" + imgKey.slice(4); fichaCell = SHEET_N_CELL; fichaCols = SHEET_N_COLS; }
+  var fichaSheet = fichaSheetKey ? imgs[fichaSheetKey] : null;
   function draw(ts){
     var W = cvs.width, H = cvs.height;
     c2.clearRect(0, 0, W, H);
-    if(img && img.complete && img.naturalWidth){
+    var footY = H - 30;
+    /* respiração: ciclo lento de ~3s, amplitude de só 4px pra cima/baixo */
+    var bobY = REDUCED_MOTION ? 0 : Math.sin(ts * 0.0021) * 4;
+    /* sombra no chão praticamente fixa — só acompanha 1px do balanço
+       pra manter o membro apoiado, sem efeito de passo */
+    c2.beginPath();
+    c2.ellipse(W / 2, footY + 4, 46 + bobY * 0.3, 9 + bobY * 0.1, 0, 0, 6.2832);
+    c2.fillStyle = "rgba(0,0,0,.5)"; c2.fill();
+    if(fichaSheet && fichaSheet.complete && fichaSheet.naturalWidth){
+      /* folha: idle 1-2 alternando no ritmo da respiração */
+      var fFr = REDUCED_MOTION ? 0 : (Math.floor(ts / 1500) % 2);
+      var fSx = (fFr % fichaCols) * fichaCell, fSy = Math.floor(fFr / fichaCols) * fichaCell;
+      c2.drawImage(fichaSheet, fSx, fSy, fichaCell, fichaCell, W / 2 - 98, footY - 196 + bobY, 196, 196);
+    } else if(img && img.complete && img.naturalWidth){
       var SW = img.naturalWidth, SH = img.naturalHeight;
       var DH = 196, DW = DH * SW / SH;
       if(DW > 240){ DW = 240; DH = DW * SH / SW; }
       if(DW < 90){ DW = 90; DH = DW * SH / SW; }
-      var footY = H - 30;
-      /* respiração: ciclo lento de ~3s, amplitude de só 4px pra cima/baixo */
-      var bobY = REDUCED_MOTION ? 0 : Math.sin(ts * 0.0021) * 4;
-      /* sombra no chão praticamente fixa — só acompanha 1px do balanço
-         pra manter o membro apoiado, sem efeito de passo */
-      c2.beginPath();
-      c2.ellipse(W / 2, footY + 4, 46 + bobY * 0.3, 9 + bobY * 0.1, 0, 0, 6.2832);
-      c2.fillStyle = "rgba(0,0,0,.5)"; c2.fill();
       /* sprite inteiro, de frente, sem recorte e sem rotação */
       c2.drawImage(img, W / 2 - DW / 2, footY - DH + bobY, DW, DH);
     }
@@ -3826,12 +3836,12 @@ $("bagBackBtn").addEventListener("click", function(){ $("bagDialog").close(); })
 var cv = $("cv"), ctx = cv.getContext("2d");
 var imgs = {};
 function loadImg(key, src){ var i = new Image(); i.src = src; imgs[key] = i; }
-FIGHTERS.forEach(function(f){ loadImg("f_"+f.id, f.img); loadImg("f_"+f.id+"_side", f.side); loadImg("f_"+f.id+"_back", f.back); });
-MAPS.forEach(function(m){ loadImg("bg_"+m.id, m.bg); loadImg("npc_"+m.id, m.npcImg); loadImg("npc_"+m.id+"_front", m.npcFront); loadImg("npc_"+m.id+"_back", m.npcBack); });
-loadImg("bg_"+BOATE_MAP.id, BOATE_MAP.bg); loadImg("npc_"+BOATE_MAP.id, BOATE_MAP.npcImg); loadImg("npc_"+BOATE_MAP.id+"_front", BOATE_MAP.npcFront); loadImg("npc_"+BOATE_MAP.id+"_back", BOATE_MAP.npcBack);
+FIGHTERS.forEach(function(f){ loadImg("f_"+f.id, f.img); loadImg("f_"+f.id+"_side", f.side); loadImg("f_"+f.id+"_back", f.back); if(f.sheet) loadImg("sheet_"+f.id, f.sheet); });
+MAPS.forEach(function(m){ loadImg("bg_"+m.id, m.bg); loadImg("npc_"+m.id, m.npcImg); loadImg("npc_"+m.id+"_front", m.npcFront); loadImg("npc_"+m.id+"_back", m.npcBack); if(m.npcSheet) loadImg("npcsheet_"+m.id, m.npcSheet); });
+loadImg("bg_"+BOATE_MAP.id, BOATE_MAP.bg); loadImg("npc_"+BOATE_MAP.id, BOATE_MAP.npcImg); loadImg("npc_"+BOATE_MAP.id+"_front", BOATE_MAP.npcFront); loadImg("npc_"+BOATE_MAP.id+"_back", BOATE_MAP.npcBack); if(BOATE_MAP.npcSheet) loadImg("npcsheet_"+BOATE_MAP.id, BOATE_MAP.npcSheet);
 loadImg("bg_"+POSTO_MAP.id, POSTO_MAP.bg);
 
-var player = { x:480, y:300, target:null, lastAtk:0, face:1, dir:"down", walkPhase:0, moveBlend:0, moving:false, prevStepSin:0, vx:0, vy:0, lungeStart:-9999, lungeDx:0, lungeDy:0 };
+var player = { x:480, y:300, target:null, lastAtk:0, face:1, dir:"down", walkPhase:0, moveBlend:0, moving:false, prevStepSin:0, vx:0, vy:0, lungeStart:-9999, lungeDx:0, lungeDy:0, lastHurtAt:-9999 };
 /* ---------- zoom do mapa: botões + scroll do mouse sobre o mapa ----------
    100% mostra o mapa inteiro; acima disso a câmera acompanha o lutador,
    mantendo ele no centro da área visível (sem mostrar fora do mapa). */
@@ -3862,6 +3872,38 @@ function dirFromVec(dx, dy, cur){
   if(horiz === curHoriz) return nd;
   var ratio = horiz ? ax / Math.max(ay, 0.001) : ay / Math.max(ax, 0.001);
   return ratio > 1.3 ? nd : cur;
+}
+/* ---------- folhas de sprites animadas (pixel art nova) ----------
+   Jogáveis: grade 5x2, 10 frames, célula 496x496 — idle 0-1, caminhada
+   2-5, ataque 6-8 (vento, golpe, recuo), dano 9.
+   Inimigos: grade 4x3, 11 frames, célula 448x448 — idle 0-1, caminhada
+   2-5, ataque 6-8, dano 9, morto 10 (só no corpo do saque).
+   A folha é de frente em todos os frames: usa-se para as 4 direções,
+   espelhando para a esquerda — igual aos recrutas, que já só tinham
+   a frente. Sem folha carregada, cai no desenho antigo (fallback). */
+var SHEET_P_CELL = 496, SHEET_P_COLS = 5, SHEET_N_CELL = 448, SHEET_N_COLS = 4;
+function sheetFrame(ent, ts, atkMs){
+  if(REDUCED_MOTION) return 0;
+  var sinceHurt = ts - (ent.lastHurtAt || -9999);
+  if(sinceHurt >= 0 && sinceHurt < 150) return 9;
+  var atk = atkMs || 900;
+  var sinceLunge = ts - (ent.lungeStart || -9999);
+  if(sinceLunge >= 0 && sinceLunge < atk){
+    var p = sinceLunge / atk;
+    return p < 0.3 ? 6 : (p < 0.65 ? 7 : 8);
+  }
+  if(ent.moving && ent.moveBlend > 0.25){
+    return 2 + (Math.floor(ent.walkPhase / (Math.PI / 2)) % 4);
+  }
+  return Math.floor(ts / 500) % 2;
+}
+function drawSheetCell(img, frame, cols, cell, dx, dy, dw, dh, flip){
+  var sx = (frame % cols) * cell, sy = Math.floor(frame / cols) * cell;
+  ctx.save();
+  ctx.translate(dx, dy);
+  ctx.scale(flip ? -1 : 1, 1);
+  ctx.drawImage(img, sx, sy, cell, cell, -dw / 2, -dh, dw, dh);
+  ctx.restore();
 }
 var npcs = [], bagsArr = [], parts = [], walkDust = [], sparks = [], impacts = [], explosions = [], slashes = [], waters = [], bolts = [], shots = [];
 /* paleta padrão da explosão (a do Santo Paulo, vermelha); a Ana usa a
@@ -3915,7 +3957,7 @@ function spawnNpc(){
   var sdx = player.x - sx, sdy = player.y - sy;
   var sdir = Math.abs(sdx) >= Math.abs(sdy) ? (sdx >= 0 ? "right" : "left") : (sdy >= 0 ? "down" : "up");
   npcs.push({ x: sx, y: sy, hp: m.npcHp, max: m.npcHp, wob: Math.random()*6.28,
-    walkPhase: Math.random()*6.28, moveBlend: 0, moving: false, face: sx < player.x ? 1 : -1, dir: sdir, prevStepSin: 0, vx: 0, vy: 0, waitSeed: Math.random()*6.28, lastAtk: performance.now() + 300 + Math.random()*500, lungeStart: -9999, lungeDx: 0, lungeDy: 0, struckByPlayer: false });
+    walkPhase: Math.random()*6.28, moveBlend: 0, moving: false, face: sx < player.x ? 1 : -1, dir: sdir, prevStepSin: 0, vx: 0, vy: 0, waitSeed: Math.random()*6.28, lastAtk: performance.now() + 300 + Math.random()*500, lungeStart: -9999, lungeDx: 0, lungeDy: 0, struckByPlayer: false, lastHurtAt:-9999 });
 }
 function nearestNpc(){
   var best=null, bd=1e9;
@@ -4200,49 +4242,49 @@ var CARAVANA_RARITIES = {
 };
 var CARAVANA_RECRUITS = [
   /* ----- COMUNS — 3% cada ----- */
-  {id:"daniel", name:"Daniel", role:"Açougueiro", rarity:"comum", img:"assets/recruit-daniel.png", level:10,
+  {id:"daniel", name:"Daniel", role:"Açougueiro", rarity:"comum", img:"assets/recruit-daniel.png", sheet:"assets/sheet-daniel.png", level:10,
    combat:"melee", weapon:"Cutelo ensanguentado", dmg:9, range:56, atkMs:850, stats:{hp:34, atk:26, def:18}, types:["Lutador"],
    desc:"Saiu do açougue direto pra pista, avental ainda pingando. Não discute: resolve no cutelo."},
-  {id:"paulao", name:"Paulão", role:"Borracheiro", rarity:"comum", img:"assets/recruit-paulao.png", level:10,
+  {id:"paulao", name:"Paulão", role:"Borracheiro", rarity:"comum", img:"assets/recruit-paulao.png", sheet:"assets/sheet-paulao.png", level:10,
    combat:"melee", weapon:"Chave de roda", dmg:9, range:56, atkMs:900, stats:{hp:36, atk:24, def:22}, types:["Lutador"],
    desc:"Anda com um pneu na cintura e graxa até na alma. A chave de roda dele já desmontou muito carro — e muito valentão."},
-  {id:"ana", name:"Ana", role:"Macumbeira", rarity:"comum", img:"assets/recruit-ana.png", level:10,
+  {id:"ana", name:"Ana", role:"Macumbeira", rarity:"comum", img:"assets/recruit-ana.png", sheet:"assets/sheet-ana.png", level:10,
    combat:"ranged", weapon:"Feitiço e vela acesa", dmg:8, range:118, atkMs:1050, stats:{hp:28, atk:25, def:14}, types:["Oculto"],
    desc:"Pintura de caveira no rosto, vela na mão e um olhar que congela. O feitiço dela pega de longe, sem ela sair do lugar."},
-  {id:"roberto", name:"Roberto", role:"Cachaceiro", rarity:"comum", img:"assets/recruit-roberto.png", level:10,
+  {id:"roberto", name:"Roberto", role:"Cachaceiro", rarity:"comum", img:"assets/recruit-roberto.png", sheet:"assets/sheet-roberto.png", level:10,
    combat:"ranged", weapon:"Garrafas de cachaça", dmg:8, range:100, atkMs:950, stats:{hp:30, atk:22, def:16}, types:["Veneno"],
    desc:"Camisa aberta, nariz vermelho e mira torta de bêbado — que, por algum milagre, acerta sempre. Arremessa garrafa vazia na cabeça de quem vier."},
-  {id:"tiago", name:"Tiago", role:"Eletricista", rarity:"comum", img:"assets/recruit-tiago.png", level:10,
+  {id:"tiago", name:"Tiago", role:"Eletricista", rarity:"comum", img:"assets/recruit-tiago.png", sheet:"assets/sheet-tiago.png", level:10,
    combat:"ranged", weapon:"Choque dos fios desencapados", dmg:9, range:118, atkMs:1000, stats:{hp:29, atk:26, def:15}, types:["Elétrico"],
    desc:"Capacete amarelo, luva furada e dois fios vivos nas mãos. Quem encosta, dança; quem tá longe, toma o arco do choque do mesmo jeito."},
-  {id:"wesley", name:"Wesley", role:"Pedreiro", rarity:"comum", img:"assets/recruit-wesley.png", level:10,
+  {id:"wesley", name:"Wesley", role:"Pedreiro", rarity:"comum", img:"assets/recruit-wesley.png", sheet:"assets/sheet-wesley.png", level:10,
    combat:"melee", weapon:"Marreta de obra", dmg:9, range:56, atkMs:900, stats:{hp:35, atk:25, def:20}, types:["Lutador"],
    desc:"Construiu metade do bairro e derruba o resto na marretada. Carrega um tijolo na outra mão, só de reserva."},
   /* ----- INCOMUNS — 1,5% cada ----- */
-  {id:"juca", name:"Juca", role:"Bombeiro", rarity:"incomum", img:"assets/recruit-juca.png", level:10,
+  {id:"juca", name:"Juca", role:"Bombeiro", rarity:"incomum", img:"assets/recruit-juca.png", sheet:"assets/sheet-juca.png", level:10,
    combat:"ranged", weapon:"Jato da mangueira", dmg:11, range:118, atkMs:1000, stats:{hp:44, atk:30, def:28}, types:["Água"],
    desc:"Apagou tanto incêndio que agora procura briga pra acender de novo. O jato da mangueira dele derruba gente a metros de distância."},
-  {id:"borges", name:"Tenente Borges", role:"Policial Aposentado", rarity:"incomum", img:"assets/recruit-borges.png", level:10,
+  {id:"borges", name:"Tenente Borges", role:"Policial Aposentado", rarity:"incomum", img:"assets/recruit-borges.png", sheet:"assets/sheet-borges.png", level:10,
    combat:"ranged", weapon:"Revólver de serviço", dmg:13, range:130, atkMs:1100, stats:{hp:40, atk:36, def:24}, types:["Duelista"],
    desc:"Aposentou a farda, mas não aposentou o dedo no gatilho. Bigode grisalho, óculos escuros e pontaria de quem já viu de tudo."},
-  {id:"bete", name:"Bete", role:"Enfermeira Caolha", rarity:"incomum", img:"assets/recruit-bete.png", level:10,
+  {id:"bete", name:"Bete", role:"Enfermeira Caolha", rarity:"incomum", img:"assets/recruit-bete.png", sheet:"assets/sheet-bete.png", level:10,
    combat:"ranged", weapon:"Seringas arremessadas", dmg:11, range:110, atkMs:900, stats:{hp:38, atk:32, def:22}, types:["Veneno"],
    desc:"Perdeu um olho no plantão e ganhou mira com o outro. Arremessa seringa como quem aplica vacina — só que sem pedir pra relaxar."},
-  {id:"joaobobo", name:"João Bobo", role:"Gordo e Retardado", rarity:"incomum", img:"assets/recruit-joaobobo.png", level:10,
+  {id:"joaobobo", name:"João Bobo", role:"Gordo e Retardado", rarity:"incomum", img:"assets/recruit-joaobobo.png", sheet:"assets/sheet-joaobobo.png", level:10,
    combat:"melee", weapon:"Força bruta e abraço de urso", dmg:12, range:56, atkMs:950, stats:{hp:48, atk:34, def:26}, types:["Lutador"],
    desc:"Riso bobo, baba no canto da boca e uma força que não combina com o sorriso. Não entende a briga — só entende o abraço que quebra costela."},
-  {id:"charles", name:"Charles", role:"Crossfiteiro", rarity:"incomum", img:"assets/recruit-charles.png", level:10,
+  {id:"charles", name:"Charles", role:"Crossfiteiro", rarity:"incomum", img:"assets/recruit-charles.png", sheet:"assets/sheet-charles.png", level:10,
    combat:"melee", weapon:"Kettlebell de 32 kg", dmg:12, range:56, atkMs:850, stats:{hp:46, atk:35, def:27}, types:["Lutador"],
    desc:"Veia saltada, faixa na testa e um kettlebell que ele chama de 'aquecimento'. Cada golpe é um WOD completo na cara do adversário."},
   /* ----- RAROS — 0,8% cada ----- */
-  {id:"jorge", name:"Jorge", role:"Segurança", rarity:"raro", img:"assets/recruit-jorge.png", level:10,
+  {id:"jorge", name:"Jorge", role:"Segurança", rarity:"raro", img:"assets/recruit-jorge.png", sheet:"assets/sheet-jorge.png", level:10,
    combat:"melee", weapon:"Cassetete", dmg:16, range:56, atkMs:850, stats:{hp:58, atk:42, def:40}, types:["Duelista"],
    desc:"Terno preto, fone no ouvido e cassetete que já expulsou meio mundo da porta. Viu sua briga de camarote — e respeitou."},
-  {id:"richard", name:"Richard", role:"Roqueiro", rarity:"raro", img:"assets/recruit-richard.png", level:10,
+  {id:"richard", name:"Richard", role:"Roqueiro", rarity:"raro", img:"assets/recruit-richard.png", sheet:"assets/sheet-richard.png", level:10,
    combat:"melee", weapon:"Guitarra na cabeça", dmg:17, range:64, atkMs:900, stats:{hp:52, atk:46, def:34}, types:["Som"],
    desc:"Moicano vermelho, maquiagem borrada e uma guitarra que nunca tocou uma nota: só serve pra rachar crânio no solo final."},
   /* ----- ULTRA RAROS — 0,2% cada ----- */
-  {id:"macaca", name:"A Macaca", role:"Macaca da Ponte Preta", rarity:"ultra", img:"assets/recruit-macaca.png", level:10,
+  {id:"macaca", name:"A Macaca", role:"Macaca da Ponte Preta", rarity:"ultra", img:"assets/recruit-macaca.png", sheet:"assets/sheet-macaca.png", level:10,
    combat:"ranged", weapon:"Bananas arremessadas", dmg:22, range:124, atkMs:950, stats:{hp:70, atk:58, def:48}, types:["Animal"],
    desc:"A lenda de Campinas saiu das ruas direto pra máfia: presas de fora e uma chuva de bananas que derruba qualquer um. Se ela apareceu, a máfia virou mito."},
   /* Os 4 veteranos que eram os iniciais estão na plateia da Boate como
@@ -4254,16 +4296,16 @@ var CARAVANA_RECRUITS = [
      membros separados, que entram no Nv. 10 como todo recruta desta
      Boate, com os stats-base e o dano-base que eles já tinham como
      iniciais. */
-  {id:"ultra-mancha", name:"Mancha Verde", role:"Palmeiras", rarity:"ultra", img:"assets/recruit-ultra-mancha.png", level:10,
+  {id:"ultra-mancha", name:"Mancha Verde", role:"Palmeiras", rarity:"ultra", img:"assets/recruit-ultra-mancha.png", sheet:"assets/sheet-ultra-mancha.png", level:10,
    combat:"melee", weapon:"Taco de baseball de madeira", dmg:12, range:56, atkMs:800, stats:{hp:45, atk:49, def:49}, types:["Lutador"],
    desc:"O monstro verde em pessoa, agora no traço da máfia: escudo do Palmeiras no peito, olhos amarelos e o taco de madeira que já aposentou muita gente. Ver ele na plateia já é raridade — ele querer entrar, então, é lenda."},
-  {id:"ultra-santo", name:"Santo Paulo", role:"São Paulo FC", rarity:"ultra", img:"assets/recruit-ultra-santo.png", level:10,
+  {id:"ultra-santo", name:"Santo Paulo", role:"São Paulo FC", rarity:"ultra", img:"assets/recruit-ultra-santo.png", sheet:"assets/sheet-ultra-santo.png", level:10,
    combat:"ranged", weapon:"Bombas e rojão", dmg:10, range:118, atkMs:1100, stats:{hp:39, atk:52, def:43}, types:["Fogo"],
    desc:"O santo macabro, no traço da máfia: auréola torta, barba branca, olho vermelho e o rojão aceso na mão. Não encosta em ninguém — resolve tudo de longe, na base da explosão."},
-  {id:"ultra-mosqueteiro", name:"Mosqueteiro", role:"Corinthians", rarity:"ultra", img:"assets/recruit-ultra-mosqueteiro.png", level:10,
+  {id:"ultra-mosqueteiro", name:"Mosqueteiro", role:"Corinthians", rarity:"ultra", img:"assets/recruit-ultra-mosqueteiro.png", sheet:"assets/sheet-ultra-mosqueteiro.png", level:10,
    combat:"melee", weapon:"Espada", dmg:14, range:56, atkMs:900, stats:{hp:35, atk:55, def:40}, types:["Duelista"],
    desc:"A caveira de chapéu e pena, no traço da máfia: camisa do Corinthians, âncora no peito e a espada pingando. O mosqueteiro viu sua briga de perto — e duelista só respeita duelista."},
-  {id:"ultra-baleia", name:"Baleia", role:"Santos", rarity:"ultra", img:"assets/recruit-ultra-baleia.png", level:10,
+  {id:"ultra-baleia", name:"Baleia", role:"Santos", rarity:"ultra", img:"assets/recruit-ultra-baleia.png", sheet:"assets/sheet-ultra-baleia.png", level:10,
    combat:"ranged", weapon:"Jato de água", dmg:11, range:72, atkMs:950, stats:{hp:44, atk:48, def:65}, types:["Água"],
    desc:"A baleia macabra, no traço da máfia: olho azul costurado, bandeira listrada na nadadeira e a tromba d'água sempre carregada. Quando ela cospe, a pista inteira sai do caminho."}
 ];
@@ -4287,7 +4329,7 @@ function teamSize(){ return (S.fighter ? 1 : 0) + ((S.recruits && S.recruits.len
    Regras da troca: não troca com o lutador caído (HP 0 — cura no
    Posto primeiro), não troca pra membro caído e NÃO troca dentro da
    Boate (quem entrou na pista é quem aguenta os 12 minutos). */
-CARAVANA_RECRUITS.forEach(function(c){ loadImg("f_" + c.id, c.img); });
+CARAVANA_RECRUITS.forEach(function(c){ loadImg("f_" + c.id, c.img); if(c.sheet) loadImg("sheet_" + c.id, c.sheet); });
 /* golpe próprio de cada membro da máfia — um efeito por boneco,
    no mesmo espírito dos iniciais (Mancha = murro, Santo = explosão,
    Mosqueteiro = corte, Baleia = água):
@@ -4362,7 +4404,7 @@ function recruitAsFighter(r){
   var useStats = (entry && entry.stats) || r.stats || m.stats;
   return withRolledStats({
     id:r.id, name:r.name || m.name, team:"Máfia · " + (r.role || m.role || ""),
-    img:r.img || m.img, side:null, back:null,
+    img:r.img || m.img, side:null, back:null, sheet:r.sheet || m.sheet,
     dmg:(m.dmg != null ? m.dmg : (r.dmg || 0)), range:m.range || (combat === "ranged" ? 118 : 56), atkMs:m.atkMs || 900, proj:null,
     stats:useStats, types:m.types || [], level:r.level || m.level || BOATE_RECRUIT_LEVEL,
     anchor:1, entryLevel:m.level || BOATE_RECRUIT_LEVEL, isRecruit:true, role:r.role || m.role || "", rarity:r.rarity || m.rarity || "",
@@ -4961,7 +5003,7 @@ function loop(ts){
         var destX, destY, stopDist;
         if(isDuelist){
           /* quem duela vai direto pro jogador e para na distância de duelo */
-          destX = player.x; destY = player.y; stopDist = 46;
+          destX = player.x; destY = player.y; stopDist = 56;
         } else {
           /* quem espera forma um círculo em volta do jogador e aguarda a vez */
           var wi = waitingList.indexOf(n);
@@ -4988,7 +5030,7 @@ function loop(ts){
             n.walkPhase += step * 0.125;
             var nSin = Math.sin(n.walkPhase);
             if(n.prevStepSin <= 0 && nSin > 0 || n.prevStepSin >= 0 && nSin < 0){
-              walkDust.push({ x: n.x - n.face*6, y: n.y + 17, vx: -nmx*0.22 + (Math.random()-0.5)*0.35, vy: -0.3 - Math.random()*0.25, life: 22, max: 22, r: 1.8 + Math.random()*1.8 });
+              walkDust.push({ x: n.x - n.face*6, y: n.y + 27, vx: -nmx*0.22 + (Math.random()-0.5)*0.35, vy: -0.3 - Math.random()*0.25, life: 22, max: 22, r: 1.8 + Math.random()*1.8 });
               if(walkDust.length > 44) walkDust.shift();
             }
             n.prevStepSin = nSin;
@@ -5038,7 +5080,7 @@ function loop(ts){
            lados: redução em porcentagem com teto de 60% e pelo menos
            1 de dano por golpe, em qualquer mapa */
         var dmg = applyDefReduction(totalDmg(), enemyDef());
-        t.hp -= dmg;
+        t.hp -= dmg; t.lastHurtAt = ts;
         t.struckByPlayer = true; /* o jogador bateu PRIMEIRO neste duelo: só a partir daqui o duelista pode revidar */
         parts.push({x:t.x, y:t.y-34, txt:"-"+dmg, life:42, col: S.fighter.isRecruit ? (S.fighter.dmgCol || "#fca5a5") : (S.fighter.id === "santo" ? "#f87171" : (S.fighter.id === "mosqueteiro" ? "#ef4444" : (S.fighter.id === "baleia" ? "#7dd3fc" : (S.fighter.dmgCol || "#fca5a5"))))});
         if(S.fighter.id === "santo"){
@@ -5120,6 +5162,7 @@ function loop(ts){
           eDmgRaw = S.map.dmgMin + Math.floor(Math.random() * (S.map.dmgMax - S.map.dmgMin + 1));
         }
         var eDmg = applyDefReduction(eDmgRaw, playerDef());
+        player.lastHurtAt = ts;
         if(S.hp == null) S.hp = playerMaxHp();
         S.hp = Math.max(0, playerCurrHp() - eDmg);
         if(S.hp <= 0){
@@ -5150,6 +5193,7 @@ function loop(ts){
      sobre o corpo e olhinhos em X de morto desenhados na cara. O rótulo SAQUEAR continua
      embaixo do corpo e o clique no corpo (ou no botão) saqueia o loot, como antes. */
   var corpseImg = imgs["npc_"+S.map.id+"_front"] || ni;
+  var corpseSheet = S.map.npcSheet ? imgs["npcsheet_"+S.map.id] : null;
   bagsArr.forEach(function(b){
     var cSeed = b.seed || 0, cDir = b.flip || 1;
     /* poça de sangue se abrindo no chão, embaixo do corpo */
@@ -5167,7 +5211,11 @@ function loop(ts){
       ctx.fillStyle = cbi % 2 ? "rgba(185,28,28,.85)" : "rgba(220,38,38,.8)";
       ctx.fill();
     }
-    if(corpseImg && corpseImg.complete && corpseImg.naturalWidth){
+    if(corpseSheet && corpseSheet.complete && corpseSheet.naturalWidth){
+      /* frame morto da folha (deitado, olhos em X, sangue): sem girar,
+         sem desenhar X por cima — o frame já traz tudo */
+      drawSheetCell(corpseSheet, 10, SHEET_N_COLS, SHEET_N_CELL, b.x, b.y + 16, 60, 60, b.flip ? true : false);
+    } else if(corpseImg && corpseImg.complete && corpseImg.naturalWidth){
       var CSW = corpseImg.naturalWidth, CSH = corpseImg.naturalHeight;
       var CDH = 38, CDW = CDH * CSW / CSH;
       if(CDW > 70){ CDW = 70; CDH = CDW * CSH / CSW; }
@@ -5231,7 +5279,7 @@ function loop(ts){
     var nRX = n.x + nLungeX, nRY = n.y + nLungeY;
     /* anel no chão: duelista em vermelho, quem espera em tom apagado */
     ctx.beginPath();
-    ctx.ellipse(nRX, nRY + 19, 16, 5, 0, 0, 6.2832);
+    ctx.ellipse(nRX, nRY + 30, 25, 8, 0, 0, 6.2832);
     ctx.strokeStyle = isDuel ? "rgba(239,68,68,.75)" : "rgba(255,255,255,.22)";
     ctx.lineWidth = 2; ctx.stroke();
     /* sombra: encolhe quando o corpo levanta no passo — EXCETO nos
@@ -5242,7 +5290,7 @@ function loop(ts){
        nem desenhada aqui; fica só o anel do duelo */
     if((S.map.level || 1) !== 1 && (S.map.level || 1) !== 10){
       ctx.beginPath();
-      ctx.ellipse(nRX, nRY + 18, 14 - nStepLift * 2 * nBlend, 4 - nStepLift * 0.8 * nBlend, 0, 0, 6.2832);
+      ctx.ellipse(nRX, nRY + 28, 22 - nStepLift * 3 * nBlend, 6 - nStepLift * 1.2 * nBlend, 0, 0, 6.2832);
       ctx.fillStyle = "rgba(0,0,0,.40)"; ctx.fill();
     }
     /* sprite conforme a direção: frente (down), costas (up) ou lado (left/right).
@@ -5262,9 +5310,9 @@ function loop(ts){
       var NSW = nImg.naturalWidth, NSH = nImg.naturalHeight;
       var nLegFrac = 0.26;
       var nLegSrcH = NSH * nLegFrac, nTorsoSrcH = NSH - nLegSrcH;
-      var NDH = 38, NDW = NDH * NSW / NSH;
-      if(NDW > 70){ NDW = 70; NDH = NDW * NSH / NSW; }
-      if(NDW < 23){ NDW = 23; NDH = NDW * NSH / NSW; }
+      var NDH = 60, NDW = NDH * NSW / NSH;
+      if(NDW > 110){ NDW = 110; NDH = NDW * NSH / NSW; }
+      if(NDW < 36){ NDW = 36; NDH = NDW * NSH / NSW; }
       var nTorsoDH = NDH * (1 - nLegFrac), nLegDH = NDH * nLegFrac;
       var nLegSwing = nSway * 2.8 * nBlend;
       var nLegLift = -Math.abs(Math.cos(nPh)) * 1.3 * nBlend;
@@ -5272,22 +5320,29 @@ function loop(ts){
       var nTilt = nSway * 0.05 * nBlend;
       var nSquash = 1 + Math.sin(nPh * 2) * 0.02 * nBlend - nStepLift * 0.01 * nBlend;
       var nRotSign = (n.dir === "left") ? -1 : 1; /* inclina o corpo pra frente, no sentido do passo */
+  var nSheet = S.map.npcSheet ? imgs["npcsheet_" + S.map.id] : null;
+  if(nSheet && nSheet.complete && nSheet.naturalWidth){
+    /* folha animada: célula inteira, 60x60 — menor que o jogável (84),
+       bem maior que os 38 de antes, pra aparecer o detalhe novo */
+    drawSheetCell(nSheet, sheetFrame(n, ts, 980), SHEET_N_COLS, SHEET_N_CELL, nRX, nRY + 27 + nBob, 60, 60, nFlip);
+  } else {
       ctx.save();
-      ctx.translate(nRX, nRY + 17);
+      ctx.translate(nRX, nRY + 27);
       ctx.scale(nFlip ? -1 : 1, 1);
       ctx.rotate((nTilt + 0.04 * nBlend) * nRotSign);
       ctx.scale(1, nSquash);
       ctx.drawImage(nImg, 0, nTorsoSrcH, NSW, nLegSrcH, -NDW/2 + nLegSwing, -nLegDH + nBob + nLegLift, NDW, nLegDH);
       ctx.drawImage(nImg, 0, 0, NSW, nTorsoSrcH + NSH * 0.03, -NDW/2 + nArmSwing, -NDH + nBob, NDW, nTorsoDH + NDH * 0.03);
       ctx.restore();
+  }
     }
-    ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(nRX-22, nRY-32+nBob*0.5, 44, 7);
-    ctx.fillStyle = "#ef4444"; ctx.fillRect(nRX-21, nRY-31+nBob*0.5, 42 * Math.max(0, n.hp/n.max), 5);
+    ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(nRX-33, nRY-50+nBob*0.5, 66, 7);
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(nRX-32, nRY-49+nBob*0.5, 64 * Math.max(0, n.hp/n.max), 5);
     ctx.font = "bold 11px Rubik, sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "center";
-    ctx.fillText(S.map.npc + " · Nv. " + (S.map.level || 1), nRX, nRY-38+nBob*0.5);
+    ctx.fillText(S.map.npc + " · Nv. " + (S.map.level || 1), nRX, nRY-56+nBob*0.5);
     ctx.font = "bold 9px Rubik, sans-serif";
     ctx.fillStyle = isDuel ? "#fca5a5" : "rgba(255,255,255,.62)";
-    ctx.fillText(isDuel ? "⚔ DUELANDO" : "⏳ ESPERANDO A VEZ", nRX, nRY + 30);
+    ctx.fillText(isDuel ? "⚔ DUELANDO" : "⏳ ESPERANDO A VEZ", nRX, nRY + 44);
   });
   /* ---------- ciclo de caminhada do lutador ---------- */
   var blendTarget = (player.moving && !S.paused) ? 1 : 0;
@@ -5398,7 +5453,12 @@ function loop(ts){
   if(player.dir === "up") pImg = imgs["f_"+S.fighter.id+"_back"] || fi;
   else if(player.dir === "left"){ pImg = imgs["f_"+S.fighter.id+"_side"] || fi; pFlip = true; }
   else if(player.dir === "right") pImg = imgs["f_"+S.fighter.id+"_side"] || fi;
-  if(pImg && pImg.complete && pImg.naturalWidth){
+  var pSheet = (S.fighter && S.fighter.sheet) ? imgs["sheet_" + S.fighter.id] : null;
+  if(pSheet && pSheet.complete && pSheet.naturalWidth){
+    /* folha animada: célula inteira, 84x84 — a folha já tem as pernas
+       se mexendo, então o truque tronco/pernas não se aplica aqui */
+    drawSheetCell(pSheet, sheetFrame(player, ts, S.fighter.atkMs), SHEET_P_COLS, SHEET_P_CELL, pRX, pRY + 32 + bobY, 84, 84, pFlip);
+  } else if(pImg && pImg.complete && pImg.naturalWidth){
     var SW = pImg.naturalWidth, SH = pImg.naturalHeight;
     var legFrac = 0.26;                              /* faixa de baixo: pernas/pés */
     var legSrcH = SH * legFrac, torsoSrcH = SH - legSrcH;
