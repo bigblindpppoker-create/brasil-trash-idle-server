@@ -200,8 +200,7 @@ main.stage>*{flex-shrink:0}
 canvas{width:100%;height:100%;background:#111;border:0;border-radius:0;image-rendering:pixelated;touch-action:manipulation}
 .mapframe canvas{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}
 /* ---------- coluna da direita: AUTOMAÇÕES / REGISTRO DE FARM / CHAT ---------- */
-.auto-controls{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.auto-controls .btn{width:100%}
+/* .auto-controls removido junto com o botão "Saquear loot" da lateral (2026-12-07) */
 /* painel AUTOMAÇÕES — "Usar Poções" (interruptor + limite de HP + as 6
    poções com a quantidade de cada uma) e "Saquear Automático" (VIP) */
 .auto-panel{background:#221610;border:3px solid #000;box-shadow:inset 0 0 0 2px #8a5a1f,4px 4px 0 #000;border-radius:6px;padding:12px;margin-bottom:12px}
@@ -289,6 +288,13 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .loot-bar.urgent .loot-bar-track i{background:var(--red)}
 .loot-bar-hint{display:block;margin-top:2px;font-size:9.5px;color:var(--muted);line-height:1.2}
 .loot-bar-hint b{color:#fde68a}
+/* Barrinha de saque chamando atenção (só sem VIP com Saquear Automático):
+   pisca a borda e o fundo dourado para o player perceber que precisa clicar.
+   Com VIP + Saquear Automático a classe "attention" não é aplicada e nada pisca.
+   (prefers-reduced-motion desliga a animação pela regra global de *{animation:none}) */
+@keyframes lootBarBlink{0%,100%{border-color:var(--gold);box-shadow:0 3px 8px rgba(0,0,0,.55)}50%{border-color:#ffe08a;box-shadow:0 0 0 2px #ffe08a,0 0 14px rgba(255,224,138,.75);background:#2b2410}}
+.loot-bar.attention{animation:lootBarBlink 1s ease-in-out infinite}
+.loot-bar.attention .loot-bar-hint{color:#fde68a}
 /* ---------- zoom do mapa — botões no canto inferior direito do mapa ---------- */
 .map-zoom{position:absolute;right:8px;bottom:8px;z-index:6;display:flex;align-items:center;gap:6px;line-height:1}
 .map-zoom-btn{width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:#221610;color:#fff;border:3px solid #000;box-shadow:2px 2px 0 #000,inset 0 0 0 2px #8a5a1f;border-radius:5px;font-family:"Press Start 2P",monospace;font-size:16px;line-height:1;cursor:pointer}
@@ -1326,9 +1332,9 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
         </div>
         <p class="auto-note">Saqueia cada corpo sozinho, sem clicar na barrinha. Precisa do VIP ativo.</p>
       </div>
-      <div class="auto-controls">
-        <button class="btn" id="lootBtn">🧤 Saquear loot (<span id="lootCount">0</span>)</button>
-      </div>
+      <!-- Botão "Saquear loot" da lateral removido (2026-12-07, pedido do Lucas):
+           layout mais clean — sem VIP o saque é só pela barrinha no canto
+           inferior esquerdo dentro do mapa; com VIP o Saquear Automático faz sozinho. -->
 
       <h2>📜 REGISTRO DE FARM</h2>
       <div class="loglist" id="logBar" aria-live="polite"><div class="log-entry">Bem-vindo ao farm. Seu lutador procura um alvo sozinho…</div></div>
@@ -4330,7 +4336,7 @@ $("ticketFlashBtn").addEventListener("click", function(){
 /* ================= SAQUE COM COOLDOWN DE 15s — barrinha no canto inferior esquerdo =================
    Cada inimigo morto vira um corpo no mapa (bagsArr) + uma barrinha no canto
    inferior esquerdo com o nome dele e o tempo pra saquear (15s).
-   - Sem VIP: clicar na barrinha (ou no corpo / botão Saquear) saqueia aquele corpo.
+   - Sem VIP: clicar na barrinha (ou no corpo) saqueia aquele corpo.
    - Com VIP: o saque é automático, logo depois que a barrinha aparece.
    - Passou 15s sem saquear: corpo some do mapa, barrinha some e o loot some junto. */
 var LOOT_MS = 15000;
@@ -4340,11 +4346,12 @@ function lootBarContainer(){ return $("lootBars"); }
 function createLootBarEl(bag){
   var box = lootBarContainer(); if(!box || lootBarEls[bag.id]) return;
   var b = document.createElement("button");
-  b.type = "button"; b.className = "loot-bar"; b.setAttribute("data-bag-id", String(bag.id));
+  b.type = "button"; b.className = "loot-bar" + (autoLootOn() ? "" : " attention"); /* sem VIP: pisca pra chamar atenção */
+  b.setAttribute("data-bag-id", String(bag.id));
   b.setAttribute("aria-label", "Saquear " + bag.npcName + " — clique antes do tempo acabar");
   b.innerHTML = '<span class="loot-bar-head"><span class="loot-bar-name"></span><span class="loot-bar-time">15s</span></span>' +
     '<span class="loot-bar-track"><i></i></span>' +
-    '<span class="loot-bar-hint">' + (autoLootOn() ? "👑 <b>VIP:</b> saqueando automático…" : "🧤 Clique para <b>saquear</b> antes que suma") + '</span>';
+    '<span class="loot-bar-hint">' + (autoLootOn() ? "👑 <b>VIP:</b> saqueando automático…" : "🧤 Clique para saquear") + '</span>';
   b.querySelector(".loot-bar-name").textContent = bag.npcName;
   b.addEventListener("click", function(){ collectBagById(bag.id, false); });
   box.appendChild(b);
@@ -4444,7 +4451,9 @@ function collectBag(){
   if(!bagsArr.length){ S.bags = 0; return; }
   collectBagById(bagsArr[0].id, false);
 }
-$("lootBtn").addEventListener("click", collectBag);
+/* Botão "Saquear loot" da lateral removido (2026-12-07): collectBag() continua
+   existindo — é usado pela ativação do VIP (sacar os corpos pendentes) e o
+   saque manual continua pela barrinha do mapa e pelo clique no corpo. */
 $("zoomInBtn").addEventListener("click", function(){ setMapZoom(mapZoom + MAP_ZOOM_STEP); });
 $("zoomOutBtn").addEventListener("click", function(){ setMapZoom(mapZoom - MAP_ZOOM_STEP); });
 $("zoomLevelBtn").addEventListener("click", function(){ setMapZoom(1); });
@@ -6226,7 +6235,7 @@ function updateHUD(){
   $("stGold").textContent = S.gold;
   $("stKills").textContent = S.kills;
   var xf = $("pXpFill"); if(xf) xf.style.width = Math.max(0, Math.min(100, S.xp / xpNext() * 100)) + "%";
-  $("lootCount").textContent = S.bags;
+  var lc = $("lootCount"); if(lc) lc.textContent = S.bags; /* elemento removido junto com o botão da lateral — guarda nula */
   refreshAutoPanel();
   var v = $("stVip");
   v.textContent = S.vip ? "👑 VIP ATIVO" : "☆ Sem VIP";
@@ -6642,7 +6651,7 @@ setInterval(function(){ if(S.fighter && !$("gameScreen").classList.contains("hid
    automações ligam direto; sem VIP, tocar num interruptor abre o Shop
    (goBuyVip). */
 function activateVipUi(){
-  S.vip = true; S.autoLoot = true; refreshAutoPanel(); updateHUD();
+  S.vip = true; S.autoLoot = true; refreshAutoPanel(); refreshLootHints(); updateHUD();
   if(!$("shopScreen").classList.contains("hidden")) renderShop();
   while(S.bags > 0) collectBag();
   toast("VIP grátis ativado! Farm 100% automático.");
@@ -6827,8 +6836,10 @@ function refreshAutoPanel(){
 }
 function refreshLootHints(){
   for(var id in lootBarEls){
-    var h = lootBarEls[id].querySelector(".loot-bar-hint");
-    if(h) h.innerHTML = autoLootOn() ? "👑 <b>VIP:</b> saqueando automático…" : "🧤 Clique para <b>saquear</b> antes que suma";
+    var el = lootBarEls[id]; if(!el) continue;
+    el.classList.toggle("attention", !autoLootOn()); /* sem VIP: pisca; com VIP automático: parado */
+    var h = el.querySelector(".loot-bar-hint");
+    if(h) h.innerHTML = autoLootOn() ? "👑 <b>VIP:</b> saqueando automático…" : "🧤 Clique para saquear";
   }
 }
 $("autoReviveSwitch").addEventListener("click", function(){
