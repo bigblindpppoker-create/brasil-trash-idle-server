@@ -14,51 +14,45 @@ nem apagado** — ele continua sendo o jogo de teste pelo link público.
 
 Ou seja: o servidor é construído **aqui**, com acesso total do Muse;
 a hospedagem externa é só onde ele roda e onde fica o link público.
-Nenhuma conta foi criada e nenhum dinheiro foi gasto nesta etapa.
+Conta no Render criada pelo Lucas em 2026-12-06; nada foi cobrado até aqui.
+
+## Estado em 2026-12-06 (v3 — servidor no ar)
+
+- **Live no Render**: https://brasil-trash-idle-server.onrender.com (plano Free).
+- **Login Google real funcionando** (cliente OAuth criado, Lucas entrou no jogo e está no mapa).
+- **Banco**: brasil-trash-idle-db criado no Render (Free, expira 5/jan/2027).
+- **Falta ligar no painel do Render**: `DATABASE_URL` em Environment do web service (Internal Database URL do banco). Sem ela, o servidor usa SQLite local e o save some a cada deploy.
 
 ## O que já existe aqui
 
-- `server/server.js` — servidor HTTP em Node puro (zero dependências
-  externas), serve o jogo atual (só leitura) + API.
+- `server/server.js` — servidor HTTP em Node, serve o jogo atual (só leitura, de `game/`) + API.
 - `server/gameRules.js` — regras autoritativas portadas do jogo, com os
   números exatos aprovados: XP, HP, dano, DEF, drops 1/24.000, ticket
   1/1.500, Boate, Posto/Soro, Shop, VIP.
-- `server/db.js` — banco SQLite local (`node:sqlite`, Node 24) com
-  tabelas `users`, `saves`, `sessions`, `listings`, `events`.
-  Em produção (Render) o banco deve ser Postgres — o `db.js` isola o
-  acesso para essa troca; SQLite em disco efêmero **não** é aceitável
-  como banco final.
-- `server/auth.js` — login Google real (OAuth 2.0, sem dependências),
-  **pendente de credenciais** (ver abaixo). Enquanto não houver
-  credencial, só existe login de desenvolvimento, explicitamente
-  marcado e desligado em produção.
+- `server/db.js` — Postgres com `DATABASE_URL` (tabelas `users`, `saves`, `sessions`, `listings`, `events`); SQLite local só em dev, sem DATABASE_URL.
+- `server/auth.js` — login Google real (OAuth 2.0), credencial configurada no Render. Login de desenvolvimento só com `DEV_LOGIN=1`, desligado em produção.
 - `server/client.js` — script injetado pelo servidor no jogo servido:
   remove os botões de teste do DOM, troca o botão Google simulado
-  pelo login real e salva/carrega o progresso em `/api/save`.
-- `server/test.js` — testes das regras + da API (rode `node test.js`).
+  pelo login real, salva/carrega o progresso em `/api/save`, **hidrata
+  o save no boot e entra direto no jogo** com sessão + fundador.
+- `server/test.js` — testes das regras + da API; `test-hydration.js` — hidratação/auto-entrada; `test-pg-mem.js` — caminho Postgres (emulador); `test-pg.js` — Postgres real (precisa de DATABASE_URL). Rode `npm test` em `server/`.
+- `game/` — cópia do jogo servida pelo servidor (com fontes locais em `assets/fonts/` e sem os botões Início/Intro/Lutadores no menu de cima). O artefato estático `ultimate-fight-torcidas-idle-2` **não foi alterado**.
 
 ## Como rodar localmente (teste, sem gastar nada)
 
 ```bash
 cd ~/workspace/brasil-trash-idle-server/server
+npm install
 node server.js
 # abre http://localhost:3000
 ```
 
-O servidor serve o jogo a partir de
-`~/workspace/ts-spaces/ultimate-fight-torcidas-idle-2` (só leitura,
-via `GAME_DIR`). Nada é escrito lá.
+O servidor serve o jogo a partir de `game/` (via `GAME_DIR`). Nada é escrito lá.
 
-## O que falta (pendente — precisa do Lucas)
+## O que falta (pendente)
 
-1. **Conta na hospedagem + deploy** — Render (grátis p/ começar;
-   Postgres pago ~US$ 6/mês; web sempre ligada ~US$ 7/mês) ou Railway
-   (~US$ 5/mês mínimo). Lucas escolhe/aprova; eu preparo o deploy
-   (`render.yaml` já está aqui).
-2. **Login Google real** — criar o projeto no Google Cloud e o
-   cliente OAuth, e me passar `GOOGLE_CLIENT_ID` /
-   `GOOGLE_CLIENT_SECRET` pelo fluxo seguro do Muse (nunca em chat).
-   Sem isso o botão Google continua simulado.
+1. **DATABASE_URL no Render** — copiar a Internal Database URL do brasil-trash-idle-db e colar em Environment do web service (ver `render.yaml`).
+2. **Testar no Render depois do deploy do v3** — login do Google, fechar a aba e voltar com o nível/ouro salvos.
 3. **Pix / RMT reais** — só depois da autoridade do servidor estar
    pronta. Hoje a compra segue bloqueada, como no jogo atual.
 4. **Domínio** (~R$ 40/ano) — opcional, depois.

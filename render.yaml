@@ -1,10 +1,19 @@
-# render.yaml — deploy do Brasil Trash Idle no Render (NÃO aplicado ainda:
-# nenhum deploy foi feito e nenhuma conta foi criada nesta etapa).
-# Para aplicar, Lucas precisa criar a conta no Render e conectar o
-# repositório com este código. Preços checados em 2026-12-06 (podem mudar):
+# render.yaml — deploy do Brasil Trash Idle no Render.
+# Estado em 2026-12-06: o serviço foi criado MANUALMENTE no painel
+# (nome brasil-trash-idle-server, plano Free, Live) e o Render NÃO
+# lê este arquivo para um serviço manual. Este arquivo é a referência
+# do que o serviço precisa ter — e o que falta ligar no painel:
+#  - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI:
+#    já preenchidos no painel (Environment), nunca neste arquivo.
+#  - GAME_DIR=/opt/render/project/src/game: já preenchido no painel.
+#  - DATABASE_URL: FALTA no painel. Copiar a "Internal Database URL"
+#    do brasil-trash-idle-db (página do banco, botão Connect) e colar
+#    em Environment do web service. Sem ela, o servidor usa SQLite
+#    local (o save some a cada deploy/restart). Com ela, usa Postgres.
+# Preços checados em 2026-12-06 (podem mudar):
 #  - web grátis dorme após 15 min sem uso; sempre ligada ~US$ 7/mês.
-#  - Postgres gratuito expira em 30 dias — para teste com amigos, usar
-#    o Postgres pago (~US$ 6/mês), senão o save some.
+#  - Postgres gratuito expira em 30 dias (o atual expira 5/jan/2027)
+#    — para valer, usar o Postgres pago (~US$ 6/mês), senão o save some.
 services:
   - type: web
     name: brasil-trash-idle
@@ -18,6 +27,10 @@ services:
         value: production
       - key: GAME_DIR
         value: /opt/render/project/src/game
+      - key: DATABASE_URL
+        fromDatabase:
+          name: brasil-trash-idle-db
+          property: connectionString
       # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI:
       # preencher no painel do Render (secret), nunca neste arquivo.
 databases:

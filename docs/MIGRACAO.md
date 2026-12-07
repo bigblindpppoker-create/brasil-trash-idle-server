@@ -20,15 +20,26 @@ Servidor ao vivo local (porta 3101): jogo servido 200, assets 200,
 `/api/health` OK, save por conta funcionando, VIP enviado pelo cliente
 descartado pelo servidor.
 
+## Atualização 2026-12-06 (v3 — pendências corrigidas, Lucas aprovou)
+
+- **Servidor Live no Render** (https://brasil-trash-idle-server.onrender.com), Google OAuth real funcionando, Lucas entrou no jogo e está no mapa. Banco brasil-trash-idle-db criado (Free, expira 5/jan/2027).
+- **Postgres ligado no código (`db.js`)**: com `DATABASE_URL` o servidor usa Postgres (`pg`, tabelas users/saves/sessions/events/listings criadas na primeira chamada, carimbos em BIGINT); sem ela, cai para SQLite local (dev). Todas as funções do banco viraram async; `server.js` e `auth.js` aguardam cada chamada. Novo teste: `node test-pg.js` (precisa de um Postgres de teste via DATABASE_URL; sem ela, pula).
+- **Hidratação do save (`client.js`)**: ao abrir com sessão, o save de `/api/save` restaura nome, nível, XP, ouro, abates, tickets, itens equipados/mochila, poções, revives, recrutas, charState (com stats sorteados), automações e mapa de farm — o lutador é reconstruído do catálogo (nunca confia no objeto do cliente) e o sorteio ±6 só acontece se o save não o tinha. `saveNow()` chama `saveFieldState()` antes de enviar e não salva por cima do save do servidor antes da hidratação terminar; ao fechar a aba usa `sendBeacon`.
+- **Auto-entrada**: com sessão válida e save com fundador, o cliente chama `startGame()` direto — não volta mais para a tela de login após o callback do Google. Sem save (primeiro login), a tela de entrada aparece normalmente.
+- **Fontes locais**: Google Fonts removido de `game/index.html`; Press Start 2P e Rubik agora vêm de `game/assets/fonts/` (woff2, latin + latin-ext) via `@font-face`. O servidor serve `.woff2` com o tipo certo.
+- **Menu do jogo (pedido do Lucas)**: botões "Início", "Intro" e "Lutadores" removidos do menu de cima do mapa (`game/index.html`, cópia do servidor — o artefato estático NÃO foi alterado); os botões Início/Lutadores dentro das janelas (Market, RMT, Shop, Boate, Posto, Bestiário) ficam. Handlers protegidos contra botão ausente.
+- **Pendente para o Lucas (1 passo no painel do Render)**: adicionar `DATABASE_URL` em Environment do web service, com a Internal Database URL do brasil-trash-idle-db. Sem ela o servidor continua em SQLite local e o save some a cada deploy.
+- **Pendente de verificação no Render (sem credencial aqui)**: após subir o v3 e a DATABASE_URL, confirmar `/api/health`, login do Google, fechar a aba e voltar com o nível/ouro salvos.
+
 | Peça | Estado |
 |---|---|
 | `gameRules.js` | Regras autoritativas portadas 1:1 (XP, HP, dano, DEF teto 60%, drops 1/24.000, ticket 1/1.500, Boate, Posto/Soro). Testado: XP Nv.10=9.300, Nv.20=98.800; Higor Nv.21 = 54 bruto → 42 após DEF (1 golpe no Segurança). |
-| `db.js` | SQLite local (`users`, `saves`, `sessions`, `events`, `listings`). **Produção exige Postgres** — SQLite em disco efêmero não guarda save entre deploys. |
-| `auth.js` | Google OAuth 2.0 real implementado (sem dependências), **sem credencial**: `/api/auth/google` responde 501 explicando o que falta. Login de dev só com `DEV_LOGIN=1`, desligado em produção. |
-| `server.js` | Node puro, zero dependências. Serve o jogo atual **só leitura** + API (`/api/save`, `/api/event/loot`, `/api/event/boate-enter`, `/api/event/posto-heal`, `/api/rmt/*`). Valida save (rejeita XP fora do nível, ouro negativo, VIP gratuito do cliente). |
-| `client.js` | Injetado pelo servidor: remove botões de teste, troca o Google simulado pelo login real, salva a cada 30 s e ao esconder a aba. |
+| `db.js` | Postgres com `DATABASE_URL` (tabelas users/saves/sessions/events/listings, criadas na 1ª chamada); SQLite local só em dev, sem DATABASE_URL. Funções async nos dois caminhos. |
+| `auth.js` | Google OAuth 2.0 real implementado, credencial já configurada no Render; login testado pelo Lucas (entrou no mapa). Login de dev só com `DEV_LOGIN=1`, desligado em produção. |
+| `server.js` | Node, driver `pg` só p/ Postgres. Serve o jogo atual **só leitura** + API (`/api/save`, `/api/event/loot`, `/api/event/boate-enter`, `/api/event/posto-heal`, `/api/rmt/*`). Valida save (rejeita XP fora do nível, ouro negativo, VIP gratuito do cliente). |
+| `client.js` | Injetado pelo servidor: remove botões de teste, troca o Google simulado pelo login real, salva a cada 30 s e ao esconder a aba. **Hidrata o save no boot e entra direto no jogo** com sessão + fundador. |
 | Botões de teste | Removidos do HTML servido. **Achado e corrigido no teste:** remover o botão de ticket sem proteger a chamada `$("boateTestTicketBtn").addEventListener` quebrava o script inteiro do jogo a partir daquela linha — o servidor agora protege a chamada (`if(_btt)`). Verificado no HTML servido. |
-| `render.yaml` | Pronto, **não aplicado** (sem conta/deploy). |
+| `render.yaml` | Referência do deploy (o serviço foi criado manual no painel; o Render não lê este arquivo p/ serviço manual). Falta só `DATABASE_URL` no painel. |
 
 ## O que NÃO foi feito (de propósito)
 
@@ -38,9 +49,7 @@ descartado pelo servidor.
 - Nada que o Lucas não pediu.
 - Pix/RMT reais: compra continua bloqueada; só anúncio com preço em
   Pix (validação de preço > 0 e item desequipado no servidor).
-- Hidratação completa do save no boot do jogo: o save já é guardado e
-  carregado pelo servidor (`window.__serverSave`), mas restaurar cada
-  campo do `S` no carregamento ainda é a próxima etapa de código.
+- Hidratação do save: feita na v3 (ver topo deste arquivo).
 
 ## Pendente — precisa do Lucas (nada disso foi feito sem ele)
 

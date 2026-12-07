@@ -1,17 +1,33 @@
 // db.js — persistência do save por conta.
-// Local/dev: SQLite (node:sqlite, sem dependências). Produção: o
-// acesso passa por aqui para trocar por Postgres (DATABASE_URL) —
-// SQLite em disco efêmero de hospedagem gratuita NÃO guarda o save
-// entre deploys/restarts, por isso o banco final tem que ser Postgres.
+//
+// Produção (Render): Postgres, via DATABASE_URL. O banco
+// brasil-trash-idle-db já existe no Render; o Render injeta a
+// DATABASE_URL no serviço (ou pode ser adicionada em Environment).
+// Postgres exige SSL; o pool usa ssl com rejectUnauthorized:false,
+// que é o padrão aceito pelo Render.
+// Dev/local: SQLite (node:sqlite, sem dependências externas além do
+// driver `pg`, usado só quando DATABASE_URL existe). SQLite em disco
+// efêmero de hospedagem gratuita NÃO guarda o save entre deploys /
+// restarts — por isso o banco final é Postgres.
+//
+// Interface: todas as funções são async (mesmo no caminho SQLite),
+// para o servidor usar `await` igual nos dois bancos. As tabelas
+// são criadas na primeira chamada (init preguiçoso, uma única vez).
 'use strict';
-const { DatabaseSync } = require('node:sqlite');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'brasil-trash-idle.db');
-const db = new DatabaseSync(DB_PATH);
+const USE_PG = Boolean(process.env.DATABASE_URL);
+const DB_PATH = USE_PG
+  ? 'postgres (DATABASE_URL)' // nunca registrar o valor da URL (é segredo)
+  : (process.env.DB_PATH || path.join(__dirname, 'brasil-trash-idle.db'));
 
-db.exec(`
+let sqliteDb = null;
+let pgPool = null;
+let initPromise = null;
+
+const SQLITE_DDL = `
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   google_sub TEXT UNIQUE,
@@ -39,60 +55,195 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE TABLE IF NOT EXISTS listings (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
-  kind TEXT NOT NULL,          -- 'item' | 'member'
+  kind TEXT NOT NULL,
   name TEXT NOT NULL,
-  price_pix REAL NOT NULL,     -- preço em Pix digitado pelo player
+  price_pix REAL NOT NULL,
   payload_json TEXT NOT NULL DEFAULT '{}',
-  status TEXT NOT NULL DEFAULT 'open',  -- open | sold | cancelled
+  status TEXT NOT NULL DEFAULT 'open',
   created_at INTEGER NOT NULL
 );
-`);
+`;
 
-function createUser({ googleSub = null, name }) {
-  const id = 'u_' + require('crypto').randomUUID();
-  db.prepare('INSERT INTO users (id, google_sub, name, created_at) VALUES (?, ?, ?, ?)')
-    .run(id, googleSub, name, Date.now());
+// No Postgres os carimbos de tempo são milissegundos desde a época
+// (Date.now()): INTEGER de 32 bits estoura, por isso BIGINT aqui.
+// price_pix vira DOUBLE PRECISION; events.id vira SERIAL.
+const PG_DDL = `
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  google_sub TEXT UNIQUE,
+  name TEXT NOT NULL,
+  created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS saves (
+  user_id TEXT PRIMARY KEY REFERENCES users(id),
+  save_json TEXT NOT NULL,
+  updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  created_at BIGINT NOT NULL,
+  expires_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS events (
+  id SERIAL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  detail_json TEXT NOT NULL DEFAULT '{}',
+  created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS listings (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  price_pix DOUBLE PRECISION NOT NULL,
+  payload_json TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at BIGINT NOT NULL
+);
+`;
+
+function initDb() {
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    if (USE_PG) {
+      const { Pool } = require('pg');
+      pgPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false },
+        max: 5,
+      });
+      pgPool.on('error', (err) => console.error('[db] erro no pool do Postgres:', err.message));
+      await pgPool.query(PG_DDL);
+    } else {
+      const { DatabaseSync } = require('node:sqlite');
+      sqliteDb = new DatabaseSync(DB_PATH);
+      sqliteDb.exec(SQLITE_DDL);
+    }
+  })();
+  return initPromise;
+}
+
+// --- Camada Postgres ---
+async function pgQuery(sql, params) {
+  const res = await pgPool.query(sql, params);
+  return res.rows;
+}
+
+async function createUser({ googleSub = null, name }) {
+  await initDb();
+  const id = 'u_' + crypto.randomUUID();
+  const now = Date.now();
+  if (USE_PG) {
+    const rows = await pgQuery(
+      'INSERT INTO users (id, google_sub, name, created_at) VALUES ($1, $2, $3, $4) RETURNING *',
+      [id, googleSub, name, now]);
+    return rows[0];
+  }
+  sqliteDb.prepare('INSERT INTO users (id, google_sub, name, created_at) VALUES (?, ?, ?, ?)').run(id, googleSub, name, now);
   return { id, google_sub: googleSub, name };
 }
-function findUserByGoogleSub(sub) {
-  return db.prepare('SELECT * FROM users WHERE google_sub = ?').get(sub) || null;
+async function findUserByGoogleSub(sub) {
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery('SELECT * FROM users WHERE google_sub = $1', [sub]);
+    return rows[0] || null;
+  }
+  return sqliteDb.prepare('SELECT * FROM users WHERE google_sub = ?').get(sub) || null;
 }
-function findUserById(id) {
-  return db.prepare('SELECT * FROM users WHERE id = ?').get(id) || null;
+async function findUserById(id) {
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery('SELECT * FROM users WHERE id = $1', [id]);
+    return rows[0] || null;
+  }
+  return sqliteDb.prepare('SELECT * FROM users WHERE id = ?').get(id) || null;
 }
-function getSave(userId) {
-  const row = db.prepare('SELECT save_json FROM saves WHERE user_id = ?').get(userId);
+async function getSave(userId) {
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery('SELECT save_json FROM saves WHERE user_id = $1', [userId]);
+    return rows[0] ? JSON.parse(rows[0].save_json) : null;
+  }
+  const row = sqliteDb.prepare('SELECT save_json FROM saves WHERE user_id = ?').get(userId);
   return row ? JSON.parse(row.save_json) : null;
 }
-function putSave(userId, save) {
+async function putSave(userId, save) {
+  await initDb();
   const now = Date.now();
-  db.prepare(`INSERT INTO saves (user_id, save_json, updated_at) VALUES (?, ?, ?)
+  const json = JSON.stringify(save);
+  if (USE_PG) {
+    await pgQuery(
+      `INSERT INTO saves (user_id, save_json, updated_at) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET save_json = EXCLUDED.save_json, updated_at = EXCLUDED.updated_at`,
+      [userId, json, now]);
+    return true;
+  }
+  sqliteDb.prepare(`INSERT INTO saves (user_id, save_json, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET save_json = excluded.save_json, updated_at = excluded.updated_at`)
-    .run(userId, JSON.stringify(save), now);
+    .run(userId, json, now);
   return true;
 }
-function createSession(userId, ttlMs = 30 * 24 * 3600 * 1000) {
-  const token = require('crypto').randomBytes(32).toString('hex');
+async function createSession(userId, ttlMs = 30 * 24 * 3600 * 1000) {
+  await initDb();
+  const token = crypto.randomBytes(32).toString('hex');
   const now = Date.now();
-  db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-    .run(token, userId, now, now + ttlMs);
+  if (USE_PG) {
+    await pgQuery('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)',
+      [token, userId, now, now + ttlMs]);
+    return token;
+  }
+  sqliteDb.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(token, userId, now, now + ttlMs);
   return token;
 }
-function userIdForToken(token) {
+async function userIdForToken(token) {
   if (!token) return null;
-  const row = db.prepare('SELECT user_id, expires_at FROM sessions WHERE token = ?').get(token);
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery('SELECT user_id FROM sessions WHERE token = $1 AND expires_at > $2', [token, Date.now()]);
+    return rows[0] ? rows[0].user_id : null;
+  }
+  const row = sqliteDb.prepare('SELECT user_id, expires_at FROM sessions WHERE token = ?').get(token);
   if (!row || row.expires_at < Date.now()) return null;
   return row.user_id;
 }
-function logEvent(userId, type, detail = {}) {
-  db.prepare('INSERT INTO events (user_id, type, detail_json, created_at) VALUES (?, ?, ?, ?)')
-    .run(userId, type, JSON.stringify(detail), Date.now());
+async function logEvent(userId, type, detail = {}) {
+  await initDb();
+  const json = JSON.stringify(detail);
+  if (USE_PG) {
+    await pgQuery('INSERT INTO events (user_id, type, detail_json, created_at) VALUES ($1, $2, $3, $4)',
+      [userId, type, json, Date.now()]);
+    return;
+  }
+  sqliteDb.prepare('INSERT INTO events (user_id, type, detail_json, created_at) VALUES (?, ?, ?, ?)').run(userId, type, json, Date.now());
 }
-function createListing(userId, { kind, name, pricePix, payload }) {
-  const id = 'l_' + require('crypto').randomUUID();
-  db.prepare('INSERT INTO listings (id, user_id, kind, name, price_pix, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(id, userId, kind, name, pricePix, JSON.stringify(payload || {}), Date.now());
+async function createListing(userId, { kind, name, pricePix, payload }) {
+  await initDb();
+  const id = 'l_' + crypto.randomUUID();
+  const now = Date.now();
+  if (USE_PG) {
+    await pgQuery(
+      'INSERT INTO listings (id, user_id, kind, name, price_pix, payload_json, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [id, userId, kind, name, pricePix, JSON.stringify(payload || {}), now]);
+    return id;
+  }
+  sqliteDb.prepare('INSERT INTO listings (id, user_id, kind, name, price_pix, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(id, userId, kind, name, pricePix, JSON.stringify(payload || {}), now);
   return id;
 }
+async function listOpenListings() {
+  await initDb();
+  if (USE_PG) {
+    return pgQuery("SELECT id, kind, name, price_pix, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100", []);
+  }
+  return sqliteDb.prepare("SELECT id, kind, name, price_pix, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100").all();
+}
 
-module.exports = { db, DB_PATH, createUser, findUserByGoogleSub, findUserById, getSave, putSave, createSession, userIdForToken, logEvent, createListing };
+module.exports = {
+  DB_PATH,
+  USE_PG,
+  initDb,
+  createUser, findUserByGoogleSub, findUserById, getSave, putSave,
+  createSession, userIdForToken, logEvent, createListing, listOpenListings,
+};

@@ -15,7 +15,7 @@ const auth = require('./auth');
 const PORT = Number(process.env.PORT || 3000);
 const GAME_DIR = process.env.GAME_DIR
   || path.resolve(__dirname, '../../ts-spaces/ultimate-fight-torcidas-idle-2');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
 
 function sendJson(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -34,7 +34,7 @@ function tokenFrom(req) {
   const m = h.match(/(?:^|;\s*)bti_session=([^;]+)/);
   return m ? decodeURIComponent(m[1]) : null;
 }
-function authedUserId(req) { return db.userIdForToken(tokenFrom(req)); }
+function authedUserId(req) { return db.userIdForToken(tokenFrom(req)); } // async: quem chama usa await
 
 // Serve o jogo, injetando /server/client.js antes de </body> e
 // removendo os botões de teste do HTML servido (o arquivo original
@@ -92,17 +92,17 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/auth/dev-login' && req.method === 'POST') {
       const body = await readBody(req);
       try {
-        const { user, token } = auth.devLogin(body.name);
+        const { user, token } = await auth.devLogin(body.name);
         res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': `bti_session=${token}; HttpOnly; Path=/; SameSite=Lax` });
         return res.end(JSON.stringify({ ok: true, user }));
       } catch (e) { return sendJson(res, 403, { error: e.message }); }
     }
     // --- API autenticada ---
     if (url.pathname === '/api/save') {
-      const userId = authedUserId(req);
+      const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão — faça login' });
       if (req.method === 'GET') {
-        const save = db.getSave(userId);
+        const save = await db.getSave(userId);
         return sendJson(res, 200, { save });
       }
       if (req.method === 'POST') {
@@ -112,59 +112,59 @@ const server = http.createServer(async (req, res) => {
         // O servidor NUNCA aceita vip/buffs vindos do cliente: VIP e
         // buffs só são marcados após pagamento (ainda não implementado).
         const clean = Object.assign({}, body.save, { vip: false });
-        const prev = db.getSave(userId);
+        const prev = await db.getSave(userId);
         if (prev && prev.vip) clean.vip = prev.vip; // mantém o VIP pago que já existia
-        db.putSave(userId, clean);
-        db.logEvent(userId, 'save', { level: clean.level, gold: clean.gold });
+        await db.putSave(userId, clean);
+        await db.logEvent(userId, 'save', { level: clean.level, gold: clean.gold });
         return sendJson(res, 200, { ok: true });
       }
     }
     if (url.pathname === '/api/event/loot' && req.method === 'POST') {
-      const userId = authedUserId(req);
+      const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       const body = await readBody(req);
       const out = rules.rollDrop(body.mapId, { luvas: !!body.luvas });
       if (out.error) return sendJson(res, 400, out);
-      db.logEvent(userId, 'loot', { mapId: body.mapId, drop: out.drop && out.drop.name, ticket: out.ticket });
+      await db.logEvent(userId, 'loot', { mapId: body.mapId, drop: out.drop && out.drop.name, ticket: out.ticket });
       return sendJson(res, 200, out); // o servidor rolou; o cliente só mostra
     }
     if (url.pathname === '/api/event/boate-enter' && req.method === 'POST') {
-      const userId = authedUserId(req);
+      const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       const body = await readBody(req);
       const check = rules.canEnterBoate(body.level, body.tickets);
       if (!check.ok) return sendJson(res, 403, check);
-      db.logEvent(userId, 'boate-enter', { level: body.level });
+      await db.logEvent(userId, 'boate-enter', { level: body.level });
       return sendJson(res, 200, { ok: true, stayMs: rules.BOATE.stayMs });
     }
     if (url.pathname === '/api/event/posto-heal' && req.method === 'POST') {
-      const userId = authedUserId(req);
+      const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       const body = await readBody(req);
       const cost = rules.postoHealCost(body.level);
       // O Soro só existe quando a cura é paga e o jogador não tem ouro:
       // o servidor confirma a condição em vez de confiar no cliente.
       const soro = cost > 0 && (body.gold || 0) < cost;
-      db.logEvent(userId, 'posto-heal', { level: body.level, cost, soro });
+      await db.logEvent(userId, 'posto-heal', { level: body.level, cost, soro });
       return sendJson(res, 200, { ok: true, cost, soro });
     }
     if (url.pathname === '/api/rmt/list' && req.method === 'GET') {
-      const userId = authedUserId(req);
+      const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      const rows = db.db.prepare("SELECT id, kind, name, price_pix, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100").all();
+      const rows = await db.listOpenListings();
       return sendJson(res, 200, { listings: rows });
     }
     if (url.pathname === '/api/rmt/announce' && req.method === 'POST') {
-      const userId = authedUserId(req);
+      const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       const body = await readBody(req);
       // Regra do Lucas: item só anuncia desequipado, na bolsa.
       // O cliente envia equipped=false; o servidor confere o save.
-      const save = db.getSave(userId) || {};
+      const save = (await db.getSave(userId)) || {};
       if (body.kind === 'item' && body.equipped) return sendJson(res, 400, { error: 'item equipado não pode ser anunciado — desequipe primeiro' });
       if (!body.pricePix || Number(body.pricePix) <= 0) return sendJson(res, 400, { error: 'preço em Pix obrigatório e maior que zero' });
       if (body.kind === 'member' && save.starterId === body.memberId) return sendJson(res, 400, { error: 'o fundador não pode ser anunciado' });
-      const id = db.createListing(userId, { kind: body.kind, name: body.name, pricePix: Number(body.pricePix), payload: body.payload || {} });
+      const id = await db.createListing(userId, { kind: body.kind, name: body.name, pricePix: Number(body.pricePix), payload: body.payload || {} });
       return sendJson(res, 200, { ok: true, id });
     }
     // --- jogo estático ---
@@ -181,7 +181,7 @@ if (require.main === module) {
     console.log(`Brasil Trash Idle — servidor em http://localhost:${PORT}`);
     console.log(`Jogo servido de: ${GAME_DIR}`);
     console.log(`Google OAuth configurado: ${auth.configured ? 'sim' : 'NÃO — falta GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI'}`);
-    console.log(`Banco: ${db.DB_PATH}`);
+    console.log(`Banco: ${db.DB_PATH} (Postgres quando DATABASE_URL existe; senão SQLite local)`);
   });
 }
 module.exports = server;

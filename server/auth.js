@@ -48,20 +48,20 @@ async function handleGoogleCallback(code) {
   if (!infoRes.ok) throw new Error('id_token inválido');
   const info = await infoRes.json();
   if (info.aud !== CLIENT_ID || !info.sub) throw new Error('id_token não é deste app');
-  let user = db.findUserByGoogleSub(info.sub);
-  if (!user) user = db.createUser({ googleSub: info.sub, name: info.name || info.email || 'Jogador' });
-  return { user, token: db.createSession(user.id) };
+  let user = await db.findUserByGoogleSub(info.sub);
+  if (!user) user = await db.createUser({ googleSub: info.sub, name: info.name || info.email || 'Jogador' });
+  return { user, token: await db.createSession(user.id) };
 }
 
 // Login de desenvolvimento — SÓ com DEV_LOGIN=1 e NUNCA em produção.
 // Serve para testar save/API localmente antes do OAuth existir.
-function devLogin(name) {
+async function devLogin(name) {
   if (process.env.DEV_LOGIN !== '1' || process.env.NODE_ENV === 'production') {
     throw new Error('login de desenvolvimento desligado');
   }
   const clean = String(name || 'Jogador Teste').slice(0, 40);
-  const user = db.createUser({ googleSub: null, name: clean });
-  return { user, token: db.createSession(user.id) };
+  const user = await db.createUser({ googleSub: null, name: clean });
+  return { user, token: await db.createSession(user.id) };
 }
 
 module.exports = { configured, googleAuthUrl, handleGoogleCallback, devLogin };

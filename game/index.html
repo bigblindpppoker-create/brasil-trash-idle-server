@@ -6,9 +6,12 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>Brasil Trash Idle</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+/* Fontes locais (sem Google Fonts): arquivos em assets/fonts/ */
+@font-face{font-family:"Press Start 2P";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/pressstart2p-400-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Press Start 2P";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/pressstart2p-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Rubik";font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/rubik-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Rubik";font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/rubik-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --bg:#070807; --panel:#101210; --panel2:#171a17; --line:#2a2f2a;
   --txt:#eef2ee; --muted:#9aa79c; --green:#22c55e; --green-d:#14532d;
@@ -1258,9 +1261,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   <header class="topbar">
     <div class="brand">BRASIL<br><span>TRASH IDLE</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn sec small" id="navHomeBtn" type="button">🏠 Início</button>
-      <button class="btn sec small" id="navIntroBtn" type="button">Intro</button>
-      <button class="btn sec small" id="navChooseBtn" type="button">🥊 Lutadores</button>
       <button class="btn test small testSwapBtn" type="button">🧪 Testar outro lutador</button>
       <button class="btn test small testCaravanaBtn" type="button">🧪 Testar os 18 da máfia</button>
       <button class="btn sec small" id="navRegistryBtn" type="button" style="gap:7px"><svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated"><rect x="2" y="2" width="20" height="20" fill="#000"/><rect x="4" y="4" width="16" height="16" fill="#7f1d1d"/><rect x="5" y="5" width="14" height="14" fill="#991b1b"/><rect x="7" y="7" width="10" height="2" fill="#f5c542"/><rect x="7" y="11" width="10" height="2" fill="#fde68a"/><rect x="7" y="14" width="7" height="2" fill="#e7ddba"/><rect x="11" y="4" width="2" height="16" fill="#450a0a"/><rect x="16" y="4" width="2" height="7" fill="#f5c542"/><rect x="16" y="11" width="2" height="2" fill="#b45309"/></svg>Bestiário</button>
@@ -2102,9 +2102,13 @@ $("backToLoginFromIntroBtn").addEventListener("click", function(){ show("account
 $("backToIntroBtn").addEventListener("click", function(){ exitTestMode(); show("introScreen"); });
 $("introToGameBtn").addEventListener("click", goToGame);
 $("chooseToGameBtn").addEventListener("click", goToGame);
-$("navHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("navIntroBtn").addEventListener("click", function(){ show("introScreen"); });
-$("navChooseBtn").addEventListener("click", function(){
+/* Botões Início/Intro/Lutadores removidos do menu de cima do jogo
+   (decisão do Lucas): quem está dentro do jogo não volta para a
+   tela de entrada nem para a escolha de fundador, que é permanente.
+   Os handlers abaixo ficam protegidos caso o botão não exista. */
+var _nh=$("navHomeBtn"); if(_nh) _nh.addEventListener("click", function(){ show("accountScreen"); });
+var _ni=$("navIntroBtn"); if(_ni) _ni.addEventListener("click", function(){ show("introScreen"); });
+var _nc=$("navChooseBtn"); if(_nc) _nc.addEventListener("click", function(){
   exitTestMode();
   if(S.fighter){ selectedFighter = S.fighter; }
   show("chooseScreen");
