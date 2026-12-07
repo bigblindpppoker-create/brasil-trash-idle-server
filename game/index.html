@@ -1271,7 +1271,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <button class="btn sec small" id="navShopBtn" type="button" style="gap:7px"><svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated"><rect x="13" y="1" width="7" height="4" fill="#000"/><rect x="14" y="2" width="5" height="2" fill="#f59e0b"/><rect x="10" y="4" width="9" height="4" fill="#000"/><rect x="11" y="5" width="7" height="2" fill="#f59e0b"/><rect x="7" y="7" width="10" height="4" fill="#000"/><rect x="8" y="8" width="8" height="2" fill="#f59e0b"/><rect x="9" y="10" width="6" height="4" fill="#000"/><rect x="10" y="11" width="4" height="2" fill="#f59e0b"/><rect x="7" y="13" width="6" height="4" fill="#000"/><rect x="8" y="14" width="4" height="2" fill="#f59e0b"/><rect x="5" y="16" width="6" height="7" fill="#000"/><rect x="6" y="17" width="4" height="5" fill="#f59e0b"/></svg>Shop</button>
       <button class="btn sec small" id="navBagBtn" type="button">🎒 Bolsa</button>
       <button class="btn sec small" id="navMapsBtn">Mapas</button>
-      <button class="btn danger small" id="restartBtn">Recomeçar (apagar save)</button>
     </div>
   </header>
 
@@ -3811,30 +3810,6 @@ $("confirmFighterBtn").addEventListener("click", function(){
   startGame();
   if(wasTest && previous && previous.id !== S.fighter.id) toast("Teste: agora você está com "+S.fighter.name+"! Progresso mantido.");
   else if(wasTest) toast("Teste: você continua com "+S.fighter.name+".");
-});
-$("restartBtn").addEventListener("click", function(){
-  exitTestMode();
-  S = { name:S.name, fighter:null, map:MAPS[0], level:2, xp:0, hp:null, gold:0, kills:0, vip:false, tickets:0, equipped:[], inventory:[], potions:{}, revives:{}, recruits:[], rmtListings:[], buffs:{}, activeBuffs:[], bags:0, sinceDrop:0, paused:false, startedAt:Date.now(), autoPotions:true, potionThreshold:70, autoLoot:false, autoRevive:false, starterId:null, charState:{} };
-  diedInBoate = false; mustChooseMapAfterDeath = false;
-  boateResetSession();
-  pendingDropItem = null; pendingCaravanaChar = null;
-  if(typeof testRecruitIds !== "undefined") testRecruitIds = {};
-  gameSessionActive = false; lastGameMapId = null; lastGameFighterId = null; lastSpawn = 0; lastLoopTs = 0;
-  selectedFighter = null;
-  grid.querySelectorAll(".fighter").forEach(function(x){ x.classList.remove("sel"); });
-  npcs.length = 0; clearAllLootBags(); parts.length = 0; impacts.length = 0; explosions.length = 0; slashes.length = 0; waters.length = 0; bolts.length = 0; shots.length = 0; sparks.length = 0; walkDust.length = 0;
-  if(player){ player.x = 480; player.y = 320; player.target = null; player.lastAtk = 0; player.dir = "down"; player.face = 1; player.moving = false; player.moveBlend = 0; }
-  setMapZoom(1);
-  var pb = $("pauseBtn"); if(pb) pb.textContent = "⏸ Pausar farm";
-  ["dropFlash","ticketFlash","caravanaFlash"].forEach(function(id){ var el = $(id); if(el) el.classList.add("hidden"); });
-  document.querySelectorAll("dialog[open]").forEach(function(d){ try{ d.close(); }catch(e){} });
-  var lb = $("logBar"); if(lb) lb.innerHTML = '<div class="log-entry">Bem-vindo ao farm. Seu lutador procura um alvo sozinho…</div>';
-  var cm = $("chatMsgs"); if(cm) cm.innerHTML = '<p class="chat-empty" id="chatEmpty">Nenhuma mensagem ainda. Manda a primeira aí embaixo, lenda.</p>';
-  var vb = $("vipBox"); if(vb) vb.innerHTML = '<h3>👑 VIP — Farm 100% automático</h3><p>Sem VIP: saque e poção são na mão — a cada abate você clica em <b>Saquear</b>, um por um, e cura por conta própria.<br>Com VIP: o loot é saqueado sozinho, a <b>poção de vida é usada sozinha</b> quando o HP cai abaixo do limite e o <b>revive levanta sozinho</b> ao desmaiar.<br><br>Por enquanto o jogo é <b>100% gratuito</b>: ative o VIP sem pagar nada pra testar. O preço futuro já está definido (R$ 7,50 via Pix) e a cobrança entra só numa fase depois, quando o jogo estiver pronto.</p><button class="btn gold" id="openVipBtn" style="width:100%">Ativar VIP grátis (teste)</button>';
-  var newVipBtn = $("openVipBtn"); if(newVipBtn) newVipBtn.addEventListener("click", function(){ $("vipDialog").showModal(); });
-  refreshAutoPanel(); updateHUD();
-  show("chooseScreen");
-  toast("Save apagado. Escolha um novo lutador.");
 });
 $("navMapsBtn").addEventListener("click", function(){
   renderMaps(); renderDropInfo();
