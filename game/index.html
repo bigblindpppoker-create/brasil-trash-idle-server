@@ -1729,8 +1729,10 @@ function boateTick(ts){
    simulação roda enquanto houver uma sessão de jogo viva num mapa de
    farm/Boate, esteja a tela do jogo visível ou não. Só para quando não
    há sessão (antes de entrar, morto e mandado pro Posto, ou com a
-   escolha obrigatória de mapa pós-morte pendente). A aba minimizada
-   continua com a regra própria dela (farm minimizado). */
+   escolha obrigatória de mapa pós-morte pendente). A aba oculta/
+   minimizada NÃO congela mais o farm: o motor de aba oculta (ver
+   beginHiddenFarm) continua a simulação por trás (ver o bloco do
+   farm com o navegador minimizado, no fim do script). */
 function farmSessionActive(){
   if(!S.fighter || isPlayerDead()) return false;
   if(!S.map || S.map.isPosto) return false;
@@ -6975,39 +6977,48 @@ setInterval(tickAutoPotions, 350);
 buildAutoRevives();
 buildAutoPots();
 refreshAutoPanel();
-/* ============ FARM COM O NAVEGADOR MINIMIZADO ============
-   O loop principal do jogo roda em requestAnimationFrame, que o
-   navegador PAUSA quando a aba/janela fica oculta — sem isso, o tempo
-   minimizado não rendia nada. Agora: ao OCULTAR a aba/janela
-   (visibilitychange pra hidden), o jogo grava o horário e o mapa —
-   mas só se o lutador estiver vivo, em campo, num MAPA DE FARM.
-   Ao VOLTAR (visible), calcula o tempo fora e concede XP e ouro
-   PROPORCIONAIS ao farm daquele mapa, simulando os abates um a um
-   com as MESMAS contas do combate ao vivo: dano do lutador (nível +
-   equipamento) contra a DEF do inimigo, HP do inimigo, ritmo de
-   ataque (atkMs), dano que o inimigo devolve (faixa do mapa contra a
-   DEF do lutador) e o tempo de aproximação entre um duelo e outro.
-   - Só vale em MAPA DE FARM (os de MAPS). Na BOATE não gera ganho
-     nenhum minimizado — e o cronômetro de permanência dela também
-     NÃO avança, porque ele anda no loop pausado. Posto de Saúde e
-     outras telas também ficam fora.
+/* ============ FARM COM O NAVEGADOR MINIMIZADO / ABA OCULTA ============
+   Decisão do Lucas (2026-12-07): trocar de aba ou minimizar o
+   navegador NÃO congela o mapa — é como no jogo de referência dele:
+   ao voltar, é como se o boneco tivesse continuado fazendo a mesma
+   coisa o tempo todo. O loop principal roda em requestAnimationFrame,
+   que o navegador PAUSA com a aba oculta, então o farm continua por
+   dois caminhos que se completam (e nunca se somam):
+   1) Um Web Worker (1 tick/s, com fallback pra setInterval) avança a
+      simulação em tempo real enquanto a aba está oculta — hiddenTick.
+   2) Na volta, o que o worker não conseguiu cobrir (aba suspensa
+      pelo navegador, por exemplo) é simulado de uma vez pelo tempo
+      real decorrido — endHiddenFarm. O resto de um ciclo incompleto
+      carrega de um avanço pro outro (awayPartialMs), pra nenhum
+      segundo se perder.
+   A simulação é a MESMA do combate ao vivo (simulateAwayFarm): dano
+   do lutador contra a DEF do inimigo, HP do inimigo, ritmo de ataque
+   (atkMs), dano que o inimigo devolve e tempo de aproximação — e o
+   resumo que aparece ao voltar (#awayFlash) só mostra o que foi
+   farmado DE VERDADE nesse tempo, não uma projeção: abates, XP,
+   ouro, drops/tickets do saque automático (VIP) e morte, se houve.
+   - Vale em MAPA DE FARM e na BOATE: na Boate o cronômetro de
+     permanência (12 min) também anda, sem poção nem revive (regras
+     da Boate mantidas), e ao cumprir os 12 min não nasce mais
+     Segurança. Posto de Saúde e outras telas ficam fora.
    - MORTE E HP SÃO RESPEITADOS: o HP vai caindo luta a luta; poção
-     automática (VIP) e revive automático (VIP) funcionam igual ao
-     jogo aberto; se quem está em campo cai, outro membro vivo da
-     equipe entra sozinho (mesma regra do autoSwapAfterDeath); se a
-     equipe inteira cai, o farm para na hora da morte, o resto do
-     tempo fora não rende nada e o lutador vai pro Posto de Saúde.
+     automática (VIP, só fora da Boate) e revive automático (VIP, só
+     fora da Boate) funcionam igual ao jogo aberto; se quem está em
+     campo cai, outro membro vivo da equipe entra sozinho (mesma
+     regra do autoSwapAfterDeath); se a equipe inteira cai, o farm
+     para na hora da morte, o resto do tempo fora não rende nada e o
+     lutador vai pro Posto de Saúde.
    - XP e ouro são os do abate (os mesmos do onKill). Drop e ticket
      continuam dependendo do SAQUE: sem saque fora, nada rola. MAS
      com VIP e o Saquear Automático LIGADO, o saque automático
-     continua valendo com a aba minimizada: cada abate simulado é
+     continua valendo com a aba oculta: cada abate simulado é
      saqueado na hora e rola drop e ticket com as MESMAS chances
-     efetivas do saque ao vivo (rollDrop silencioso) — item vai
-     direto pra mochila, ticket soma nos tickets, e os achados
-     aparecem no resumo ao voltar. Sem VIP ou com o Saquear
-     Automático desligado, minimizado NÃO rola drop nem ticket. */
-var awayFarmSnapshot = null; /* {at, mapId} gravado ao ocultar; null = não estava farmando */
-var AWAY_MIN_MS = 3000; /* some e volta em menos que isso: nem conta como saída */
+     efetivas do saque ao vivo (rollDrop silencioso, lote rolado no
+     servidor na volta) — item vai direto pra mochila, ticket soma
+     nos tickets, e os achados aparecem no resumo ao voltar. Sem VIP
+     ou com o Saquear Automático desligado, com a aba oculta NÃO rola
+     drop nem ticket. */
+var awayPartialMs = 0; /* resto de um ciclo de duelo incompleto (< 1 abate) entre dois avanços do farm com a aba oculta: carrega pro próximo avanço, pra nenhum segundo se perder */
 function isFarmMap(m){
   if(!m || m.isBoate || m.isPosto) return false;
   for(var i = 0; i < MAPS.length; i++){ if(MAPS[i].id === m.id) return true; }
@@ -7028,11 +7039,14 @@ function simulateAwayFarm(awayMs){
   var offlineLoot = autoLootOn() ? { drops:[], tickets:0 } : null;
   var xpPerKill = Math.round((map.xp || 0) * XP_EVENT_MULT);
   var goldPerKill = map.gold || 0;
-  var timeLeft = awayMs;
+  var timeLeft = awayMs + awayPartialMs; awayPartialMs = 0;
   var guard = 0;
   while(timeLeft > 0 && guard < 100000){
     guard++;
     if(!S.fighter || isPlayerDead()) break;
+    /* Boate: ao cumprir os 12 min não nasce mais Segurança — o farm
+       oculto para junto com o farm ao vivo (ver boateStayComplete). */
+    if(inBoate() && boateStayComplete()) break;
     var f = S.fighter;
     var atkMs = f.atkMs || 900;
     /* golpes pra derrubar o inimigo: dano real do lutador contra a DEF do mapa */
@@ -7045,6 +7059,9 @@ function simulateAwayFarm(awayMs){
     var closeDist = Math.max(0, 108 - (f.range || 56));
     var cycleMs = 250 + (closeDist / 171) * 1000 + hits * atkMs;
     if(cycleMs > timeLeft) break;
+    /* Boate: o cronômetro de permanência anda junto com o farm — cada
+       ciclo concluído conta no tempo lá dentro. */
+    if(inBoate()) boateAccumMs += cycleMs;
     /* dano sofrido no duelo: o inimigo só revida DEPOIS do primeiro golpe
        do lutador, a cada npcAtkMs do mapa (Segurança: 7s; demais: ~980ms),
        até cair — o golpe dele contra a DEF de quem está em
@@ -7078,14 +7095,18 @@ function simulateAwayFarm(awayMs){
     S.gold += goldPerKill;
     /* saque automático offline (VIP): o corpo é saqueado na hora e
        rola drop e ticket igual ao saque ao vivo, só que silencioso —
-       os achados vão pro coletor e aparecem no resumo ao voltar */
-    if(offlineLoot){
+       os achados vão pro coletor e aparecem no resumo ao voltar.
+       Na Boate não há drop nem ticket: o único drop lá são os
+       membros da equipe, na saída vitoriosa. */
+    if(offlineLoot && !inBoate()){
       res.looted++;
       rollDrop(offlineLoot);
     }
-    /* poção automática (VIP) durante o farm minimizado: HP abaixo do
-       limite usa a mais fraca da mochila, igual ao tickAutoPotions */
-    if(autoPotionsOn()){
+    /* poção automática (VIP) durante o farm com a aba oculta: HP abaixo
+       do limite usa a mais fraca da mochila, igual ao tickAutoPotions.
+       Na Boate NÃO vale: lá dentro não pode usar poção (ver
+       tickAutoPotions) — o farm oculto da Boate é sem cura. */
+    if(!inBoate() && autoPotionsOn()){
       var maxHp = playerMaxHp();
       var tries = 0;
       while(maxHp && playerCurrHp() > 0 && (playerCurrHp() / maxHp) * 100 < S.potionThreshold && tries < 50){
@@ -7100,6 +7121,9 @@ function simulateAwayFarm(awayMs){
     }
   }
   if(offlineLoot){ res.drops = offlineLoot.drops; res.tickets = offlineLoot.tickets; res.lootPending = offlineLoot.pending || 0; }
+  /* sobra de um ciclo incompleto: carrega pro próximo avanço (ver
+     awayPartialMs) — sem isso, cada tick de 1s perderia o resto. */
+  if(!res.died && S.fighter && !isPlayerDead()) awayPartialMs = Math.max(0, timeLeft);
   return res;
 }
 function showAwayWindow(res, awayMs){
@@ -7127,25 +7151,78 @@ function finishAwayFarm(res, awayMs){
   }
   if(res.kills > 0 || res.died) showAwayWindow(res, awayMs);
 }
-document.addEventListener("visibilitychange", function(){
-  if(document.hidden){
-    /* ocultou a aba/janela: grava o horário SÓ se estiver farmando de
-       verdade (vivo, em campo, num mapa de farm, na tela do jogo) */
-    awayFarmSnapshot = null;
-    if(S.fighter && !isPlayerDead() && isFarmMap(S.map) && farmSessionActive()){
-      awayFarmSnapshot = { at: Date.now(), mapId: S.map.id };
-    }
-    return;
+/* ============ MOTOR DO FARM COM A ABA OCULTA ============
+   hiddenFarm: o período oculto em curso — {at, mapId, res} onde res
+   acumula TUDO que foi farmado de verdade com a aba oculta (abates,
+   XP, ouro, drops/tickets do saque automático VIP, morte). O resumo
+   (#awayFlash) só mostra esse acumulado — nunca uma projeção.
+   O avanço acontece em dois tempos: ticks de 1s do Web Worker
+   enquanto a aba está oculta + o resto, de uma vez, na volta. */
+var hiddenFarm = null; /* null = aba visível (ou sem farm em curso) */
+var hiddenFarmLastTick = 0;
+function emptyHiddenRes(){ return { kills:0, xp:0, gold:0, died:false, potionsUsed:0, revivesUsed:0, looted:0, drops:[], tickets:0, lootPending:0 }; }
+function mergeHiddenRes(dst, src){
+  if(!src) return;
+  dst.kills += src.kills || 0; dst.xp += src.xp || 0; dst.gold += src.gold || 0;
+  dst.potionsUsed += src.potionsUsed || 0; dst.revivesUsed += src.revivesUsed || 0;
+  dst.looted += src.looted || 0; dst.tickets += src.tickets || 0;
+  dst.lootPending += src.lootPending || 0;
+  if(src.died) dst.died = true;
+  (src.drops || []).forEach(function(it){ dst.drops.push(it); });
+}
+/* Começa o período oculto: só se estiver farmando de verdade (vivo,
+   em campo, num mapa de farm ou na Boate). */
+function beginHiddenFarm(){
+  if(hiddenFarm) return false;
+  if(!S.fighter || isPlayerDead() || !farmSessionActive()) return false;
+  if(!(isFarmMap(S.map) || inBoate())) return false;
+  hiddenFarm = { at: Date.now(), mapId: S.map.id, res: emptyHiddenRes() };
+  hiddenFarmLastTick = Date.now();
+  awayPartialMs = 0;
+  startHiddenWorker();
+  return true;
+}
+/* Um avanço da simulação com a aba oculta. dtMs explícito (testes) ou
+   o tempo real desde o último avanço. Não avança duas vezes o mesmo
+   tempo: cada tick consome o intervalo desde o anterior. */
+function hiddenTick(dtMs){
+  if(!hiddenFarm) return null;
+  var now = Date.now();
+  var dt = (typeof dtMs === "number") ? dtMs : (now - hiddenFarmLastTick);
+  hiddenFarmLastTick = now;
+  if(dt <= 0) return null;
+  /* a aba voltou (ou o farm parou: morte/Posto): o resto é da volta */
+  if(typeof dtMs !== "number" && !document.hidden) return null;
+  if(!farmSessionActive() || !S.map || S.map.id !== hiddenFarm.mapId || !(isFarmMap(S.map) || inBoate()) || isPlayerDead()){
+    stopHiddenWorker();
+    return null;
   }
-  /* voltou: calcula o tempo fora e concede o farm proporcional */
-  var snap = awayFarmSnapshot; awayFarmSnapshot = null;
-  if(!snap) return;
-  var awayMs = Date.now() - snap.at;
-  if(awayMs < AWAY_MIN_MS) return;
-  if(!S.fighter || !S.map || S.map.id !== snap.mapId || !isFarmMap(S.map) || isPlayerDead()) return;
-  if(!farmSessionActive()) return;
-  var res = simulateAwayFarm(awayMs);
-  /* Lote offline no servidor (G4): os saques do farm minimizado
+  var chunk = simulateAwayFarm(dt);
+  mergeHiddenRes(hiddenFarm.res, chunk);
+  return chunk;
+}
+/* Volta da aba oculta: simula o que o worker não cobriu, resolve o
+   lote de saques no servidor, mostra o resumo do que foi farmado de
+   verdade e salva o progresso. Sem farm oculto em curso, não faz nada. */
+function endHiddenFarm(){
+  if(!hiddenFarm) return;
+  var hf = hiddenFarm; hiddenFarm = null;
+  stopHiddenWorker();
+  var now = Date.now();
+  var totalMs = Math.max(0, now - hf.at);
+  awayPartialMs = 0;
+  if(farmSessionActive() && S.map && S.map.id === hf.mapId && (isFarmMap(S.map) || inBoate()) && !isPlayerDead()){
+    mergeHiddenRes(hf.res, simulateAwayFarm(Math.max(0, now - hiddenFarmLastTick)));
+  }
+  hiddenFarmLastTick = now;
+  var res = hf.res;
+  function done(){
+    finishAwayFarm(res, totalMs);
+    /* o progresso farmado com a aba oculta já está no S: salva logo,
+       pra fechar a aba em seguida não perder nada dele. */
+    try{ if(window.BTI && typeof window.BTI.saveNow === "function") window.BTI.saveNow(); }catch(e){}
+  }
+  /* Lote offline no servidor (G4): os saques do farm com a aba oculta
      rolam no servidor de uma vez (/api/event/loot-batch) e o resumo
      só aparece depois do resultado — sem BTI, o resumo é imediato. */
   if(window.BTI && typeof window.BTI.lootBatch === "function" && res.lootPending > 0){
@@ -7154,11 +7231,39 @@ document.addEventListener("visibilitychange", function(){
         (d.drops || []).forEach(function(it){ res.drops.push(it); });
         res.tickets += (d.tickets || 0);
       }
-      finishAwayFarm(res, awayMs);
-    }).catch(function(){ finishAwayFarm(res, awayMs); });
+      done();
+    }).catch(function(){ done(); });
   } else {
-    finishAwayFarm(res, awayMs);
+    done();
   }
+}
+/* Web Worker com tick de 1s: o loop do jogo (requestAnimationFrame) é
+   pausado pelo navegador com a aba oculta, mas o worker continua
+   mandando ticks — cada tick avança a simulação em tempo real. Se o
+   navegador não permitir Worker/Blob, cai pro setInterval (também
+   limitado com a aba oculta, mas o resto é coberto na volta). */
+var hiddenWorker = null, hiddenWorkerFailed = false, hiddenInterval = null;
+function startHiddenWorker(){
+  if(hiddenWorker || hiddenWorkerFailed){ if(!hiddenWorker) startHiddenFallbackInterval(); return; }
+  try{
+    if(typeof Worker === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) throw new Error("sem Worker");
+    var code = "var t=null;onmessage=function(e){if(e.data==='start'){if(!t){t=setInterval(function(){postMessage(Date.now());},1000);}}else if(e.data==='stop'){if(t){clearInterval(t);t=null;}}}";
+    hiddenWorker = new Worker(URL.createObjectURL(new Blob([code], {type:"text/javascript"})));
+    hiddenWorker.onmessage = function(){ hiddenTick(); };
+    hiddenWorker.postMessage("start");
+  }catch(e){ hiddenWorker = null; hiddenWorkerFailed = true; startHiddenFallbackInterval(); }
+}
+function startHiddenFallbackInterval(){
+  if(hiddenInterval != null) return;
+  try{ hiddenInterval = setInterval(function(){ hiddenTick(); }, 1000); }catch(e){ hiddenInterval = null; }
+}
+function stopHiddenWorker(){
+  try{ if(hiddenWorker) hiddenWorker.postMessage("stop"); }catch(e){}
+  if(hiddenInterval != null){ try{ clearInterval(hiddenInterval); }catch(e){} hiddenInterval = null; }
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden){ beginHiddenFarm(); return; }
+  endHiddenFarm();
 });
 /* ============ PRÉ-RENDERIZAÇÃO DAS TELAS (correção da simulação) ============
    Antes, Shop, RMT, Boate, Bestiários, Market, Mapas e Posto só montavam
