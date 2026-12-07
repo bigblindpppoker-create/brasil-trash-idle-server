@@ -33,6 +33,14 @@
 //     de vez — antes, um save rejeitado sumia em silêncio.
 // 10. ERRO DE LOGIN: se o callback do Google falhar, o servidor volta
 //     para /?login=erro e o login mostra "o login falhou, tente de novo".
+// 11. LOADING DA ENTRADA: enquanto o save carrega e o mapa é preparado,
+//     o botão do Google (e os atalhos "Ir pra intro / lutadores") ficam
+//     DESABILITADOS e aparece o símbolo de carregamento da máfia — o
+//     Lucas de fedora (arte que já existe no jogo) + "Carregando sua
+//     máfia...". Num PC lento a tela de login fica visível por alguns
+//     segundos e o jogador não pode clicar no Google de novo. Quando
+//     termina, entra direto no jogo (com save) ou na escolha do
+//     fundador (sem save), como já era.
 (function () {
   'use strict';
   var hydrating = true; // true até a hidratação terminar: nada salva por cima do save do servidor antes disso
@@ -61,6 +69,10 @@
       ev.preventDefault();
       if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
       ev.stopPropagation();
+      // Entrada ainda carregando (item 11): o botão está desabilitado e
+      // o clique não pode nem chegar aqui — se chegar (ex.: teclado),
+      // ignora em vez de mandar para o Google de novo.
+      if (entryLoading) return;
       window.location.href = '/api/auth/google';
     }, true);
   }
@@ -133,11 +145,55 @@
     } catch (e) { /* cai para o fetch normal */ }
     saveNow();
   }
+  // Loading da entrada (item 11): enquanto o save está sendo carregado
+  // e o mapa preparado, o botão do Google e os atalhos da tela de login
+  // ficam DESABILITADOS e aparece o símbolo de carregamento da máfia
+  // (o Lucas de fedora, arte que já existe no jogo, + o texto de
+  // status). Quando a decisão é tomada, tudo é reabilitado/removido.
+  var entryLoading = false;
+  var loadingEl = null;
+  var loginStatusEl = null;
+  function setEntryLoading(on) {
+    entryLoading = !!on;
+    if (typeof document !== 'undefined' && document && typeof document.getElementById === 'function') {
+      ['googleBtn', 'skipToIntroBtn', 'skipToChooseBtn'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.disabled = entryLoading;
+      });
+    }
+    if (entryLoading) {
+      try {
+        if (!loadingEl) {
+          var card = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
+          if (!card || typeof document.createElement !== 'function') return;
+          loadingEl = document.createElement('div');
+          loadingEl.className = 'entryLoading';
+          var img = document.createElement('img');
+          img.src = 'assets/starter-lucas.png';
+          img.alt = 'Lucas, o chefão, com fedora';
+          loadingEl.appendChild(img);
+          loginStatusEl = document.createElement('p');
+          loginStatusEl.id = 'serverWakeStatus';
+          loginStatusEl.textContent = 'Carregando sua máfia...';
+          loadingEl.appendChild(loginStatusEl);
+          card.appendChild(loadingEl);
+        }
+      } catch (e) { loadingEl = null; }
+    } else if (loadingEl) {
+      if (loadingEl.remove) loadingEl.remove();
+      loadingEl = null;
+      loginStatusEl = null;
+    }
+  }
   // Mostra um aviso discreto na tela de login enquanto o servidor
   // acorda / o save é carregado (some quando a decisão é tomada).
-  var loginStatusEl = null;
+  // Durante o carregamento, o texto vive dentro do bloco de loading.
   function setLoginStatus(msg) {
     if (msg) {
+      if (entryLoading) {
+        setEntryLoading(true);
+        if (loginStatusEl) { loginStatusEl.textContent = msg; return; }
+      }
       if (!loginStatusEl) {
         var card = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
         if (!card || typeof document.createElement !== 'function') return;
@@ -469,16 +525,17 @@
     //   save com fundador -> espera os assets do mapa e entra direto no jogo;
     //   sessão válida sem fundador -> direto para a escolha do fundador;
     //   sem sessão -> fica na tela de login ("Entrar pra máfia").
-    setLoginStatus('⏳ Carregando seu save...');
+    setEntryLoading(true);
+    setLoginStatus('Carregando sua máfia...');
     loadSave().then(function (data) {
       hydrating = false;
       var save = data && data.save;
       if (save && save.starterId) {
         try { hydrate(save); } catch (e) { hydrated = false; }
         if (hydrated && window.S && window.S.fighter && typeof window.startGame === 'function') {
-          setLoginStatus('⏳ Preparando o mapa...');
+          setLoginStatus('Preparando o mapa...');
           waitForMapAssets().then(function () {
-            setLoginStatus(null);
+            setEntryLoading(false);
             window.startGame();
             // Recruta pendente da Boate (saiu sem aceitar/recusar):
             // reabre a janela da máfia para decidir.
@@ -490,14 +547,14 @@
           return;
         }
       }
-      setLoginStatus(null);
+      setEntryLoading(false);
       if (save) window.__serverSave = save;
       if (data && data.ok && typeof window.show === 'function') {
         window.show('chooseScreen');
       } else if (loginFailed) {
         setLoginStatus('⚠ O login com o Google falhou — tente de novo.');
       }
-    }).catch(function () { hydrating = false; setLoginStatus(null); });
+    }).catch(function () { hydrating = false; setEntryLoading(false); });
     setInterval(saveNow, 30000);
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) saveNow();
