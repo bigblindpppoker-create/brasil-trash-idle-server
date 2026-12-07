@@ -1,0 +1,106 @@
+// test-rmt-pix.js — RMT via Pix com escrow (estrutura, sem pagamento real).
+//   1. Taxa padrão 10%: venda R$ 100 -> taxa R$ 10, vendedor R$ 90.
+//      R$ 99,90 -> taxa R$ 9,99, vendedor R$ 89,91 (fee + seller == price).
+//   2. Transições de status só no caminho certo (não pula etapa).
+//   3. API: comprar com Pix desligado -> 403 "Pix em construção", sem
+//      criar venda. Painel de repasses: 403 p/ quem não é dono.
+//   4. API com dono: cria venda direto no banco, marca pago -> entregue
+//      -> fila de repasse -> repassado, e o painel lista o repasse.
+// Rodar: node test-rmt-pix.js
+'use strict';
+const assert = require('assert');
+const rmtPix = require('./rmtPix');
+const db = require('./db');
+
+// 1. Taxa 10% / vendedor 90%.
+assert.strictEqual(rmtPix.feePercent(), 10);
+assert.deepStrictEqual(rmtPix.splitSale(100), { price: 100, fee: 10, seller: 90 });
+assert.deepStrictEqual(rmtPix.splitSale(99.9), { price: 99.9, fee: 9.99, seller: 89.91 });
+assert.deepStrictEqual(rmtPix.splitSale(250), { price: 250, fee: 25, seller: 225 });
+// 2. Transições.
+assert.strictEqual(rmtPix.canTransition('aguardando_pagamento', 'pago'), true);
+assert.strictEqual(rmtPix.canTransition('aguardando_pagamento', 'entregue'), false);
+assert.strictEqual(rmtPix.canTransition('pago', 'entregue'), true);
+assert.strictEqual(rmtPix.canTransition('entregue', 'repasse_pendente'), true);
+assert.strictEqual(rmtPix.canTransition('repasse_pendente', 'repassado'), true);
+assert.strictEqual(rmtPix.canTransition('repassado', 'pago'), false);
+assert.strictEqual(rmtPix.pixEnabled(), false); // sem PIX_ENABLED/PIX_KEY
+console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
+
+(async () => {
+  process.env.DEV_LOGIN = '1';
+  process.env.DB_PATH = ':memory:';
+  delete process.env.PIX_ENABLED;
+  delete process.env.PIX_KEY;
+  delete process.env.RMT_OWNER_USER_ID;
+  const server = require('./server');
+  await new Promise(r => server.listen(0, r));
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  const login = async (name) => {
+    const r = await fetch(base + '/api/auth/dev-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    assert.strictEqual(r.status, 200);
+    const cookie = (r.headers.getSetCookie ? r.headers.getSetCookie()[0] : r.headers.get('set-cookie') || '').split(';')[0];
+    const me = await (await fetch(base + '/api/save', { headers: { Cookie: cookie } })).json();
+    return { cookie, user: me };
+  };
+  const call = async (cookie, p, o) => {
+    const r = await fetch(base + p, Object.assign({ headers: { Cookie: cookie, 'Content-Type': 'application/json' } }, o || {}));
+    return { s: r.status, b: await r.json().catch(() => ({})) };
+  };
+  const seller = await login('Vendedor');
+  const buyer = await login('Comprador');
+  // Anúncio com chave Pix do vendedor guardada (só o dono vê depois).
+  let t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100, sellerPixKey: 'vendedor@pix' }) });
+  assert.strictEqual(t.s, 200, JSON.stringify(t));
+  const listingId = t.b.id;
+  const listing = await db.getListingById(listingId);
+  assert.strictEqual(listing.seller_pix_key, 'vendedor@pix');
+  // 3. Comprar com Pix desligado: bloqueado, sem venda criada.
+  t = await call(buyer.cookie, '/api/rmt/buy', { method: 'POST', body: JSON.stringify({ listingId }) });
+  assert.strictEqual(t.s, 403);
+  assert.strictEqual(t.b.pixEnabled, false);
+  // Painel de repasses sem dono configurado: 403.
+  t = await call(seller.cookie, '/api/rmt/payouts');
+  assert.strictEqual(t.s, 403);
+  // 4. Dono marca os passos (venda criada direto no banco p/ o teste,
+  //    já que a compra real está desligada).
+  const split = rmtPix.splitSale(100);
+  const saleId = await db.createSale({
+    listingId, sellerId: 'seller-id-teste', buyerId: 'buyer-id-teste',
+    kind: 'item', name: 'Cano de Ferro', pricePix: split.price,
+    feePercent: 10, feeAmount: split.fee, sellerAmount: split.seller,
+    sellerPixKey: 'vendedor@pix',
+  });
+  // Quem não é dono não marca nada.
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: '{}' });
+  assert.strictEqual(t.s, 403);
+  // Dono = o usuário comprador do teste (id lido do save dele via sessão:
+  // usa o token da sessão para descobrir o id no banco).
+  const ownerId = await db.userIdForToken(buyer.cookie.split('=')[1]);
+  process.env.RMT_OWNER_USER_ID = ownerId;
+  // Não pula etapa: entregue antes de pago -> 400.
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: '{}' });
+  assert.strictEqual(t.s, 400);
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: '{}' });
+  assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'pago');
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: '{}' });
+  assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'entregue');
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/queue-payout`, { method: 'POST', body: '{}' });
+  assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'repasse_pendente');
+  // Painel do dono mostra o repasse pendente: R$ 90 p/ vendedor@pix.
+  t = await call(buyer.cookie, '/api/rmt/payouts');
+  assert.strictEqual(t.s, 200);
+  assert.strictEqual(t.b.pending.length, 1);
+  assert.strictEqual(t.b.pending[0].seller_amount, 90);
+  assert.strictEqual(t.b.pending[0].seller_pix_key, 'vendedor@pix');
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-payout`, { method: 'POST', body: JSON.stringify({ payoutNote: 'Pix feito no app do banco' }) });
+  assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'repassado');
+  t = await call(buyer.cookie, '/api/rmt/payouts');
+  assert.strictEqual(t.b.pending.length, 0);
+  assert.strictEqual(t.b.done.length, 1);
+  assert.strictEqual(t.b.done[0].payout_note, 'Pix feito no app do banco');
+  console.log('API RMT Pix: compra bloqueada sem Pix, painel do dono e fluxo de repasse OK.');
+  server.close();
+  console.log('TODOS OS TESTES DO RMT PIX PASSARAM.');
+})().catch(e => { console.error('FALHA:', e); process.exit(1); });

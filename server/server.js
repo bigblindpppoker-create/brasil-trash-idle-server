@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const db = require('./db');
 const rules = require('./gameRules');
 const auth = require('./auth');
+const rmtPix = require('./rmtPix');
 
 const PORT = Number(process.env.PORT || 3000);
 const GAME_DIR = process.env.GAME_DIR
@@ -76,7 +77,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
       return res.end(fs.readFileSync(path.join(__dirname, 'client.js')));
     }
-    if (url.pathname === '/api/health') return sendJson(res, 200, { ok: true, googleConfigured: auth.configured, time: Date.now() });
+    if (url.pathname === '/api/health') return sendJson(res, 200, { ok: true, googleConfigured: auth.configured, time: Date.now(), rmtPix: { enabled: rmtPix.pixEnabled(), feePercent: rmtPix.feePercent(), pixKeyConfigured: rmtPix.pixKeyConfigured() } });
     if (url.pathname === '/api/auth/google') {
       if (!auth.configured) return sendJson(res, 501, { error: 'Login Google ainda não configurado: falta criar o cliente OAuth no Google Cloud (GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI).' });
       const state = crypto.randomBytes(16).toString('hex');
@@ -164,8 +165,61 @@ const server = http.createServer(async (req, res) => {
       if (body.kind === 'item' && body.equipped) return sendJson(res, 400, { error: 'item equipado não pode ser anunciado — desequipe primeiro' });
       if (!body.pricePix || Number(body.pricePix) <= 0) return sendJson(res, 400, { error: 'preço em Pix obrigatório e maior que zero' });
       if (body.kind === 'member' && save.starterId === body.memberId) return sendJson(res, 400, { error: 'o fundador não pode ser anunciado' });
-      const id = await db.createListing(userId, { kind: body.kind, name: body.name, pricePix: Number(body.pricePix), payload: body.payload || {} });
+      // Chave Pix do vendedor (opcional por enquanto): é para onde o
+      // repasse vai depois da venda. Guardada no anúncio, nunca exibida
+      // para outros jogadores — só o dono vê no painel de repasses.
+      const id = await db.createListing(userId, { kind: body.kind, name: body.name, pricePix: Number(body.pricePix), payload: body.payload || {}, sellerPixKey: body.sellerPixKey || '' });
       return sendJson(res, 200, { ok: true, id });
+    }
+    // --- RMT via Pix com escrow (o jogo no meio) ---
+    // Enquanto PIX_ENABLED não for "1" (e PIX_KEY não estiver no
+    // Render), NENHUMA compra é criada: o botão Comprar do jogo
+    // continua mostrando "Pix em construção". Nada é cobrado.
+    if (url.pathname === '/api/rmt/pix-config' && req.method === 'GET') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      return sendJson(res, 200, { enabled: rmtPix.pixEnabled(), feePercent: rmtPix.feePercent(), pixKeyConfigured: rmtPix.pixKeyConfigured() });
+    }
+    if (url.pathname === '/api/rmt/buy' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      if (!rmtPix.pixEnabled()) return sendJson(res, 403, { error: 'Pix em construção — a compra ainda não está ligada', pixEnabled: false });
+      const body = await readBody(req);
+      const listing = await db.getListingById(body.listingId);
+      if (!listing || listing.status !== 'open') return sendJson(res, 400, { error: 'anúncio não está mais disponível' });
+      if (listing.user_id === userId) return sendJson(res, 400, { error: 'você não pode comprar o próprio anúncio' });
+      const split = rmtPix.splitSale(listing.price_pix);
+      const saleId = await db.createSale({
+        listingId: listing.id, sellerId: listing.user_id, buyerId: userId,
+        kind: listing.kind, name: listing.name, pricePix: split.price,
+        feePercent: rmtPix.feePercent(), feeAmount: split.fee, sellerAmount: split.seller,
+        sellerPixKey: listing.seller_pix_key || '',
+      });
+      await db.setListingStatus(listing.id, 'reserved');
+      await db.logEvent(userId, 'rmt-buy', { saleId, listingId: listing.id, price: split.price });
+      return sendJson(res, 200, { ok: true, saleId, status: 'aguardando_pagamento', price: split.price, fee: split.fee, sellerAmount: split.seller });
+    }
+    // Painel do dono: repasses pendentes + últimos repassados.
+    // Só o dono (RMT_OWNER_USER_ID no Render) vê — e só ele marca os passos.
+    if (url.pathname === '/api/rmt/payouts' && req.method === 'GET') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo vê os repasses — falta configurar RMT_OWNER_USER_ID no Render' });
+      return sendJson(res, 200, await db.listPayouts());
+    }
+    const saleAction = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/(mark-paid|mark-delivered|queue-payout|mark-payout)$/);
+    if (saleAction && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo marca os passos da venda' });
+      const sale = await db.getSale(saleAction[1]);
+      if (!sale) return sendJson(res, 404, { error: 'venda não encontrada' });
+      const next = { 'mark-paid': 'pago', 'mark-delivered': 'entregue', 'queue-payout': 'repasse_pendente', 'mark-payout': 'repassado' }[saleAction[2]];
+      if (!rmtPix.canTransition(sale.status, next)) return sendJson(res, 400, { error: `não dá para ir de "${sale.status}" para "${next}"`, status: sale.status });
+      const body = await readBody(req);
+      await db.updateSaleStatus(sale.id, next, { payoutNote: body.payoutNote });
+      await db.logEvent(userId, 'rmt-sale-' + next, { saleId: sale.id });
+      return sendJson(res, 200, { ok: true, saleId: sale.id, status: next });
     }
     // --- jogo estático ---
     if (req.method === 'GET') return serveGame(req, res);

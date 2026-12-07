@@ -33,6 +33,15 @@ services:
           property: connectionString
       # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI:
       # preencher no painel do Render (secret), nunca neste arquivo.
+      # RMT via Pix com escrow (estrutura pronta, pagamento DESLIGADO):
+      #  - PIX_KEY: chave Pix da conta só do jogo (o Lucas abre a conta
+      #    nova e cola a chave no painel; nunca no código nem no chat).
+      #  - PIX_ENABLED=1: interruptor que liga a compra. Sem ele, o
+      #    botão Comprar continua mostrando "Pix em construção".
+      #  - RMT_FEE_PERCENT=10: taxa do jogo (padrão 10%); o vendedor
+      #    recebe 90% do valor da venda.
+      #  - RMT_OWNER_USER_ID: id do Lucas dentro do jogo (tabela users),
+      #    para o painel de repasses só abrir para ele.
 databases:
   - name: brasil-trash-idle-db
     plan: starter

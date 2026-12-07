@@ -55,6 +55,11 @@ O servidor serve o jogo a partir de `game/` (via `GAME_DIR`). Nada é escrito l�
 2. **Testar no Render depois do deploy do v3** — login do Google, fechar a aba e voltar com o nível/ouro salvos.
 3. **Pix / RMT reais** — só depois da autoridade do servidor estar
    pronta. Hoje a compra segue bloqueada, como no jogo atual.
+   Estrutura do escrow pronta em 2026-12-07 (taxa 10%, vendedor 90%,
+   repasse manual): ver `server/rmtPix.js`, tabela `rmt_sales` e o
+   documento `workspace/proactivity/rmt-pix-escrow.md`. Para ligar, o
+   Lucas configura no Render `PIX_KEY`, `PIX_ENABLED=1`,
+   `RMT_FEE_PERCENT=10` e `RMT_OWNER_USER_ID` — nunca no chat.
 4. **Domínio** (~R$ 40/ano) — opcional, depois.
 
 ## Regras preservadas (não mudar sem o Lucas)

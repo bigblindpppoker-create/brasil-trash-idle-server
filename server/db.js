@@ -59,8 +59,33 @@ CREATE TABLE IF NOT EXISTS listings (
   name TEXT NOT NULL,
   price_pix REAL NOT NULL,
   payload_json TEXT NOT NULL DEFAULT '{}',
+  seller_pix_key TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open',
   created_at INTEGER NOT NULL
+);
+-- Vendas do RMT via Pix com escrow (o jogo no meio). Uma linha por
+-- venda: do pagamento à entrega e ao repasse manual ao vendedor.
+-- status: aguardando_pagamento | pago | entregue | repasse_pendente |
+-- repassado | cancelado. fee_amount + seller_amount em reais (a taxa
+-- padrão é 10%: vendedor recebe 90% do preço).
+CREATE TABLE IF NOT EXISTS rmt_sales (
+  id TEXT PRIMARY KEY,
+  listing_id TEXT NOT NULL,
+  seller_id TEXT NOT NULL,
+  buyer_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  price_pix REAL NOT NULL,
+  fee_percent REAL NOT NULL,
+  fee_amount REAL NOT NULL,
+  seller_amount REAL NOT NULL,
+  seller_pix_key TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
+  created_at INTEGER NOT NULL,
+  paid_at INTEGER,
+  delivered_at INTEGER,
+  payout_at INTEGER,
+  payout_note TEXT NOT NULL DEFAULT ''
 );
 `;
 
@@ -99,8 +124,28 @@ CREATE TABLE IF NOT EXISTS listings (
   name TEXT NOT NULL,
   price_pix DOUBLE PRECISION NOT NULL,
   payload_json TEXT NOT NULL DEFAULT '{}',
+  seller_pix_key TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open',
   created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rmt_sales (
+  id TEXT PRIMARY KEY,
+  listing_id TEXT NOT NULL,
+  seller_id TEXT NOT NULL,
+  buyer_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  price_pix DOUBLE PRECISION NOT NULL,
+  fee_percent DOUBLE PRECISION NOT NULL,
+  fee_amount DOUBLE PRECISION NOT NULL,
+  seller_amount DOUBLE PRECISION NOT NULL,
+  seller_pix_key TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
+  created_at BIGINT NOT NULL,
+  paid_at BIGINT,
+  delivered_at BIGINT,
+  payout_at BIGINT,
+  payout_note TEXT NOT NULL DEFAULT ''
 );
 `;
 
@@ -116,10 +161,15 @@ function initDb() {
       });
       pgPool.on('error', (err) => console.error('[db] erro no pool do Postgres:', err.message));
       await pgPool.query(PG_DDL);
+      // Migração leve p/ bancos já criados antes da coluna existir.
+      await pgPool.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS seller_pix_key TEXT NOT NULL DEFAULT \'\'');
     } else {
       const { DatabaseSync } = require('node:sqlite');
       sqliteDb = new DatabaseSync(DB_PATH);
       sqliteDb.exec(SQLITE_DDL);
+      // SQLite não tem ADD COLUMN IF NOT EXISTS: tenta e ignora o erro
+      // de coluna duplicada em bancos já migrados.
+      try { sqliteDb.exec('ALTER TABLE listings ADD COLUMN seller_pix_key TEXT NOT NULL DEFAULT \'\''); } catch { /* já existe */ }
     }
   })();
   return initPromise;
@@ -218,19 +268,99 @@ async function logEvent(userId, type, detail = {}) {
   }
   sqliteDb.prepare('INSERT INTO events (user_id, type, detail_json, created_at) VALUES (?, ?, ?, ?)').run(userId, type, json, Date.now());
 }
-async function createListing(userId, { kind, name, pricePix, payload }) {
+async function createListing(userId, { kind, name, pricePix, payload, sellerPixKey = '' }) {
   await initDb();
   const id = 'l_' + crypto.randomUUID();
   const now = Date.now();
+  const key = String(sellerPixKey || '').slice(0, 100);
   if (USE_PG) {
     await pgQuery(
-      'INSERT INTO listings (id, user_id, kind, name, price_pix, payload_json, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-      [id, userId, kind, name, pricePix, JSON.stringify(payload || {}), now]);
+      'INSERT INTO listings (id, user_id, kind, name, price_pix, payload_json, seller_pix_key, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [id, userId, kind, name, pricePix, JSON.stringify(payload || {}), key, now]);
     return id;
   }
-  sqliteDb.prepare('INSERT INTO listings (id, user_id, kind, name, price_pix, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(id, userId, kind, name, pricePix, JSON.stringify(payload || {}), now);
+  sqliteDb.prepare('INSERT INTO listings (id, user_id, kind, name, price_pix, payload_json, seller_pix_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(id, userId, kind, name, pricePix, JSON.stringify(payload || {}), key, now);
   return id;
+}
+async function getListingById(id) {
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery('SELECT * FROM listings WHERE id = $1', [id]);
+    return rows[0] || null;
+  }
+  return sqliteDb.prepare('SELECT * FROM listings WHERE id = ?').get(id) || null;
+}
+async function setListingStatus(id, status) {
+  await initDb();
+  if (USE_PG) {
+    await pgQuery('UPDATE listings SET status = $1 WHERE id = $2', [status, id]);
+    return;
+  }
+  sqliteDb.prepare('UPDATE listings SET status = ? WHERE id = ?').run(status, id);
+}
+// --- Vendas do RMT via Pix (escrow) ---
+async function createSale({ listingId, sellerId, buyerId, kind, name, pricePix, feePercent, feeAmount, sellerAmount, sellerPixKey = '' }) {
+  await initDb();
+  const id = 's_' + crypto.randomUUID();
+  const now = Date.now();
+  if (USE_PG) {
+    await pgQuery(
+      `INSERT INTO rmt_sales (id, listing_id, seller_id, buyer_id, kind, name, price_pix,
+        fee_percent, fee_amount, seller_amount, seller_pix_key, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'aguardando_pagamento', $12)`,
+      [id, listingId, sellerId, buyerId, kind, name, pricePix, feePercent, feeAmount, sellerAmount, String(sellerPixKey || '').slice(0, 100), now]);
+    return id;
+  }
+  sqliteDb.prepare(
+    `INSERT INTO rmt_sales (id, listing_id, seller_id, buyer_id, kind, name, price_pix,
+      fee_percent, fee_amount, seller_amount, seller_pix_key, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'aguardando_pagamento', ?)`)
+    .run(id, listingId, sellerId, buyerId, kind, name, pricePix, feePercent, feeAmount, sellerAmount, String(sellerPixKey || '').slice(0, 100), now);
+  return id;
+}
+async function getSale(id) {
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery('SELECT * FROM rmt_sales WHERE id = $1', [id]);
+    return rows[0] || null;
+  }
+  return sqliteDb.prepare('SELECT * FROM rmt_sales WHERE id = ?').get(id) || null;
+}
+async function updateSaleStatus(id, status, extra = {}) {
+  await initDb();
+  const now = Date.now();
+  const sets = ['status = ?'];
+  const vals = [status];
+  if (status === 'pago') { sets.push('paid_at = ?'); vals.push(now); }
+  if (status === 'entregue') { sets.push('delivered_at = ?'); vals.push(now); }
+  if (status === 'repassado') { sets.push('payout_at = ?'); vals.push(now); }
+  if (extra.payoutNote !== undefined) { sets.push('payout_note = ?'); vals.push(String(extra.payoutNote).slice(0, 200)); }
+  vals.push(id);
+  if (USE_PG) {
+    const pgSets = sets.map((s, i) => s.replace('?', '$' + (i + 1))).join(', ');
+    await pgQuery(`UPDATE rmt_sales SET ${pgSets} WHERE id = $${vals.length}`, vals);
+    return;
+  }
+  sqliteDb.prepare(`UPDATE rmt_sales SET ${sets.join(', ')} WHERE id = ?`).run(...vals);
+}
+// Painel do dono: repasses pendentes (entregue ou na fila) + últimos repassados.
+async function listPayouts() {
+  await initDb();
+  const q = `SELECT id, listing_id, seller_id, buyer_id, kind, name, price_pix,
+    fee_percent, fee_amount, seller_amount, seller_pix_key, status,
+    created_at, paid_at, delivered_at, payout_at, payout_note
+    FROM rmt_sales WHERE status IN ('entregue', 'repasse_pendente')
+    ORDER BY created_at ASC LIMIT 100`;
+  const qDone = `SELECT id, listing_id, seller_id, buyer_id, kind, name, price_pix,
+    fee_percent, fee_amount, seller_amount, seller_pix_key, status,
+    created_at, paid_at, delivered_at, payout_at, payout_note
+    FROM rmt_sales WHERE status = 'repassado'
+    ORDER BY payout_at DESC LIMIT 50`;
+  if (USE_PG) {
+    return { pending: await pgQuery(q, []), done: await pgQuery(qDone, []) };
+  }
+  return { pending: sqliteDb.prepare(q).all(), done: sqliteDb.prepare(qDone).all() };
 }
 async function listOpenListings() {
   await initDb();
@@ -246,4 +376,5 @@ module.exports = {
   initDb,
   createUser, findUserByGoogleSub, findUserById, getSave, putSave,
   createSession, userIdForToken, logEvent, createListing, listOpenListings,
+  getListingById, setListingStatus, createSale, getSale, updateSaleStatus, listPayouts,
 };
