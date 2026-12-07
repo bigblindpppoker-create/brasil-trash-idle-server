@@ -1264,6 +1264,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <button class="btn sec small" id="navShopBtn" type="button" style="gap:7px"><svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated"><rect x="13" y="1" width="7" height="4" fill="#000"/><rect x="14" y="2" width="5" height="2" fill="#f59e0b"/><rect x="10" y="4" width="9" height="4" fill="#000"/><rect x="11" y="5" width="7" height="2" fill="#f59e0b"/><rect x="7" y="7" width="10" height="4" fill="#000"/><rect x="8" y="8" width="8" height="2" fill="#f59e0b"/><rect x="9" y="10" width="6" height="4" fill="#000"/><rect x="10" y="11" width="4" height="2" fill="#f59e0b"/><rect x="7" y="13" width="6" height="4" fill="#000"/><rect x="8" y="14" width="4" height="2" fill="#f59e0b"/><rect x="5" y="16" width="6" height="7" fill="#000"/><rect x="6" y="17" width="4" height="5" fill="#f59e0b"/></svg>Shop</button>
       <button class="btn sec small" id="navBagBtn" type="button">🎒 Bolsa</button>
       <button class="btn sec small" id="navMapsBtn">Mapas</button>
+      <button class="btn sec small" id="soundMuteBtn" type="button" title="Ligar/desligar o som dos drops" aria-pressed="true">🔊 Som</button>
     </div>
   </header>
 
@@ -1545,6 +1546,42 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
 <script>
 "use strict";
+/* ================= SOM DOS DROPS (aprovado pelo Lucas, 2026-12-07) =================
+   Opção 1 (brilho de moeda, 1,4s) = drop de item equipável (1 em 24.000) em
+   todos os mapas, e também quando um personagem/recruta aparece (drop de
+   membro da Boate). Opção 3 (recompensa curta, 0,9s) = Ticket da Boate nos
+   mapas Nv. 10. Efeitos sonoros curtos, não música. O farm minimizado
+   (offline) continua silencioso por desenho: os achados só aparecem no
+   resumo ao voltar. Mudo salvo só como preferência local (não é save). */
+var SOUND_MUTED = false;
+try{ SOUND_MUTED = localStorage.getItem("bti-sound-muted") === "1"; }catch(e){}
+var dropSoundEls = {};
+function dropSoundEl(kind){
+  if(!dropSoundEls[kind]){
+    var a = new Audio(kind === "ticket" ? "assets/drop-ticket.mp3" : "assets/drop-item.mp3");
+    a.preload = "auto"; a.volume = 0.8;
+    dropSoundEls[kind] = a;
+  }
+  return dropSoundEls[kind];
+}
+function playDropSound(kind){
+  if(SOUND_MUTED) return;
+  try{
+    var a = dropSoundEl(kind);
+    a.currentTime = 0;
+    var pr = a.play();
+    if(pr && pr.catch) pr.catch(function(){});
+  }catch(e){}
+}
+function refreshSoundMuteBtn(){
+  var b = $("soundMuteBtn");
+  if(b){ b.textContent = SOUND_MUTED ? "🔇 Som" : "🔊 Som"; b.setAttribute("aria-pressed", String(!SOUND_MUTED)); }
+}
+function setSoundMuted(m){
+  SOUND_MUTED = !!m;
+  try{ localStorage.setItem("bti-sound-muted", SOUND_MUTED ? "1" : "0"); }catch(e){}
+  refreshSoundMuteBtn();
+}
 /* ================= DADOS ================= */
 var DROP_CHANCE = 1/24000; /* 0,0042% — drops equipáveis dos mapas */
 var DROP_PITY_STEP = 12000; /* PITY: a cada 12.000 saques sem drop, a chance DOBRA (ver dropChanceWithPity) */
@@ -4070,6 +4107,8 @@ $("navMapsBtn").addEventListener("click", function(){
 $("mapsCloseBtn").addEventListener("click", function(){ $("mapsDialog").close(); });
 $("mapsBackBtn").addEventListener("click", function(){ $("mapsDialog").close(); });
 $("navBagBtn").addEventListener("click", openBag);
+var _smb = $("soundMuteBtn"); if(_smb) _smb.addEventListener("click", function(){ setSoundMuted(!SOUND_MUTED); });
+refreshSoundMuteBtn();
 $("bagCloseBtn").addEventListener("click", function(){ $("bagDialog").close(); });
 $("bagBackBtn").addEventListener("click", function(){ $("bagDialog").close(); });
 
@@ -4252,6 +4291,7 @@ function rollDrop(offlineLoot){
       if(!res || res.error){ rollDropLocal(); return; }
       if(typeof res.sinceDrop === "number") S.sinceDrop = res.sinceDrop;
       if(res.ticket){
+        playDropSound("ticket");
         if(typeof S.tickets !== "number") S.tickets = 0;
         var tf = $("ticketFlashText");
         if(tf) tf.innerHTML = "Você achou <b>Ticket da Boate</b> no saque de <b>" + mapName + "</b>!<br>Chance de 1 em " + chanceDen(ticketCh) + (buffActive("luvas") ? " — com as <b>Luvas de Saque</b> ativas, a dificuldade caiu pela metade!" : "") + " Ele é a <b>entrada da Boate</b>.<br><small>Você tem " + S.tickets + " ticket(s) · cada entrada na Boate usa 1</small>";
@@ -4259,6 +4299,7 @@ function rollDrop(offlineLoot){
         log("🎟 <b>TICKET DA BOATE!</b> Caiu no saque em <b>" + mapName + "</b> (1 em " + chanceDen(ticketCh) + "). Você tem <b>" + S.tickets + "</b> ticket(s) — a Boate agora é só com ticket.");
       }
       if(res.drop){
+        playDropSound("item");
         var item = null;
         for(var i = S.inventory.length - 1; i >= 0; i--){ if(S.inventory[i] && S.inventory[i].name === res.drop.name){ item = S.inventory[i]; break; } }
         if(item){ item.price = S.map.drop ? S.map.drop.price : ""; item.map = mapName; pendingDropItem = item; }
@@ -4301,6 +4342,7 @@ function rollDropLocal(offlineLoot){
       offlineLoot.tickets++;
       renderInventory(); updateHUD();
     } else {
+      playDropSound("ticket");
       var tf = $("ticketFlashText");
       if(tf) tf.innerHTML = "Você achou <b>Ticket da Boate</b> no saque de <b>" + S.map.name + "</b>!<br>Chance de 1 em " + chanceDen(ticketCh) + (buffActive("luvas") ? " — com as <b>Luvas de Saque</b> ativas, a dificuldade caiu pela metade!" : "") + " Ele é a <b>entrada da Boate</b>.<br><small>Você tem " + S.tickets + " ticket(s) · cada entrada na Boate usa 1</small>";
       var tfl = $("ticketFlash"); if(tfl) tfl.classList.remove("hidden");
@@ -4315,6 +4357,7 @@ function rollDropLocal(offlineLoot){
       offlineLoot.drops.push(item); /* direto pra mochila, sem janela: o resumo do farm minimizado lista o achado */
       renderInventory();
     } else {
+      playDropSound("item");
       pendingDropItem = item; /* guarda a referência EXATA deste drop: a janela equipa ele, não o último da mochila */
       var buffNote = buffActive("luvas") ? "<br>🧤 Com as <b>Luvas de Saque</b> ativas, a dificuldade caiu pela metade!" : "";
       $("dropFlashText").innerHTML = "Você achou <b>"+item.name+"</b>!<br>Chance de 1 em " + chanceDen(dropCh) + " — você é uma lenda." + buffNote + "<br><small>+"+item.bonus+" de dano ao equipar · valor de referência no RMT: "+item.price+"</small>";
@@ -5035,6 +5078,7 @@ function openCaravanaWindow(ch){
   var ds = $("caravanaCharDesc"); if(ds) ds.textContent = ch.desc || "";
   var tx = $("caravanaFlashText");
   if(tx) tx.innerHTML = "<b>" + (ch.name || "Alguém") + "</b> viu sua briga na Boate, respeitou sua força e quer entrar pra sua máfia!<br><small>Ele já entra no time no <b>Nv. " + entryLvl + "</b>, com o XP, o HP, o dano e a DEF do Nv. " + entryLvl + ". Equipe hoje: " + teamSize() + "/5 — aceitando, ele aparece na EQUIPE, na esquerda do mapa, e você pode trocar pra ele no botão “Ir pra campo” e jogar com ele.</small>";
+  playDropSound("item");
   $("caravanaFlash").classList.remove("hidden");
 }
 function closeCaravanaWindow(){ pendingCaravanaChar = null; $("caravanaFlash").classList.add("hidden"); }
