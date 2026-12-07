@@ -798,7 +798,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   <div class="namebox">
     <label for="driverNameInput">Crie seu nome de usuário — nome do chefão da máfia <span class="req" aria-hidden="true">*</span></label>
     <input id="driverNameInput" type="text" maxlength="24" minlength="2" autocomplete="off" placeholder="Nome do chefão…" required aria-required="true" aria-describedby="nameWarn">
-    <p>Obrigatório: crie o nome de usuário antes de escolher seu personagem principal. É por ele que as ruas vão te conhecer — fica no painel do jogador, do lado do mapa.</p>
+    <p>É por ele que as ruas vão te conhecer — fica no painel do jogador, do lado do mapa.</p>
     <p class="warn hidden" id="nameWarn" role="alert">Crie seu nome de usuário (mínimo 2 letras) pra liberar a escolha do lutador.</p>
   </div>
   <p class="tagline" style="margin-bottom:0">Escolha o <b style="color:#fca5a5">fundador da sua máfia</b> com sabedoria: é <b style="color:#fca5a5">1 entre os 4, pra sempre</b>. Sem troca, sem desbloquear os outros.</p>
@@ -830,7 +830,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <p class="registry-stats">Registrados <b>4</b> de 4 · Os 4 fundadores da máfia — clica num cartão pra ver a ficha.</p>
       <div class="registry-grid" id="registryGrid" aria-label="Grade de fundadores iniciais"></div>
       <h3 class="registry-sub">MEMBROS DA MÁFIA — BOATE</h3>
-      <p class="registry-stats">Quem viu sua briga na Boate e pode entrar pra sua equipe — cada um com ficha, stats e golpe próprio, igual aos iniciais. Clica num cartão pra ver a ficha.</p>
+      <p class="registry-stats">Quem viu sua briga na Boate e pode entrar pra sua equipe — cada um com ficha, stats e golpe próprio, igual aos iniciais.</p>
       <div class="registry-grid" id="registryRecruitGrid" aria-label="Grade de membros da máfia"></div>
     </div>
     <div id="bestPanelEnemies" role="tabpanel" aria-label="Inimigos" class="hidden">
@@ -1055,7 +1055,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           </div>
           <div class="rmt-list" id="rmtSellItems" aria-label="Seus itens dropados pra anunciar"></div>
           <div class="market-cat-head" style="margin-top:14px">
-            <div><h2>Anunciar membro da equipe</h2><p>Membro anunciado sai da equipe enquanto o anúncio estiver no ar — cancelar traz ele de volta. Quem está em campo não pode ser anunciado: troca ele antes.</p></div>
+            <div><h2>Anunciar membro da equipe</h2><p>Quem está em campo não pode ser anunciado: troca ele antes.</p></div>
           </div>
           <div class="rmt-list" id="rmtSellMembers" aria-label="Seus membros da equipe pra anunciar"></div>
           <p class="market-note" id="rmtSellNote" role="status"></p>
@@ -1089,7 +1089,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       </div>
     </div>
 
-    <div class="shop-banner">⚡ <b>LOJA OFICIAL DOS DONOS:</b> aqui quem vende é a <b>própria máfia, pros players</b> — diferente do RMT, que é só player pra player. Os buffs são vendidos por <b>dinheiro real, via Pix</b>: <b>Luvas de Saque</b> (drops 2× mais fáceis fora da Boate), em pacotes de <b>1h, 2h e 3h</b>, e <b>Aura</b> (chance de recruta 2× maior na Boate), em pacote único de <b>20min por R$ 5,00</b>. O <b>Pix ainda está em construção</b>: nesta fase de testes, <b>nenhum valor é cobrado</b> e a ativação é grátis pra testar — os preços em R$ já são os oficiais.</div>
+    <div class="shop-banner">⚡ <b>LOJA OFICIAL DOS DONOS:</b> aqui quem vende é a <b>própria máfia, pros players</b> — diferente do RMT, que é só player pra player. Os buffs são vendidos por <b>dinheiro real, via Pix</b>. O <b>Pix ainda está em construção</b>: nesta fase de testes, <b>nenhum valor é cobrado</b> e a ativação é grátis pra testar — os preços em R$ já são os oficiais.</div>
 
     <div class="market-body">
       <aside class="market-cats" aria-label="Categorias de buffs do Shop">
@@ -1129,35 +1129,30 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <button class="registry-close" id="boateCloseBtn" type="button" aria-label="Fechar Boate e voltar pro jogo">✕</button>
     </div>
     <p class="boate-desc">A Boate é um <b>mapa específico</b>: aqui <b>só aparece inimigo</b> — nada de farm comum. Quem manda na porta é o Segurança da Boate, e é ele que você enfrenta na pista. Mas atenção: <b>não é derrotando inimigo que você recruta alguém</b> — o esquema da Boate é entrar, aguentar a briga lá dentro e sair vivo.</p>
-    <div class="boate-level-warn" role="alert"><span class="warn-title">⚠ BOATE · CADEADO Nv. 20 ⚠</span>🔒 <b>Bloqueada por nível:</b> a porta da Boate só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra (e nenhum ticket é gasto). O <b>indicado é entrar no mínimo Nv. 20+</b>. O Segurança da Boate é <b>Nv. 15</b>. Mesmo no Nv. 20+, a visita exige sobreviver <b>12 min sem poção nem revive</b> — se cair, a contagem zera e você <b>perde o ticket</b>: ao clicar em entrar com ticket, um <b>aviso</b> reforça que a entrada é <b>por sua conta e risco</b>. Farme nos mapas, suba bastante de nível e <b>só volte aqui quando estiver bem forte</b>.</div>
+    <div class="boate-level-warn" role="alert"><span class="warn-title">⚠ BOATE · CADEADO Nv. 20 ⚠</span>🔒 <b>Bloqueada por nível:</b> a porta da Boate só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra (e nenhum ticket é gasto). Se cair lá dentro, você <b>perde o ticket</b>.</div>
     <div class="boate-ticket" role="status" aria-label="Seus Tickets da Boate">
       <svg width="34" height="34" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="7" width="20" height="10" fill="#000"/><rect x="3" y="8" width="18" height="8" fill="#f5c542"/><rect x="5" y="10" width="6" height="2" fill="#000"/><rect x="5" y="13" width="9" height="1" fill="#000"/><rect x="15" y="8" width="1" height="2" fill="#000"/><rect x="15" y="11" width="1" height="2" fill="#000"/><rect x="15" y="14" width="1" height="2" fill="#000"/><rect x="17" y="10" width="3" height="4" fill="#000"/><rect x="18" y="11" width="1" height="2" fill="#f5c542"/></svg>
-      <div><b>🎟 Ticket da Boate: <span id="boateTicketCount">0</span></b><small>A entrada na Boate é <b style="color:#fff">só com ticket e Nv. 20 de jogador</b> (o cadeado da porta) — cada entrada usa 1 ticket. O ticket cai como <b style="color:#fff">drop de 1 em 800 (0,125%)</b> nos saques dos <b style="color:#fff">mapas Nv. 10</b>: Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho.</small></div>
+      <div><b>🎟 Ticket da Boate: <span id="boateTicketCount">0</span></b><small>Cada entrada usa 1 ticket. O ticket cai como <b style="color:#fff">drop de 1 em 800 (0,125%)</b> nos saques dos <b style="color:#fff">mapas Nv. 10</b>: Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho.</small></div>
     </div>
     <div class="boate-rules">
-      <p>💪 <b>Nível indicado: Nv. 20+.</b> O Segurança da Boate é <b>Nv. 15</b>, com HP 290 e DEF 22 — um muro lento que bate devagar, mas a visita dura 12 min sem poção nem revive. 🔒 <b>A porta é bloqueada por nível:</b> o cadeado só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra e <b>nenhum ticket é gasto</b>. E atenção: ao clicar em entrar com ticket, aparece um <b>aviso</b> — você pode <b>perder o ticket</b> se cair lá dentro, e entrar é <b>por sua conta e risco</b>. Trate a Boate como destino de quem já farmou muito e subiu de nível.</p>
-      <p>🎟 <b>Entrada só com ticket:</b> sem <b>Ticket da Boate</b> na mochila, a porta não abre. Farme nos <b>mapas Nv. 10</b> pra achar o ticket no saque (<b>1 em 800</b> por saque) — cada entrada na Boate <b>consome 1 ticket</b>.</p>
-      <p>🪩 <b>Como funciona:</b> entre na Boate e <b>fique lá dentro por 12 minutos</b>, brigando e sobrevivendo <b>sem morrer</b> — esse é o tempo de permanência da Boate. Enquanto você estiver lá dentro, um <b>cronômetro no topo do mapa</b> mostra quanto tempo já ficou e quanto falta. Se morrer, a contagem <b>zera</b>.</p>
+      <p>💪 O Segurança da Boate é <b>Nv. 15</b> — um muro lento que bate devagar (um golpe a cada ~7s). <b>Fique lá dentro por 12 minutos sem morrer:</b> um <b>cronômetro no topo do mapa</b> mostra quanto falta. Se morrer, a contagem <b>zera</b>.</p>
       <p>🚫 <b>Sem poção e sem revive:</b> lá dentro <b>não pode usar poção de vida</b> e <b>não pode usar reviver</b>. As automações de poção e de revive ficam pausadas enquanto você estiver na Boate — é só você, seu HP e a briga.</p>
-      <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 5%</b> cada · <b>Incomuns 3%</b> cada · <b>Raros 2%</b> cada · <b>Ultra Raros 0,5%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma.</p>
+      <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 5%</b> cada · <b>Incomuns 3%</b> cada · <b>Raros 2%</b> cada · <b>Ultra Raros 0,5%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. Um por saída, e quem já entrou pra equipe não aparece de novo. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma. Os recrutas entram no <b>Nv. 10</b> e, daí pra frente, sobem de nível lutando, igual aos iniciais — <b>só quem está em campo ganha XP</b>, quem está no banco não upa junto.</p>
       <p>👥 <b>Equipe de até 5:</b> quem entrar pra máfia ocupa um slot da equipe e fica <b>jogável</b>: no mapa fica sempre só 1 dos 5, e no painel EQUIPE (na esquerda do mapa) você troca quem está em campo pelo botão “Ir pra campo” — quem entra luta com os stats, o dano e o golpe próprio dele. Equipe cheia (5/5), não cabe mais ninguém.</p>
-      <p>⭐ <b>Entrada no Nv. 10:</b> os recrutas <b>desta Boate</b> já entram no time no <b>Nv. 10</b> — com o <b>XP total desse nível</b> e o <b>HP, o dano e a DEF correspondentes a ele</b>. Daí pra frente, eles sobem de nível lutando, igual aos iniciais — <b>só quem está em campo ganha XP</b>, quem está no banco não upa junto.</p>
-      <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b> — quem viu sua briga e quer entrar pra máfia na saída vitoriosa.</p>
-      <p>✨ <b>Aura (Shop):</b> com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 5% → 10%).</p>
-      <p>🧤 <b>Luvas de Saque (Shop):</b> as <b>Luvas de Saque</b> <b>não travam a Boate</b> — dá pra entrar com elas ativas, e Aura e Luvas coexistem. O efeito das Luvas só <b>não vale lá dentro</b>: na Boate não cai item nenhum, o único drop são os membros da equipe.</p>
+      <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b>. ✨ Com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 5% → 10%). 🧤 As <b>Luvas de Saque</b> <b>não travam a Boate</b> e coexistem com a Aura, mas o efeito delas <b>não vale lá dentro</b>.</p>
     </div>
     <div class="boate-enemy">
       <img class="pixel" src="assets/seguranca-boate-front.png" alt="Segurança da Boate — inimigo da Boate em pixel art, de terno preto, óculos escuros e cassetete na mão">
       <div>
         <h3>SEGURANÇA DA BOATE · Nv. 15</h3>
-        <p>HP 290 · ATK 3 · DEF 22 · +380 XP e +350 de ouro por abate. Ele é um muro lento: <b style="color:#fff">bate devagar (um golpe a cada ~7s)</b>, mas tem HP alto e a visita dura 12 min sem poção nem revive. Derrotar ele, por si só, não recruta ninguém: o que conta é sobreviver lá dentro.</p>
+        <p>HP 290 · ATK 3 · DEF 22 · +380 XP e +350 de ouro por abate. Ele é um muro lento: <b style="color:#fff">bate devagar (um golpe a cada ~7s)</b>.</p>
       </div>
     </div>
     <div class="boate-cand-head">
       <h3 class="ficha-panel-title" style="margin:0">👀 QUEM PODE QUERER ENTRAR PRA MÁFIA</h3>
       <span class="boate-cand-total">Chance total por saída vitoriosa: <b>51,5%</b></span>
     </div>
-    <p class="boate-cand-note">Esses são os membros que podem estar na plateia da Boate. Sobreviveu aos <b style="color:#fff">12 minutos</b> e saiu vivo? Aí cada um tem a sua chance de aparecer na janela da máfia — <b style="color:#fff">um por saída</b>, e quem já entrou pra equipe não aparece de novo. Melee bate de perto; ranged ataca de longe. Os stats de cada cartão já são os de <b style="color:#fff">entrada no Nv. 10</b>: é nesse nível que eles entram no time.</p>
+    <p class="boate-cand-note">Melee bate de perto; ranged ataca de longe. Os stats de cada cartão já são os de <b style="color:#fff">entrada no Nv. 10</b>.</p>
     <div id="boateCandidates" aria-label="Membros que podem entrar pra máfia ao vencer a Boate"></div>
     <h3 class="ficha-panel-title" style="margin-bottom:10px">👥 SUA EQUIPE — <span id="boateTeamCount" style="color:var(--gold)">1/5</span></h3>
     <div class="boate-recruits" id="boateRecruits" aria-label="Membros recrutados na Boate"></div>
@@ -1180,7 +1175,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <button class="registry-close" id="postoCloseBtn" type="button" aria-label="Abrir Mapas">✕</button>
     </div>
     <div class="posto-death" id="postoDeathBanner" role="alert">💀 <b>Seu lutador caiu em campo!</b> O HP zerou e a máfia trouxe ele direto pro <b>Posto de Saúde</b>. Nada de voltar com a vida cheia sozinho: quem cura aqui é a enfermeira, no botão dela — e ela cura <b>toda a equipe</b> de uma vez. Depois de curar, <b>nada de voltar automático pro último mapa</b>: aperta em <b>Mapas</b> e <b>escolhe o mapa</b> pra onde vai voltar a jogar.</div>
-    <p class="posto-desc">O <b>Posto de Saúde</b> é o mapa do socorro da máfia: você pode <b>abrir ele a qualquer momento</b> pelo botão <b>Posto de Saúde</b> no menu de cima — e é <b>pra cá que a máfia é mandada automaticamente quando toda a equipe cai</b> — se um lutador morre mas outro membro ainda tem vida, ele entra em campo automaticamente e a luta continua; o envio automático só acontece quando <b>todos</b> estão sem vida. A enfermeira tem <b>um único botão</b>: <b>curar toda a equipe — grátis até o Nv. 15 e, depois do Nv. 15, por 250 de ouro</b>. Sem cura automática ao cair — pra voltar a farmar, passa pela enfermeira e depois <b>escolhe obrigatoriamente o mapa no botão Mapas</b> aqui embaixo: não existe volta automática pro último mapa onde você estava.</p>
+    <p class="posto-desc">O <b>Posto de Saúde</b> é o mapa do socorro da máfia: você pode <b>abrir ele a qualquer momento</b> pelo botão <b>Posto de Saúde</b> no menu de cima. Se um lutador morre mas outro membro ainda tem vida, ele entra em campo automaticamente — o Posto só recebe a máfia quando <b>todos</b> caem. A enfermeira tem <b>um único botão</b>: <b>curar toda a equipe</b>. Depois de curar, <b>escolha o mapa no botão Mapas</b> aqui embaixo.</p>
     <figure class="posto-map" style="margin:0 0 14px">
       <img class="pixel" src="assets/map-posto.webp" alt="Mapa do Posto de Saúde em pixel art, visto de cima: recepção, sala de espera com cadeiras, macas com cruz vermelha e farmácia">
       <figcaption>MAPA · POSTO DE SAÚDE</figcaption>
@@ -1203,7 +1198,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           <rect x="11" y="34" width="4" height="2" fill="#dc2626"/><rect x="17" y="34" width="4" height="2" fill="#dc2626"/><rect x="11" y="36" width="2" height="2" fill="#991b1b"/><rect x="19" y="36" width="2" height="2" fill="#991b1b"/>
         </svg>
         <h3>A ENFERMEIRA</h3>
-        <p>Ela cuida de todo mundo que a máfia traz pra cá. Um toque no botão e <b style="color:#fff">toda a equipe volta com a vida cheia</b> — a cura da equipe inteira é <b style="color:#fff">grátis até o Nv. 15</b>; depois do Nv. 15, custa <b style="color:#fff">250 de ouro</b>.</p>
+        <p>Ela cuida de todo mundo que a máfia traz pra cá. Um toque no botão e <b style="color:#fff">toda a equipe volta com a vida cheia</b>.</p>
       </div>
       <div class="posto-care">
         <h3>❤ SUA EQUIPE NO POSTO</h3>
@@ -1300,7 +1295,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <p class="empty" style="margin-top:8px">Equipar é num <b style="color:#fff">personagem específico</b> e o bônus vale só pra ele. <b style="color:#fff">Desequipar custa 15.000 de ouro</b> — o item volta pra mochila. Tudo também está no menu <b style="color:#fff">🎒 Bolsa</b>, lá em cima.</p>
       <h2>💸 MERCADO RMT — PIX</h2>
       <div id="marketList"></div>
-      <p class="empty" style="margin-top:8px">O RMT está <b style="color:#fff">no ar pros anúncios</b>: anuncia item dropado e membro da equipe por dinheiro real no menu <b style="color:#fff">RMT · Pix</b>, lá em cima, ou direto pela <b style="color:#fff">🎒 Bolsa</b> — item só anuncia <b style="color:#fff">desequipado, na mochila</b>, e você digita o <b style="color:#fff">valor em Pix</b> que quer por ele. Só a <b style="color:#fff">compra e o pagamento</b> estão bloqueados — o sistema Pix ainda está em construção.</p>
+      <p class="empty" style="margin-top:8px">O RMT está <b style="color:#fff">no ar pros anúncios</b> no menu <b style="color:#fff">RMT · Pix</b>, lá em cima, ou direto pela <b style="color:#fff">🎒 Bolsa</b>.</p>
     </aside>
 
     <main class="stage">
@@ -1388,7 +1383,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
   <div class="boate-warn-body">
     <p>🪩 O <b>indicado</b> é entrar na Boate no mínimo <b>Nv. 20+</b> — você está no <b>Nv. <span id="boateWarnLevel">20</span></b>.</p>
-    <p>🎟 Entrar <b>usa 1 Ticket da Boate</b>. Lá dentro o Segurança da Boate é <b>Nv. 15</b>, um muro lento com HP 290 e DEF 22: bate devagar (um golpe a cada ~7s), mas a visita dura 12 min, <b>sem poção de vida e sem revive</b>.</p>
+    <p>🎟 Entrar <b>usa 1 Ticket da Boate</b>.</p>
     <p>☠ Se você <b>cair lá dentro</b>, a contagem dos 12 minutos zera e o <b>ticket está perdido</b> — sem reembolso.</p>
     <p><b>Entrar é por sua conta e risco.</b></p>
   </div>
@@ -1721,18 +1716,29 @@ function boateResetSession(){ boateEnteredAt = 0; boateAccumMs = 0; boateLastTs 
 function boateStayComplete(){ return inBoate() && !!boateEnteredAt && boateElapsedMs() >= BOATE_STAY_MS; }
 function boateTick(ts){
   if(!inBoate() || !boateEnteredAt || !S.fighter || isPlayerDead()){ boateLastTs = ts; return; }
-  var gs = $("gameScreen"); if(!gs || gs.classList.contains("hidden")){ boateLastTs = ts; return; }
   if(!boateLastTs){ boateLastTs = ts; return; }
   var dt = ts - boateLastTs; boateLastTs = ts;
   if(dt < 0) dt = 0; if(dt > 250) dt = 250;
   boateAccumMs += dt;
 }
-function isGameActive(){
-  if(!S.fighter) return false;
-  var gs = $("gameScreen"); if(!gs || gs.classList.contains("hidden")) return false;
-  if(isPlayerDead()) return false;
+/* FARM COM MENUS ABERTOS (decisão do Lucas, 2026-12-07): abrir um menu
+   (Boate, Market, Bolsa, RMT, Shop, Posto, Mapas, Bestiário, ficha...)
+   NÃO para o farm — o menu é só uma janela por cima da tela do farm.
+   Antes, tudo que dependia de "gameScreen visível" congelava: o loop,
+   o cronômetro da Boate, o relógio do saque e as automações. Agora a
+   simulação roda enquanto houver uma sessão de jogo viva num mapa de
+   farm/Boate, esteja a tela do jogo visível ou não. Só para quando não
+   há sessão (antes de entrar, morto e mandado pro Posto, ou com a
+   escolha obrigatória de mapa pós-morte pendente). A aba minimizada
+   continua com a regra própria dela (farm minimizado). */
+function farmSessionActive(){
+  if(!S.fighter || isPlayerDead()) return false;
+  if(!S.map || S.map.isPosto) return false;
+  if(mustChooseMapAfterDeath) return false;
+  if(!gameSessionActive) return false;
   return true;
 }
+function isGameActive(){ return farmSessionActive(); }
 function fmtClock(ms){
   var s = Math.max(0, Math.ceil(ms / 1000));
   var m = Math.floor(s / 60), ss = s % 60;
@@ -2811,12 +2817,12 @@ var BUFFS = [
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Luva de saque verde em pixel art, com punho dourado"><rect x="6" y="2" width="4" height="8" fill="#000"/><rect x="10" y="1" width="4" height="9" fill="#000"/><rect x="14" y="2" width="4" height="8" fill="#000"/><rect x="18" y="4" width="4" height="6" fill="#000"/><rect x="7" y="3" width="2" height="6" fill="#22c55e"/><rect x="11" y="2" width="2" height="7" fill="#22c55e"/><rect x="15" y="3" width="2" height="6" fill="#22c55e"/><rect x="19" y="5" width="2" height="4" fill="#22c55e"/><rect x="7" y="3" width="1" height="3" fill="#86efac"/><rect x="11" y="2" width="1" height="3" fill="#86efac"/><rect x="2" y="10" width="4" height="5" fill="#000"/><rect x="3" y="11" width="2" height="3" fill="#22c55e"/><rect x="5" y="9" width="17" height="8" fill="#000"/><rect x="6" y="10" width="15" height="6" fill="#22c55e"/><rect x="6" y="10" width="15" height="2" fill="#16a34a"/><rect x="8" y="13" width="2" height="2" fill="#86efac"/><rect x="5" y="17" width="17" height="5" fill="#000"/><rect x="6" y="18" width="15" height="3" fill="#f5c542"/><rect x="8" y="19" width="1" height="1" fill="#000"/><rect x="12" y="19" width="1" height="1" fill="#000"/><rect x="16" y="19" width="1" height="1" fill="#000"/><rect x="19" y="19" width="1" height="1" fill="#000"/></svg>',
     effect:"Drops 2× mais fáceis fora da Boate",
     desc:"Corta a dificuldade dos drops pela metade nos mapas de farm: o drop equipável vai de 1 em 24.000 pra 1 em 12.000 por saque, e o Ticket da Boate de 1 em 800 pra 1 em 400.",
-    warn:"🧤 Só vale fora da Boate: lá dentro o efeito não vale — mas as Luvas não bloqueiam a entrada na Boate.",
+    warn:"🧤 As Luvas não bloqueiam a entrada na Boate.",
     options:BUFF_PACKAGES },
   { id:"aura", name:"Aura", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Aura brilhante em pixel art, esfera roxa e azul com halo dourado e faíscas"><rect x="9" y="1" width="6" height="2" fill="#000"/><rect x="10" y="1" width="4" height="1" fill="#f5c542"/><rect x="7" y="2" width="2" height="1" fill="#f5c542"/><rect x="15" y="2" width="2" height="1" fill="#f5c542"/><rect x="2" y="5" width="1" height="3" fill="#f0abfc"/><rect x="1" y="6" width="3" height="1" fill="#f0abfc"/><rect x="21" y="6" width="1" height="3" fill="#f0abfc"/><rect x="20" y="7" width="3" height="1" fill="#f0abfc"/><rect x="9" y="6" width="6" height="2" fill="#000"/><rect x="7" y="8" width="10" height="7" fill="#000"/><rect x="9" y="15" width="6" height="2" fill="#000"/><rect x="8" y="8" width="8" height="3" fill="#a855f7"/><rect x="8" y="11" width="8" height="4" fill="#38bdf8"/><rect x="9" y="9" width="3" height="3" fill="#e9d5ff"/><rect x="10" y="10" width="1" height="1" fill="#fff"/><rect x="3" y="14" width="1" height="3" fill="#f0abfc"/><rect x="2" y="15" width="3" height="1" fill="#f0abfc"/><rect x="20" y="15" width="1" height="3" fill="#f0abfc"/><rect x="19" y="16" width="3" height="1" fill="#f0abfc"/><rect x="8" y="19" width="2" height="2" fill="#a855f7"/><rect x="14" y="20" width="2" height="2" fill="#38bdf8"/><rect x="11" y="21" width="2" height="1" fill="#e9d5ff"/></svg>',
     effect:"Chance de recruta 2× maior na Boate",
-    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 5% → 10%). Na Boate o único drop são os membros da equipe. Pacote único de 20min — cobre uma Boate inteira (12min); compre de novo pra outra Boate, cada compra soma +20min.",
+    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 5% → 10%). Pacote único de 20min — cobre uma Boate inteira (12min); compre de novo pra outra Boate, cada compra soma +20min.",
     warn:"✨ Só vale na Boate: na chance de recruta da saída vitoriosa.",
     options:AURA_PACKAGES }
 ];
@@ -5238,7 +5244,7 @@ function loop(ts){
   if(!ts) ts = performance.now();
   if(lastLoopTs){ var rawDt = ts - lastLoopTs; dtFactor = Math.max(0.25, Math.min(3, rawDt / 16.6667)); } else dtFactor = 1;
   lastLoopTs = ts;
-  if(!S.fighter || $("gameScreen").classList.contains("hidden")){ boateLastTs = ts; lastLootTs = ts; return; }
+  if(!S.fighter || !farmSessionActive()){ boateLastTs = ts; lastLootTs = ts; return; }
   boateTick(ts);
   tickLootBars(ts); /* relógio do saque: anda junto com o loop do jogo (pausa/troca de tela congelam) */
   updateBoateTimer(); /* cronômetro dos 12 min, visível só dentro da Boate */
@@ -6949,7 +6955,6 @@ var lastNoPotionWarnAt = 0;
 function tickAutoPotions(){
   if(inBoate()) return; /* regra da Boate: lá dentro NÃO pode usar poção de vida — a automação fica pausada e volta sozinha nos mapas de farm */
   if(!autoPotionsOn() || !S.fighter) return; /* cura automática é só do VIP */
-  if($("gameScreen").classList.contains("hidden")) return;
   var max = playerMaxHp(); if(!max) return;
   var cur = playerCurrHp(); if(cur <= 0) return;
   if(cur / max * 100 >= S.potionThreshold) return; /* só usa abaixo do limite */
@@ -7126,8 +7131,7 @@ document.addEventListener("visibilitychange", function(){
     /* ocultou a aba/janela: grava o horário SÓ se estiver farmando de
        verdade (vivo, em campo, num mapa de farm, na tela do jogo) */
     awayFarmSnapshot = null;
-    var gs = $("gameScreen");
-    if(S.fighter && !isPlayerDead() && isFarmMap(S.map) && gs && !gs.classList.contains("hidden")){
+    if(S.fighter && !isPlayerDead() && isFarmMap(S.map) && farmSessionActive()){
       awayFarmSnapshot = { at: Date.now(), mapId: S.map.id };
     }
     return;
@@ -7138,8 +7142,7 @@ document.addEventListener("visibilitychange", function(){
   var awayMs = Date.now() - snap.at;
   if(awayMs < AWAY_MIN_MS) return;
   if(!S.fighter || !S.map || S.map.id !== snap.mapId || !isFarmMap(S.map) || isPlayerDead()) return;
-  var gsNow = $("gameScreen");
-  if(!gsNow || gsNow.classList.contains("hidden")) return;
+  if(!farmSessionActive()) return;
   var res = simulateAwayFarm(awayMs);
   /* Lote offline no servidor (G4): os saques do farm minimizado
      rolam no servidor de uma vez (/api/event/loot-batch) e o resumo
