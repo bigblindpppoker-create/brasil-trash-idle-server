@@ -37,6 +37,7 @@ console.log('gameRules: todos os testes passaram.');
 // API (servidor em memória, sem rede externa): sobe numa porta efêmera.
 (async () => {
   process.env.DEV_LOGIN = '1';
+  process.env.NODE_ENV = 'development'; // M20: dev-login exige NODE_ENV fora de produção
   process.env.DB_PATH = ':memory:';
   // DB_PATH é lido na importação; como já importamos gameRules, reimportar
   // o servidor aqui usaria o db padrão — para o teste de API usamos o
@@ -63,10 +64,21 @@ console.log('gameRules: todos os testes passaram.');
   assert.strictEqual(t.s, 200);
   assert.strictEqual(t.b.save.gold, 42);
   assert.strictEqual(t.b.save.vip, false);
-  t = await authJson('/api/event/boate-enter', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ level: 19, tickets: 5 }) });
+  // Boate: o servidor lê nível/tickets do SAVE, não do corpo.
+  t = await authJson('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ save: { starterId: 'lucas', level: 19, xp: 0, gold: 0, tickets: 5, vip: false } }) });
+  assert.strictEqual(t.s, 200);
+  t = await authJson('/api/event/boate-enter', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({}) });
   assert.strictEqual(t.s, 403); // cadeado Nv. 20, mesmo com ticket
-  t = await authJson('/api/event/posto-heal', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ level: 20, gold: 0 }) });
-  assert.deepStrictEqual(t.b, { ok: true, cost: 250, soro: true }); // sem ouro p/ cura paga -> Soro
+  t = await authJson('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ save: { starterId: 'lucas', level: 20, xp: 0, gold: 0, tickets: 1, vip: false } }) });
+  assert.strictEqual(t.s, 200);
+  t = await authJson('/api/event/boate-enter', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({}) });
+  assert.strictEqual(t.s, 200); // Nv. 20 com ticket: entra e o ticket é consumido no servidor
+  assert.strictEqual(t.b.tickets, 0);
+  // Posto: custo pelo nível do FUNDADOR, Soro quando não tem ouro p/ cura paga.
+  t = await authJson('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ save: { starterId: 'lucas', level: 20, xp: 0, gold: 0, tickets: 0, vip: false } }) });
+  assert.strictEqual(t.s, 200);
+  t = await authJson('/api/event/posto-heal', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({}) });
+  assert.deepStrictEqual(t.b, { ok: true, cost: 250, soro: true, gold: 0 }); // sem ouro p/ cura paga -> Soro
   console.log(`API: health/Google-501/sem-sessão/save/boate/posto OK (porta ${port}).`);
   server.close();
   console.log('TODOS OS TESTES PASSARAM.');

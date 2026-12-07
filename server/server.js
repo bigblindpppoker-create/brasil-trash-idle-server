@@ -1,6 +1,9 @@
 // server.js — Brasil Trash Idle (servidor).
-// Node puro, zero dependências externas. Serve o jogo atual (só
-// leitura, a partir de GAME_DIR) + API com autoridade do servidor.
+// Node + driver `pg` (package.json) para o Postgres; sem DATABASE_URL,
+// SQLite local via node:sqlite. Serve o jogo atual (só leitura, a
+// partir de GAME_DIR) + API com autoridade do servidor: drops,
+// tickets, recrutas, VIP e buffs só valem quando o servidor rola ou
+// registra — o cliente propõe, o servidor decide.
 // Rodar:  node server.js   (PORT padrão 3000, DEV_LOGIN=1 p/ teste local)
 'use strict';
 const http = require('http');
@@ -15,7 +18,7 @@ const rmtPix = require('./rmtPix');
 
 const PORT = Number(process.env.PORT || 3000);
 const GAME_DIR = process.env.GAME_DIR
-  || path.resolve(__dirname, '../../ts-spaces/ultimate-fight-torcidas-idle-2');
+  || path.resolve(__dirname, '../game');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
 
 function sendJson(res, code, obj) {
@@ -37,6 +40,23 @@ function tokenFrom(req) {
 }
 function authedUserId(req) { return db.userIdForToken(tokenFrom(req)); } // async: quem chama usa await
 
+// m22: rate limiting básico em memória — por IP, 300 requisições por
+// minuto (o jogo salva a cada 30 s e rola 1 loot por saque; 300/min
+// sobra para jogo normal e barra rajada de cliente modificado).
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX = 300;
+const rateLimitHits = new Map(); // ip -> { count, resetAt }
+function rateLimited(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  const ip = (typeof fwd === 'string' ? fwd.split(',')[0].trim() : '') || req.socket.remoteAddress || 'desconhecido';
+  const now = Date.now();
+  if (rateLimitHits.size > 5000) { for (const [k, v] of rateLimitHits) if (v.resetAt <= now) rateLimitHits.delete(k); }
+  let rec = rateLimitHits.get(ip);
+  if (!rec || rec.resetAt <= now) { rec = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }; rateLimitHits.set(ip, rec); }
+  rec.count += 1;
+  return rec.count > RATE_LIMIT_MAX;
+}
+
 // Serve o jogo, injetando /server/client.js antes de </body> e
 // removendo os botões de teste do HTML servido (o arquivo original
 // NÃO é alterado). Se o jogo não estiver no GAME_DIR, responde 404.
@@ -44,7 +64,10 @@ function serveGame(req, res) {
   let urlPath = req.url.split('?')[0];
   if (urlPath === '/') urlPath = '/index.html';
   const file = path.normalize(path.join(GAME_DIR, decodeURIComponent(urlPath)));
-  if (!file.startsWith(GAME_DIR)) return sendJson(res, 403, { error: 'caminho inválido' });
+  // M19: o teste de prefixo precisa do separador de diretório — sem
+  // ele, um diretório irmão com o mesmo prefixo (ex.: game2) passava.
+  const gameDirSep = GAME_DIR.endsWith(path.sep) ? GAME_DIR : GAME_DIR + path.sep;
+  if (!file.startsWith(gameDirSep)) return sendJson(res, 403, { error: 'caminho inválido' });
   fs.readFile(file, (err, data) => {
     if (err) return sendJson(res, 404, { error: 'não encontrado' });
     const ext = path.extname(file);
@@ -56,12 +79,9 @@ function serveGame(req, res) {
       // sem checar se o botão existe — se só removermos o botão, essa
       // linha quebra o script inteiro a partir dali (Posto, Boate, etc.).
       // Por isso a chamada é protegida ao mesmo tempo que o botão some.
-      html = html.replace(/<button[^>]*class="[^"]*\bbtn test\b[^"]*"[^>]*>[\s\S]*?<\/button>/g, '');
-      html = html.replace(/<div[^>]*class="[^"]*testbanner[^"]*"[^>]*>[\s\S]*?<\/div>/g, '');
-      html = html.replace(
-        '$("boateTestTicketBtn").addEventListener("click", function(){',
-        'var _btt=$("boateTestTicketBtn"); if(_btt) _btt.addEventListener("click", function(){'
-      );
+      // (M11: os botões/diálogos de teste já não existem mais no
+      // HTML — nada a remover aqui; o client.js ainda tira qualquer
+      // resto .btn.test/.testbanner do DOM por segurança.)
       html = html.replace('</body>', '<script src="/server/client.js"></script></body>');
       return res.end(html);
     }
@@ -69,8 +89,58 @@ function serveGame(req, res) {
   });
 }
 
+// --- RMT: reserva e entrega (o payload do anúncio guarda o que foi
+// reservado; a entrega move do anúncio para o save do comprador) ---
+function parseListingPayload(listing) {
+  try { return JSON.parse((listing && listing.payload_json) || '{}'); } catch { return {}; }
+}
+async function restoreReservedToSeller(listing, payload) {
+  if (!listing || (!payload.item && !payload.member)) return;
+  const save = await db.getSave(listing.user_id);
+  if (!save) return;
+  if (payload.item) {
+    save.inventory = Array.isArray(save.inventory) ? save.inventory : [];
+    save.inventory.push({ name: payload.item.name, bonus: payload.item.bonus });
+  } else if (payload.member) {
+    save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
+    if (!save.recruits.some(r => r && r.id === payload.member.recruit.id)) save.recruits.push(payload.member.recruit);
+    save.charState = (save.charState && typeof save.charState === 'object') ? save.charState : {};
+    save.charState[payload.member.recruit.id] = payload.member.charState;
+  }
+  await db.putSave(listing.user_id, save);
+}
+// M9: entrega real — o item/personagem reservado no anúncio vai para o
+// save do comprador. Venda antiga sem reserva no anúncio (criada direto
+// no banco): nada a transferir, só marca o status (compatibilidade).
+async function deliverReservedToBuyer(sale, payload) {
+  // Venda antiga sem reserva no anúncio (criada direto no banco):
+  // nada a transferir, só marca o status (compatibilidade).
+  if (!payload.item && !payload.member) return { ok: true };
+  const buyerSave = await db.getSave(sale.buyer_id);
+  if (!buyerSave) return { error: 'comprador sem save — ele precisa entrar no jogo primeiro' };
+  if (payload.item) {
+    buyerSave.inventory = Array.isArray(buyerSave.inventory) ? buyerSave.inventory : [];
+    buyerSave.inventory.push({ name: payload.item.name, bonus: payload.item.bonus });
+  } else if (payload.member) {
+    const mid = payload.member.recruit.id;
+    buyerSave.recruits = Array.isArray(buyerSave.recruits) ? buyerSave.recruits : [];
+    if (buyerSave.recruits.some(r => r && r.id === mid)) return { error: 'comprador já tem este membro na equipe' };
+    if (buyerSave.recruits.length >= 4) return { error: 'equipe do comprador cheia (5/5)' };
+    buyerSave.recruits.push(payload.member.recruit);
+    buyerSave.charState = (buyerSave.charState && typeof buyerSave.charState === 'object') ? buyerSave.charState : {};
+    buyerSave.charState[mid] = payload.member.charState;
+  }
+  await db.putSave(sale.buyer_id, buyerSave);
+  return { ok: true };
+}
+
 const server = http.createServer(async (req, res) => {
   try {
+    // m22: security headers em todas as respostas.
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    if (rateLimited(req)) return sendJson(res, 429, { error: 'muitas requisições — tente de novo em instantes' });
     const url = new URL(req.url, 'http://localhost');
     // --- arquivos do servidor / jogo ---
     if (url.pathname === '/server/client.js') {
@@ -81,14 +151,30 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/auth/google') {
       if (!auth.configured) return sendJson(res, 501, { error: 'Login Google ainda não configurado: falta criar o cliente OAuth no Google Cloud (GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI).' });
       const state = crypto.randomBytes(16).toString('hex');
+      auth.storeOAuthState(state); // G8: o callback valida este state
       res.writeHead(302, { Location: auth.googleAuthUrl(state) });
       return res.end();
     }
     if (url.pathname === '/api/auth/google/callback') {
       if (!auth.configured) return sendJson(res, 501, { error: 'Login Google ainda não configurado.' });
-      const { user, token } = await auth.handleGoogleCallback(url.searchParams.get('code') || '');
-      res.writeHead(302, { Location: '/', 'Set-Cookie': `bti_session=${token}; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}` });
-      return res.end();
+      // G8/m21: erro do Google, state inválido/ausente e code vazio
+      // barram o login — tudo vira um redirect genérico para o login,
+      // sem expor detalhe interno ao navegador.
+      const fail = () => { res.writeHead(302, { Location: '/?login=erro' }); return res.end(); };
+      const errParam = url.searchParams.get('error');
+      if (errParam) { console.error('[auth] Google devolveu erro no callback:', errParam); return fail(); }
+      const state = url.searchParams.get('state') || '';
+      if (!auth.consumeOAuthState(state)) { console.error('[auth] state OAuth inválido ou expirado no callback'); return fail(); }
+      const code = url.searchParams.get('code') || '';
+      if (!code) { console.error('[auth] callback sem code'); return fail(); }
+      try {
+        const { user, token } = await auth.handleGoogleCallback(code);
+        res.writeHead(302, { Location: '/', 'Set-Cookie': `bti_session=${token}; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}` });
+        return res.end();
+      } catch (e) {
+        console.error('[auth] falha no callback do Google:', e.message);
+        return fail();
+      }
     }
     if (url.pathname === '/api/auth/dev-login' && req.method === 'POST') {
       const body = await readBody(req);
@@ -96,7 +182,7 @@ const server = http.createServer(async (req, res) => {
         const { user, token } = await auth.devLogin(body.name);
         res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': `bti_session=${token}; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}` });
         return res.end(JSON.stringify({ ok: true, user }));
-      } catch (e) { return sendJson(res, 403, { error: e.message }); }
+      } catch (e) { return sendJson(res, 403, { error: 'login de desenvolvimento desligado' }); }
     }
     // --- API autenticada ---
     if (url.pathname === '/api/save') {
@@ -104,56 +190,298 @@ const server = http.createServer(async (req, res) => {
       if (!userId) return sendJson(res, 401, { error: 'sem sessão — faça login' });
       if (req.method === 'GET') {
         const save = await db.getSave(userId);
+        if (save) {
+          // Visão calculada: VIP pela expiração registrada e só buffs
+          // ainda válidos — o que está vencido some na leitura.
+          save.vip = rules.vipActive(save);
+          save.activeBuffs = rules.pruneBuffs(save.activeBuffs);
+        }
         return sendJson(res, 200, { save });
       }
       if (req.method === 'POST') {
         const body = await readBody(req);
         const errors = rules.validateSave(body.save);
         if (errors.length) return sendJson(res, 400, { error: 'save rejeitado pelo servidor', errors });
-        // O servidor NUNCA aceita vip/buffs vindos do cliente: VIP e
-        // buffs só são marcados após pagamento (ainda não implementado).
-        const clean = Object.assign({}, body.save, { vip: false });
-        const prev = await db.getSave(userId);
-        if (prev && prev.vip) clean.vip = prev.vip; // mantém o VIP pago que já existia
+        // G3/G6: o servidor é a fonte da verdade para VIP e buffs.
+        // O cliente NUNCA se dá VIP nem buff: os valores que valem são
+        // os do save guardado (só pagamento/concessão do dono marcam).
+        // VIP pago nunca é apagado por um save do cliente.
+        const prev = (await db.getSave(userId)) || {};
+        const serverVip = {
+          vipPaidUntil: Number.isFinite(prev.vipPaidUntil) ? prev.vipPaidUntil : null,
+          vipTrialUntil: Number.isFinite(prev.vipTrialUntil) ? prev.vipTrialUntil : null,
+          vipTrialUsed: Boolean(prev.vipTrialUsed),
+        };
+        const clean = Object.assign({}, body.save, serverVip, {
+          vip: rules.vipActive(Object.assign({}, body.save, serverVip)),
+          activeBuffs: rules.pruneBuffs(prev.activeBuffs),
+          buffs: (prev.buffs && typeof prev.buffs === 'object' && !Array.isArray(prev.buffs)) ? prev.buffs : {},
+          // Recruta pendente da Boate também é verdade do servidor: o
+          // cliente não pode se inventar um pendente (só o sorteio do
+          // servidor cria; só aceitar/recusar limpa).
+          pendingRecruit: (prev.pendingRecruit && typeof prev.pendingRecruit === 'object') ? prev.pendingRecruit : null,
+          rmtListings: [], // anúncios só existem no servidor (tabela listings)
+        });
         await db.putSave(userId, clean);
         await db.logEvent(userId, 'save', { level: clean.level, gold: clean.gold });
-        return sendJson(res, 200, { ok: true });
+        return sendJson(res, 200, { ok: true, vip: clean.vip });
       }
     }
+    // --- VIP: trial (1x por conta, 24 h) e concessão paga (dono) ---
+    // O pagamento real (Pix) ainda não existe: o dono marca o VIP pago
+    // aqui depois de confirmar o pagamento — a rota do pagamento vai
+    // chamar o mesmo registro (vipPaidUntil) quando existir.
+    if (url.pathname === '/api/vip/trial' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const prev = (await db.getSave(userId)) || {};
+      if (prev.vipTrialUsed) return sendJson(res, 400, { error: 'o VIP de teste só pode ser usado uma vez por conta' });
+      const now = Date.now();
+      const save = Object.assign({}, prev, { vipTrialUsed: true, vipTrialUntil: now + rules.VIP_TRIAL_MS, vip: true });
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'vip-trial', { until: save.vipTrialUntil });
+      return sendJson(res, 200, { ok: true, vipTrialUntil: save.vipTrialUntil });
+    }
+    if (url.pathname === '/api/vip/grant' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo concede VIP pago' });
+      const body = await readBody(req);
+      const days = Number(body.days);
+      if (!Number.isInteger(days) || days < 1 || days > 365) return sendJson(res, 400, { error: 'days inválido (1 a 365)' });
+      if (!body.userId || typeof body.userId !== 'string') return sendJson(res, 400, { error: 'userId obrigatório' });
+      const prev = (await db.getSave(body.userId)) || {};
+      const now = Date.now();
+      const base = Math.max(now, Number.isFinite(prev.vipPaidUntil) ? prev.vipPaidUntil : 0);
+      const vipPaidUntil = base + days * 24 * 3600 * 1000;
+      const save = Object.assign({}, prev, { vipPaidUntil, vip: true });
+      await db.putSave(body.userId, save);
+      await db.logEvent(userId, 'vip-grant', { target: body.userId, days, until: vipPaidUntil });
+      return sendJson(res, 200, { ok: true, vipPaidUntil });
+    }
+    // --- Shop: concessão de buff pelo dono (o pagamento real vai chamar
+    // o mesmo registro quando existir). Comprar de novo soma o tempo.
+    if (url.pathname === '/api/shop/grant-buff' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo concede buffs do Shop' });
+      const body = await readBody(req);
+      if (!rules.SHOP_BUFF_IDS.includes(body.buffId)) return sendJson(res, 400, { error: 'buff desconhecido — só luvas e aura' });
+      const durationMs = Number(body.durationMs);
+      if (!Number.isInteger(durationMs) || durationMs < 60000 || durationMs > 3 * 3600 * 1000) return sendJson(res, 400, { error: 'durationMs inválido (1 min a 3 h)' });
+      if (!body.userId || typeof body.userId !== 'string') return sendJson(res, 400, { error: 'userId obrigatório' });
+      const prev = (await db.getSave(body.userId)) || {};
+      const now = Date.now();
+      const activeBuffs = rules.pruneBuffs(prev.activeBuffs, now);
+      const existing = activeBuffs.find(b => b.id === body.buffId);
+      const expiresAt = (existing ? Math.max(existing.expiresAt, now) : now) + durationMs;
+      if (existing) existing.expiresAt = expiresAt;
+      else activeBuffs.push({ id: body.buffId, expiresAt });
+      const buffs = (prev.buffs && typeof prev.buffs === 'object' && !Array.isArray(prev.buffs)) ? Object.assign({}, prev.buffs) : {};
+      buffs[body.buffId] = (buffs[body.buffId] || 0) + 1;
+      const save = Object.assign({}, prev, { activeBuffs, buffs, vip: rules.vipActive(prev, now) });
+      await db.putSave(body.userId, save);
+      await db.logEvent(userId, 'shop-grant-buff', { target: body.userId, buffId: body.buffId, expiresAt });
+      return sendJson(res, 200, { ok: true, buffId: body.buffId, expiresAt });
+    }
+    // --- Eventos com autoridade do servidor (G4/G7) ---
+    // O jogo DEVE chamar estes endpoints (via window.BTI no client.js)
+    // em vez de rolar no cliente: o servidor lê o save, usa os buffs
+    // do save do servidor (nunca flag do corpo) e persiste o resultado.
     if (url.pathname === '/api/event/loot' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       const body = await readBody(req);
-      const out = rules.rollDrop(body.mapId, { luvas: !!body.luvas });
+      const save = await db.getSave(userId);
+      if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
+      // O mapa do corpo vale quando é válido (o save pode estar com o
+      // mapa anterior: o jogador trocou de mapa e ainda não salvou).
+      const bodyMapId = (typeof body.mapId === 'string' && rules.MAPS.some(m => m.id === body.mapId)) ? body.mapId : null;
+      const mapId = bodyMapId || (save.map && save.map.id);
+      // Na Boate não cai item nem ticket: o único drop lá é o recruta na saída.
+      if (mapId === 'boate') return sendJson(res, 200, { drop: null, ticket: false, tickets: save.tickets || 0, sinceDrop: save.sinceDrop || 0 });
+      const map = rules.MAPS.find(m => m.id === mapId);
+      if (!map) return sendJson(res, 400, { error: 'mapa inválido' });
+      const luvas = rules.buffActiveIn(save, 'luvas'); // NUNCA body.luvas
+      // Pity: a chance do drop cresce com os saques sem drop (sinceDrop
+      // do save do servidor) — ver dropChanceWithPity.
+      const out = rules.rollDrop(mapId, { luvas, sinceDrop: save.sinceDrop || 0 });
       if (out.error) return sendJson(res, 400, out);
-      await db.logEvent(userId, 'loot', { mapId: body.mapId, drop: out.drop && out.drop.name, ticket: out.ticket });
-      return sendJson(res, 200, out); // o servidor rolou; o cliente só mostra
+      save.inventory = Array.isArray(save.inventory) ? save.inventory : [];
+      save.tickets = Number.isInteger(save.tickets) ? save.tickets : 0;
+      save.sinceDrop = Number.isInteger(save.sinceDrop) ? save.sinceDrop : 0;
+      if (out.drop) { save.inventory.push({ name: out.drop.name, bonus: out.drop.bonus }); save.sinceDrop = 0; }
+      else save.sinceDrop += 1;
+      if (out.ticket) save.tickets += 1;
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'loot', { mapId, drop: out.drop && out.drop.name, ticket: out.ticket });
+      return sendJson(res, 200, { drop: out.drop, ticket: out.ticket, tickets: save.tickets, sinceDrop: save.sinceDrop }); // o servidor rolou; o cliente só mostra
+    }
+    // Lote de saques do farm minimizado (G4): o cliente conta quantos
+    // corpos o Saquear Automático (VIP) saqueou fora da aba e o
+    // servidor rola 1 vez por saque, com pity e Luvas do save.
+    if (url.pathname === '/api/event/loot-batch' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const body = await readBody(req);
+      const save = await db.getSave(userId);
+      if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
+      const count = Math.max(0, Math.min(10000, Math.floor(Number(body.count) || 0)));
+      if (!count) return sendJson(res, 200, { drops: [], tickets: 0, sinceDrop: save.sinceDrop || 0, ticketsTotal: save.tickets || 0 });
+      const bodyMapId = (typeof body.mapId === 'string' && rules.MAPS.some(m => m.id === body.mapId)) ? body.mapId : null;
+      const mapId = bodyMapId || (save.map && save.map.id);
+      if (mapId === 'boate') return sendJson(res, 200, { drops: [], tickets: 0, sinceDrop: save.sinceDrop || 0, ticketsTotal: save.tickets || 0 });
+      const map = rules.MAPS.find(m => m.id === mapId);
+      if (!map) return sendJson(res, 400, { error: 'mapa inválido' });
+      const luvas = rules.buffActiveIn(save, 'luvas');
+      save.inventory = Array.isArray(save.inventory) ? save.inventory : [];
+      save.tickets = Number.isInteger(save.tickets) ? save.tickets : 0;
+      save.sinceDrop = Number.isInteger(save.sinceDrop) ? save.sinceDrop : 0;
+      const drops = [];
+      let tickets = 0;
+      for (let i = 0; i < count; i++) {
+        const out = rules.rollDrop(mapId, { luvas, sinceDrop: save.sinceDrop });
+        if (out.error) break;
+        if (out.drop) { save.inventory.push({ name: out.drop.name, bonus: out.drop.bonus }); save.sinceDrop = 0; drops.push(out.drop); }
+        else save.sinceDrop += 1;
+        if (out.ticket) { save.tickets += 1; tickets += 1; }
+      }
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'loot-batch', { mapId, count, drops: drops.length, tickets });
+      return sendJson(res, 200, { drops, tickets, sinceDrop: save.sinceDrop, ticketsTotal: save.tickets });
     }
     if (url.pathname === '/api/event/boate-enter' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      const body = await readBody(req);
-      const check = rules.canEnterBoate(body.level, body.tickets);
+      await readBody(req);
+      const save = await db.getSave(userId);
+      if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
+      const check = rules.canEnterBoate(save.level, save.tickets); // nível/tickets do save, não do corpo
       if (!check.ok) return sendJson(res, 403, check);
-      await db.logEvent(userId, 'boate-enter', { level: body.level });
-      return sendJson(res, 200, { ok: true, stayMs: rules.BOATE.stayMs });
+      save.tickets -= 1; // cada entrada consome 1 ticket, no servidor
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'boate-enter', { level: save.level, tickets: save.tickets });
+      return sendJson(res, 200, { ok: true, stayMs: rules.BOATE.stayMs, tickets: save.tickets });
+    }
+    if (url.pathname === '/api/event/boate-exit' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const body = await readBody(req);
+      const save = await db.getSave(userId);
+      if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
+      // Só um recruta pendente por vez: se o jogador saiu da Boate e
+      // ainda não aceitou/recusou o anterior, devolve o mesmo (sem rolar outro).
+      if (save.pendingRecruit && save.pendingRecruit.id) {
+        return sendJson(res, 200, { recruit: save.pendingRecruit, aura: rules.buffActiveIn(save, 'aura'), pending: true });
+      }
+      const stayedMs = Number(body.stayedMs) || 0;
+      if (stayedMs < rules.BOATE.stayMs) return sendJson(res, 200, { recruit: null, reason: 'tempo incompleto — fique os 12 min' });
+      const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
+      if (teamSize >= 5) return sendJson(res, 200, { recruit: null, reason: 'equipe cheia (5/5)' });
+      const ownedIds = (save.recruits || []).map(r => r && r.id).filter(Boolean);
+      const aura = rules.buffActiveIn(save, 'aura'); // NUNCA flag do cliente
+      // Pity de recruta: save.recruitPity conta as saídas vitoriosas
+      // seguidas sem recruta — a 5ª é garantida. O contador volta no
+      // save (0 quando alguém aparece).
+      const rolled = rules.rollRecruit(ownedIds, { aura, recruitPity: save.recruitPity || 0 });
+      const recruit = rolled.recruit;
+      save.recruitPity = rolled.recruitPity;
+      if (!recruit) {
+        await db.putSave(userId, save);
+        await db.logEvent(userId, 'boate-exit', { stayedMs, recruit: null, aura });
+        return sendJson(res, 200, { recruit: null, aura });
+      }
+      // O recruta é sorteado no servidor (stats ±6 uma única vez) e fica
+      // PENDENTE no save — só entra na equipe se o jogador aceitar na
+      // janela da máfia (POST /api/event/boate-recruit-accept). Recusar
+      // dispensa sem entrar (POST /api/event/boate-recruit-decline).
+      const rolledStats = rules.rollStats(recruit.stats);
+      save.pendingRecruit = { id: recruit.id, name: recruit.name, rarity: recruit.rarity, rolledStats, baseStats: recruit.stats };
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'boate-exit', { stayedMs, recruit: recruit.id, aura });
+      return sendJson(res, 200, { recruit: save.pendingRecruit, aura });
+    }
+    if (url.pathname === '/api/event/boate-recruit-accept' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      await readBody(req);
+      const save = await db.getSave(userId);
+      if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
+      const pending = save.pendingRecruit;
+      if (!pending || !pending.id || !rules.RECRUIT_BY_ID[pending.id]) return sendJson(res, 400, { error: 'nenhum recruta pendente para aceitar' });
+      const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
+      if (teamSize >= 5) return sendJson(res, 400, { error: 'equipe cheia (5/5)' });
+      if ((save.recruits || []).some(r => r && r.id === pending.id)) return sendJson(res, 400, { error: 'este membro já está na sua equipe' });
+      // Recruta entra no nível do FUNDADOR (mín. Nv. 20) — ver
+      // recruitEntryLevel: entrar no Nv. 10 faria dele um troféu (G10).
+      const founderState = save.charState && save.charState[save.starterId];
+      const founderLevel = (founderState && Number.isInteger(founderState.level)) ? founderState.level : save.level;
+      const entryLevel = rules.recruitEntryLevel(founderLevel);
+      save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
+      save.recruits.push({ id: pending.id, name: pending.name, level: entryLevel });
+      save.charState = (save.charState && typeof save.charState === 'object') ? save.charState : {};
+      save.charState[pending.id] = { level: entryLevel, xp: 0, hp: null, rolledStats: pending.rolledStats, baseStats: pending.baseStats };
+      save.pendingRecruit = null;
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'boate-recruit-accept', { recruit: pending.id });
+      return sendJson(res, 200, { ok: true, recruit: { id: pending.id, name: pending.name, rarity: pending.rarity, rolledStats: pending.rolledStats, baseStats: pending.baseStats } });
+    }
+    if (url.pathname === '/api/event/boate-recruit-decline' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      await readBody(req);
+      const save = await db.getSave(userId);
+      if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
+      const had = save.pendingRecruit && save.pendingRecruit.id;
+      save.pendingRecruit = null;
+      await db.putSave(userId, save);
+      if (had) await db.logEvent(userId, 'boate-recruit-decline', { recruit: had });
+      return sendJson(res, 200, { ok: true });
     }
     if (url.pathname === '/api/event/posto-heal' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      const body = await readBody(req);
-      const cost = rules.postoHealCost(body.level);
+      await readBody(req);
+      const save = await db.getSave(userId);
+      if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
+      // Custo pelo nível MÁXIMO da equipe (fundador + recrutas), não
+      // do lutador em campo: trocar para um recruta mais fraco antes de
+      // clicar não abaixa o preço da cura de toda a equipe (M3).
+      let maxLevel = save.level || 2;
+      if (save.charState) Object.keys(save.charState).forEach(id => {
+        const st = save.charState[id];
+        if (st && Number.isInteger(st.level) && st.level > maxLevel) maxLevel = st.level;
+      });
+      const cost = rules.postoHealCost(maxLevel);
+      const gold = Number.isInteger(save.gold) ? save.gold : 0;
       // O Soro só existe quando a cura é paga e o jogador não tem ouro:
       // o servidor confirma a condição em vez de confiar no cliente.
-      const soro = cost > 0 && (body.gold || 0) < cost;
-      await db.logEvent(userId, 'posto-heal', { level: body.level, cost, soro });
-      return sendJson(res, 200, { ok: true, cost, soro });
+      const soro = cost > 0 && gold < cost;
+      if (cost > 0 && !soro) save.gold = gold - cost;
+      save.hp = null;
+      if (save.charState) Object.keys(save.charState).forEach(id => { if (save.charState[id]) save.charState[id].hp = null; });
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'posto-heal', { level: maxLevel, cost, soro });
+      return sendJson(res, 200, { ok: true, cost, soro, gold: save.gold });
     }
     if (url.pathname === '/api/rmt/list' && req.method === 'GET') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       const rows = await db.listOpenListings();
-      return sendJson(res, 200, { listings: rows });
+      // O cliente precisa saber o que é meu (mine) e os detalhes do
+      // anúncio (bônus do item / id do membro) para renderizar a lista.
+      const listings = rows.map(r => {
+        const payload = parseListingPayload(r);
+        const out = { id: r.id, kind: r.kind, name: r.name, price: Number(r.price_pix), mine: r.user_id === userId, seller: r.user_id === userId ? 'Você' : 'Outro jogador' };
+        if (r.kind === 'item' && payload.item) { out.bonus = payload.item.bonus; out.map = 'mapa de farm'; }
+        if (r.kind === 'member' && payload.member && payload.member.recruit) {
+          out.memberId = payload.member.recruit.id;
+          const cs = payload.member.charState || {};
+          if (Number.isInteger(cs.level)) out.level = cs.level;
+        }
+        return out;
+      });
+      return sendJson(res, 200, { listings });
     }
     if (url.pathname === '/api/rmt/announce' && req.method === 'POST') {
       const userId = await authedUserId(req);
@@ -169,24 +497,74 @@ const server = http.createServer(async (req, res) => {
       const buffName = String(body.name || '').trim().toLowerCase();
       if (SHOP_BUFF_NAMES.includes(buffName)) return sendJson(res, 400, { error: 'buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos nem anunciados' });
       if (body.kind !== 'item' && body.kind !== 'member') return sendJson(res, 400, { error: 'só drops de mapa e membros da equipe podem ser anunciados — buffs do Shop não' });
+      // M12: preço precisa ser número finito, maior que zero e com
+      // teto (R$ 5.000). Antes, pricePix:"abc" passava (NaN <= 0 é
+      // false) e o Postgres aceitava NaN em DOUBLE PRECISION.
+      const price = Number(body.pricePix);
+      if (!Number.isFinite(price) || price <= 0 || price > rules.RMT_PRICE_CAP) return sendJson(res, 400, { error: 'preço em Pix inválido — de R$ 0,01 a R$ 5.000,00' });
+      let payload;
       if (body.kind === 'item') {
-        const realDrop = rules.MAPS.some(m => m.drop && m.drop.name.toLowerCase() === buffName);
-        if (!realDrop) return sendJson(res, 400, { error: 'só drops de mapa podem ser anunciados' });
-      }
-      if (body.kind === 'member') {
+        const dropName = Object.keys(rules.DROP_BY_NAME).find(n => n.toLowerCase() === buffName);
+        if (!dropName) return sendJson(res, 400, { error: 'só drops de mapa podem ser anunciados' });
+        const inv = Array.isArray(save.inventory) ? save.inventory : [];
+        const idx = inv.findIndex(i => i && i.name === dropName);
+        if (idx < 0) return sendJson(res, 400, { error: 'este item não está na sua mochila' });
+        const equipped = Array.isArray(save.equipped) ? save.equipped : [];
+        if (equipped.some(i => i && i.name === dropName)) return sendJson(res, 400, { error: 'item equipado não pode ser anunciado — desequipe primeiro' });
+        payload = { item: { name: dropName, bonus: rules.DROP_BY_NAME[dropName] } };
+      } else {
         const inTeam = Array.isArray(save.recruits) && save.recruits.some(r => r && r.id === body.memberId);
         if (!inTeam) return sendJson(res, 400, { error: 'só membros da sua equipe podem ser anunciados' });
+        if (save.starterId === body.memberId) return sendJson(res, 400, { error: 'o fundador não pode ser anunciado' });
+        // M12: membro em campo não pode ser anunciado.
+        if (save.fighter && save.fighter.id === body.memberId) return sendJson(res, 400, { error: 'o membro em campo não pode ser anunciado — troque de personagem primeiro' });
+        const rIdx = save.recruits.findIndex(r => r && r.id === body.memberId);
+        const recruit = save.recruits[rIdx];
+        const charState = (save.charState && save.charState[body.memberId]) || null;
+        payload = { member: { recruit, charState } };
       }
-      // Regra do Lucas: item só anuncia desequipado, na bolsa.
-      // O cliente envia equipped=false; o servidor confere o save.
-      if (body.kind === 'item' && body.equipped) return sendJson(res, 400, { error: 'item equipado não pode ser anunciado — desequipe primeiro' });
-      if (!body.pricePix || Number(body.pricePix) <= 0) return sendJson(res, 400, { error: 'preço em Pix obrigatório e maior que zero' });
-      if (body.kind === 'member' && save.starterId === body.memberId) return sendJson(res, 400, { error: 'o fundador não pode ser anunciado' });
+      // Sem anúncio duplicado do mesmo item/personagem.
+      const mine = await db.listUserListings(userId);
+      const dup = mine.some(l => {
+        if (l.kind !== body.kind) return false;
+        if (body.kind === 'item') return String(l.name).toLowerCase() === buffName;
+        try { const p = JSON.parse(l.payload_json || '{}'); return p.member && p.member.recruit && p.member.recruit.id === body.memberId; } catch { return false; }
+      });
+      if (dup) return sendJson(res, 400, { error: 'você já tem um anúncio aberto para este item/personagem' });
+      // M9: RESERVA — tira o item/membro do save do vendedor e guarda
+      // no anúncio. Sem isso, o mesmo item podia ser anunciado 2x,
+      // vendido e continuar equipado/em uso. A reserva volta no
+      // cancelamento e sai do anúncio na entrega.
+      if (body.kind === 'item') {
+        const inv = Array.isArray(save.inventory) ? save.inventory : [];
+        inv.splice(inv.findIndex(i => i && i.name === payload.item.name), 1);
+      } else {
+        save.recruits.splice(save.recruits.findIndex(r => r && r.id === body.memberId), 1);
+        if (save.charState) delete save.charState[body.memberId];
+      }
+      await db.putSave(userId, save);
       // Chave Pix do vendedor (opcional por enquanto): é para onde o
       // repasse vai depois da venda. Guardada no anúncio, nunca exibida
       // para outros jogadores — só o dono vê no painel de repasses.
-      const id = await db.createListing(userId, { kind: body.kind, name: body.name, pricePix: Number(body.pricePix), payload: body.payload || {}, sellerPixKey: body.sellerPixKey || '' });
+      const id = await db.createListing(userId, { kind: body.kind, name: body.kind === 'item' ? payload.item.name : (payload.member.recruit.name || body.name), pricePix: price, payload, sellerPixKey: body.sellerPixKey || '' });
+      await db.logEvent(userId, 'rmt-announce', { listingId: id, kind: body.kind, price });
       return sendJson(res, 200, { ok: true, id });
+    }
+    // Vendedor cancela o próprio anúncio aberto: a reserva volta para
+    // o save dele e o anúncio morre (não volta a 'open' — para vender
+    // de novo, anuncia outra vez).
+    if (url.pathname === '/api/rmt/cancel-listing' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const body = await readBody(req);
+      const listing = await db.getListingById(body.listingId);
+      if (!listing) return sendJson(res, 404, { error: 'anúncio não encontrado' });
+      if (listing.user_id !== userId) return sendJson(res, 403, { error: 'só o vendedor cancela o próprio anúncio' });
+      if (listing.status !== 'open') return sendJson(res, 400, { error: 'só anúncio aberto pode ser cancelado', status: listing.status });
+      await restoreReservedToSeller(listing, parseListingPayload(listing));
+      await db.setListingStatus(listing.id, 'cancelled');
+      await db.logEvent(userId, 'rmt-cancel-listing', { listingId: listing.id });
+      return sendJson(res, 200, { ok: true, id: listing.id, status: 'cancelled' });
     }
     // --- RMT via Pix com escrow (o jogo no meio) ---
     // Enquanto PIX_ENABLED não for "1" (e PIX_KEY não estiver no
@@ -224,16 +602,34 @@ const server = http.createServer(async (req, res) => {
       if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo vê os repasses — falta configurar RMT_OWNER_USER_ID no Render' });
       return sendJson(res, 200, await db.listPayouts());
     }
-    const saleAction = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/(mark-paid|mark-delivered|queue-payout|mark-payout)$/);
+    const saleAction = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/(mark-paid|mark-delivered|queue-payout|mark-payout|cancel)$/);
     if (saleAction && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo marca os passos da venda' });
       const sale = await db.getSale(saleAction[1]);
       if (!sale) return sendJson(res, 404, { error: 'venda não encontrada' });
-      const next = { 'mark-paid': 'pago', 'mark-delivered': 'entregue', 'queue-payout': 'repasse_pendente', 'mark-payout': 'repassado' }[saleAction[2]];
+      const next = { 'mark-paid': 'pago', 'mark-delivered': 'entregue', 'queue-payout': 'repasse_pendente', 'mark-payout': 'repassado', 'cancel': 'cancelado' }[saleAction[2]];
       if (!rmtPix.canTransition(sale.status, next)) return sendJson(res, 400, { error: `não dá para ir de "${sale.status}" para "${next}"`, status: sale.status });
       const body = await readBody(req);
+      if (saleAction[2] === 'mark-delivered') {
+        // M9: a entrega TRANSFERE o item/personagem reservado no
+        // anúncio para o save do comprador — antes só mudava o status.
+        const listing = await db.getListingById(sale.listing_id);
+        if (!listing) return sendJson(res, 400, { error: 'anúncio da venda não encontrado' });
+        const delivered = await deliverReservedToBuyer(sale, parseListingPayload(listing));
+        if (delivered.error) return sendJson(res, 400, { error: delivered.error });
+        await db.setListingStatus(listing.id, 'sold');
+      }
+      if (saleAction[2] === 'cancel') {
+        // m20: cancelar a venda devolve a reserva ao vendedor e mata
+        // o anúncio (nunca fica 'open' com a reserva fora do save).
+        const listing = await db.getListingById(sale.listing_id);
+        if (listing) {
+          await restoreReservedToSeller(listing, parseListingPayload(listing));
+          await db.setListingStatus(listing.id, 'cancelled');
+        }
+      }
       await db.updateSaleStatus(sale.id, next, { payoutNote: body.payoutNote });
       await db.logEvent(userId, 'rmt-sale-' + next, { saleId: sale.id });
       return sendJson(res, 200, { ok: true, saleId: sale.id, status: next });
@@ -243,7 +639,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: 'rota não encontrada' });
   } catch (e) {
     console.error(e);
-    return sendJson(res, 500, { error: e.message });
+    // m21: nunca expor detalhe interno (e.message) no JSON de erro.
+    return sendJson(res, 500, { error: 'erro interno — tente de novo' });
   }
 });
 

@@ -11,16 +11,28 @@
 //  5. AUTO-ENTRADA: com sessão válida E save com fundador, pula a
 //     tela de login e entra direto no jogo (o callback do Google
 //     voltava para a tela de login e exigia clicar "Ir pra intro").
-//  7. SESSÃO PERSISTENTE: o /api/save é tentado de novo quando a rede
+//  6. SESSÃO PERSISTENTE: o /api/save é tentado de novo quando a rede
 //     falha (o plano gratuito do Render dorme após 15 min parado e a
 //     primeira tentativa pode cair no servidor acordando — sem retry o
 //     jogo caía na tela de login e o jogador tinha que clicar no Google
 //     de novo toda vez). Um 401 é "sem sessão" de verdade e não retenta.
 //     Enquanto retenta, mostra "acordando o servidor..." no login.
-//  8. ENTRADA NO MAPA SEM FLASH VERDE: na auto-entrada, espera o fundo
+//  7. ENTRADA NO MAPA SEM FLASH VERDE: na auto-entrada, espera o fundo
 //     do mapa e os sprites do lutador/inimigo terminarem de carregar
 //     (até 5 s) antes de chamar startGame — antes o mapa abria com o
 //     fundo verde de fallback (#14210f) enquanto o .webp carregava.
+//  8. AUTORIDADE DO SERVIDOR (window.BTI): drops, tickets, recrutas,
+//     entrada na Boate, cura no Posto e RMT rolam no servidor
+//     (/api/event/*, /api/rmt/*) — o jogo chama BTI.loot(),
+//     BTI.enterBoate(), BTI.exitBoate(), BTI.acceptRecruit(),
+//     BTI.declineRecruit(), BTI.postoHeal() e BTI.announce() em vez de
+//     rolar no cliente. Ver server/FRONTEND_HOOKS.md com os pontos
+//     exatos a trocar no front.
+//  9. SAVE COM FILA/RETRY: saveNow() retenta erro de rede e erro HTTP
+//     (até 5x, com backoff) e mostra um aviso visível se o save falhar
+//     de vez — antes, um save rejeitado sumia em silêncio.
+// 10. ERRO DE LOGIN: se o callback do Google falhar, o servidor volta
+//     para /?login=erro e o login mostra "o login falhou, tente de novo".
 (function () {
   'use strict';
   var hydrating = true; // true até a hidratação terminar: nada salva por cima do save do servidor antes disso
@@ -38,15 +50,75 @@
   function arr(v) { return Array.isArray(v) ? v : []; }
   function obj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
 
+  // m23: o clique no botão Google é interceptado na CAPTURA, no
+  // document — antes de chegar ao botão. Com stopImmediatePropagation
+  // aqui, o listener original do jogo no mesmo botão (que abriria a
+  // intro simulada) nunca roda: a ordem entre os dois não importa mais.
+  if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('#googleBtn') : null;
+      if (!t) return;
+      ev.preventDefault();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      window.location.href = '/api/auth/google';
+    }, true);
+  }
+
   function saveNow() {
-    if (hydrating) return; // save do servidor ainda não foi lido: não apagar com o S zerado
-    if (typeof window.S === 'undefined' || !window.S || !window.S.fighter) return;
+    if (hydrating) return Promise.resolve(false); // save do servidor ainda não foi lido: não apagar com o S zerado
+    if (typeof window.S === 'undefined' || !window.S || !window.S.fighter) return Promise.resolve(false);
+    if (saveInFlight) return saveInFlight; // já tem um save (com retry) em andamento: não empilha outro
+    var body;
     try { if (typeof window.saveFieldState === 'function') window.saveFieldState(); } catch (e) { /* segue sem sincronizar charState */ }
-    api('/api/save', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ save: window.S }),
-    }).catch(function () { /* sem rede: o jogo continua; o save tenta de novo em 30 s */ });
+    try { body = JSON.stringify({ save: window.S }); } catch (e) { return Promise.resolve(false); }
+    var attempt = 0;
+    function attemptSave() {
+      attempt++;
+      return api('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body,
+      }).then(function (r) {
+        // M17: erro HTTP também é falha de save (antes só erro de rede
+        // caía no catch — 400/401/500 sumiam em silêncio).
+        if (!r.ok) throw new Error('save HTTP ' + r.status);
+        return r.json().catch(function () { return {}; });
+      }).then(function () {
+        saveInFlight = null;
+        setSaveFail(null);
+        return true;
+      }).catch(function () {
+        if (attempt >= 5) {
+          saveInFlight = null;
+          setSaveFail('⚠ O save falhou — seu progresso pode se perder se fechar a aba. O jogo tenta de novo sozinho em 30 s.');
+          return false;
+        }
+        setSaveFail('⚠ Save falhou — tentando de novo (' + attempt + '/5)...');
+        var wait = Math.min(8000, 1000 * Math.pow(2, attempt - 1));
+        return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(attemptSave);
+      });
+    }
+    saveInFlight = attemptSave();
+    return saveInFlight;
+  }
+  // Aviso visível de falha de save (canto inferior direito; some no próximo save OK).
+  var saveFailEl = null;
+  var saveInFlight = null; // promise do save em andamento (coalesce)
+  function setSaveFail(msg) {
+    if (typeof document === 'undefined' || !document || typeof document.createElement !== 'function') return;
+    if (msg) {
+      if (!saveFailEl) {
+        saveFailEl = document.createElement('div');
+        saveFailEl.id = 'serverSaveFail';
+        saveFailEl.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;max-width:320px;padding:10px 12px;border-radius:8px;background:#5b1a1a;color:#ffe1e1;font:13px/1.5 Rubik,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.5)';
+        if (document.body && document.body.appendChild) document.body.appendChild(saveFailEl);
+      }
+      saveFailEl.textContent = msg;
+    } else if (saveFailEl) {
+      if (saveFailEl.remove) saveFailEl.remove();
+      saveFailEl = null;
+    }
   }
   // Ao fechar a aba, o fetch comum pode morrer antes de sair: sendBeacon tem mais chance de chegar.
   function saveOnUnload() {
@@ -84,13 +156,21 @@
   //   { ok: true, save: {...} }  = sessão válida, com save
   //   { ok: true, save: null }   = sessão válida, sem save (novo jogador)
   //   { ok: false }              = sem sessão (401) — fica no login
-  // Retry só em erro de rede (servidor gratuito acordando): um 401
-  // volta na hora, sem retentar. Até 6 tentativas (~25 s no total).
+  // Retry em erro de rede E em HTTP 502/503/504 (servidor gratuito
+  // acordando): um 401 volta na hora, sem retentar. Até 6 tentativas (~25 s no total).
   function loadSave(attempt) {
     attempt = attempt || 1;
     return api('/api/save').then(function (r) {
-      if (!r.ok) return { ok: false, save: null };
-      return r.json().then(function (d) { return { ok: true, save: d && d.save ? d.save : null }; });
+      if (r.ok) return r.json().then(function (d) { return { ok: true, save: d && d.save ? d.save : null }; });
+      // M10: 502/503/504 (Render Free acordando) retentam como erro de
+      // rede — antes, só o .catch retentava e um 502 caía no login.
+      if ((r.status === 502 || r.status === 503 || r.status === 504) && attempt < 6) {
+        setLoginStatus('⏳ Acordando o servidor... tentando de novo (' + attempt + '/6)');
+        var wait = Math.min(8000, 1000 * Math.pow(2, attempt - 1));
+        return new Promise(function (resolve) { setTimeout(resolve, wait); })
+          .then(function () { return loadSave(attempt + 1); });
+      }
+      return { ok: false, save: null };
     }).catch(function (err) {
       if (attempt >= 6) return { ok: false, save: null };
       setLoginStatus('⏳ Acordando o servidor... tentando de novo (' + attempt + '/6)');
@@ -99,6 +179,141 @@
         .then(function () { return loadSave(attempt + 1); });
     });
   }
+
+  // --- Hooks de autoridade do servidor (window.BTI) ---
+  // O jogo (game/index.html) DEVE chamar estes hooks em vez de rolar
+  // drop/ticket/recruta e anunciar RMT no cliente — ver
+  // server/FRONTEND_HOOKS.md com os pontos exatos a trocar no front.
+  // Cada hook chama o endpoint autoritativo e aplica o resultado no S;
+  // o próximo saveNow persiste o mesmo estado no servidor.
+  function btiPost(path, body) {
+    return api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) {
+        return r.json().then(function (d) { return { status: r.status, ok: r.ok, data: d }; })
+          .catch(function () { return { status: r.status, ok: r.ok, data: {} }; });
+      });
+  }
+  window.BTI = {
+    saveNow: saveNow,
+    // Saque: o servidor rola drop/ticket (com as Luvas do save do
+    // servidor) e já guarda o resultado; o cliente só mostra.
+    loot: function (mapId) {
+      return btiPost('/api/event/loot', { mapId: mapId || (window.S && window.S.map && window.S.map.id) }).then(function (res) {
+        var d = res.data || {};
+        if (!res.ok || !window.S) return d;
+        if (d.drop) { if (!Array.isArray(window.S.inventory)) window.S.inventory = []; window.S.inventory.push(d.drop); }
+        if (typeof d.sinceDrop === 'number') window.S.sinceDrop = d.sinceDrop;
+        if (d.ticket) window.S.tickets = d.tickets;
+        return d;
+      });
+    },
+    // Entrada na Boate: o servidor confere nível/ticket no save e
+    // consome 1 ticket. Sem ticket ou abaixo do Nv. 20, barra (403).
+    enterBoate: function () {
+      return btiPost('/api/event/boate-enter', {}).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && window.S && typeof d.tickets === 'number') window.S.tickets = d.tickets;
+        return d;
+      });
+    },
+    // Saída da Boate: o servidor rola o recruta (com a Aura do save do
+    // servidor) e o deixa PENDENTE — ele só entra na equipe se o
+    // jogador aceitar na janela da máfia (BTI.acceptRecruit).
+    exitBoate: function (stayedMs) {
+      return btiPost('/api/event/boate-exit', { stayedMs: stayedMs }).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && d.recruit && window.S) window.__pendingRecruit = d.recruit;
+        return d;
+      });
+    },
+    // Aceitar o recruta pendente: o servidor o põe na equipe com os
+    // stats sorteados dele. Recusar dispensa sem entrar.
+    acceptRecruit: function () {
+      return btiPost('/api/event/boate-recruit-accept', {}).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && d.recruit && window.S) {
+          // O recruta entra no nível do fundador (mín. Nv. 20) — o
+          // servidor já guardou esse nível no save; aqui só espelha.
+          var entryLevel = (typeof window.recruitEntryLevel === 'function') ? window.recruitEntryLevel() : 20;
+          var cat = (typeof window.recruitById === 'function') ? window.recruitById(d.recruit.id) : null;
+          if (!Array.isArray(window.S.recruits)) window.S.recruits = [];
+          var entry = { id: d.recruit.id, name: d.recruit.name, level: entryLevel };
+          if (cat) {
+            entry.role = cat.role; entry.rarity = cat.rarity; entry.combat = cat.combat;
+            entry.weapon = cat.weapon; entry.img = cat.img; entry.dmg = cat.dmg;
+          }
+          window.S.recruits.push(entry);
+          if (!window.S.charState) window.S.charState = {};
+          window.S.charState[d.recruit.id] = { level: entryLevel, xp: 0, hp: null, rolledStats: d.recruit.rolledStats, baseStats: d.recruit.baseStats };
+          window.__pendingRecruit = null;
+        }
+        return d;
+      });
+    },
+    // Lote de saques do farm minimizado: o servidor rola N saques e
+    // devolve os drops/tickets; o cliente só aplica no S.
+    lootBatch: function (count) {
+      return btiPost('/api/event/loot-batch', { count: count, mapId: (window.S && window.S.map && window.S.map.id) }).then(function (res) {
+        var d = res.data || {};
+        if (!res.ok || !window.S) return d;
+        (d.drops || []).forEach(function (drop) {
+          if (!Array.isArray(window.S.inventory)) window.S.inventory = [];
+          window.S.inventory.push(drop);
+        });
+        if (typeof d.sinceDrop === 'number') window.S.sinceDrop = d.sinceDrop;
+        if (typeof d.ticketsTotal === 'number') window.S.tickets = d.ticketsTotal;
+        return d;
+      });
+    },
+    declineRecruit: function () {
+      return btiPost('/api/event/boate-recruit-decline', {}).then(function (res) {
+        if (res.ok) window.__pendingRecruit = null;
+        return res.data || {};
+      });
+    },
+    // Cura no Posto: o servidor cobra (ou dá o Soro) pelo nível do
+    // fundador e cura a equipe toda.
+    postoHeal: function () {
+      return btiPost('/api/event/posto-heal', {}).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && window.S) {
+          if (typeof d.gold === 'number') window.S.gold = d.gold;
+          window.S.hp = null;
+          if (window.S.charState) Object.keys(window.S.charState).forEach(function (id) { if (window.S.charState[id]) window.S.charState[id].hp = null; });
+        }
+        return d;
+      });
+    },
+    listRmt: function () { return api('/api/rmt/list').then(function (r) { return r.json(); }); },
+    // Anúncio RMT: só via servidor (reserva o item/membro no anúncio).
+    announce: function (kind, name, memberId, pricePix, sellerPixKey) {
+      return btiPost('/api/rmt/announce', { kind: kind, name: name, memberId: memberId, pricePix: pricePix, sellerPixKey: sellerPixKey }).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && window.S) {
+          if (kind === 'item' && Array.isArray(window.S.inventory)) {
+            var idx = -1;
+            for (var i = 0; i < window.S.inventory.length; i++) if (window.S.inventory[i] && window.S.inventory[i].name === name) { idx = i; break; }
+            if (idx >= 0) window.S.inventory.splice(idx, 1);
+          }
+          if (kind === 'member' && Array.isArray(window.S.recruits)) {
+            window.S.recruits = window.S.recruits.filter(function (r) { return r && r.id !== memberId; });
+            if (window.S.charState) delete window.S.charState[memberId];
+          }
+        }
+        return d;
+      });
+    },
+    buyRmt: function (listingId) { return btiPost('/api/rmt/buy', { listingId: listingId }).then(function (res) { return res.data; }); },
+    cancelListing: function (listingId) { return btiPost('/api/rmt/cancel-listing', { listingId: listingId }).then(function (res) { return res.data; }); },
+    // VIP de teste: 24 h, uma vez por conta, registrado no servidor.
+    trialVip: function () {
+      return btiPost('/api/vip/trial', {}).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && window.S) { window.S.vip = true; window.S.vipTrialUntil = d.vipTrialUntil; }
+        return d;
+      });
+    },
+  };
 
   // Espera o fundo do mapa e os sprites do lutador/inimigo carregarem
   // antes de entrar no mapa (no máximo 5 s — depois entra mesmo assim,
@@ -246,13 +461,9 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     removeTestButtons();
-    var gb = document.getElementById('googleBtn');
-    if (gb) {
-      gb.addEventListener('click', function (ev) {
-        ev.preventDefault(); ev.stopPropagation();
-        window.location.href = '/api/auth/google';
-      }, true);
-    }
+    // Se o callback do Google falhou, o servidor volta para
+    // /?login=erro — mostra o aviso se não houver sessão válida.
+    var loginFailed = ((window.location && window.location.search) || '').indexOf('login=erro') >= 0;
     // Carrega o save do servidor e decide a tela inicial:
     //   save com fundador -> espera os assets do mapa e entra direto no jogo;
     //   sessão válida sem fundador -> direto para a escolha do fundador;
@@ -268,6 +479,12 @@
           waitForMapAssets().then(function () {
             setLoginStatus(null);
             window.startGame();
+            // Recruta pendente da Boate (saiu sem aceitar/recusar):
+            // reabre a janela da máfia para decidir.
+            if (save.pendingRecruit && save.pendingRecruit.id && typeof window.recruitById === 'function' && typeof window.openCaravanaWindow === 'function') {
+              var entry = window.recruitById(save.pendingRecruit.id);
+              if (entry) { window.__caravanaFromServer = true; window.openCaravanaWindow(entry); }
+            }
           });
           return;
         }
@@ -276,6 +493,8 @@
       if (save) window.__serverSave = save;
       if (data && data.ok && typeof window.show === 'function') {
         window.show('chooseScreen');
+      } else if (loginFailed) {
+        setLoginStatus('⚠ O login com o Google falhou — tente de novo.');
       }
     }).catch(function () { hydrating = false; setLoginStatus(null); });
     setInterval(saveNow, 30000);

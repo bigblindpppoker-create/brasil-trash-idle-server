@@ -172,6 +172,16 @@ function initDb() {
       try { sqliteDb.exec('ALTER TABLE listings ADD COLUMN seller_pix_key TEXT NOT NULL DEFAULT \'\''); } catch { /* já existe */ }
     }
   })();
+  // M18: falha na inicialização NÃO fica cacheada — limpa a promise (e
+  // os handles) para a próxima chamada tentar de novo (ex.: Postgres
+  // acordando). Sem isso, um erro transitório deixava o servidor sem
+  // banco até reiniciar o processo.
+  initPromise = initPromise.catch((e) => {
+    initPromise = null;
+    pgPool = null;
+    sqliteDb = null;
+    throw e;
+  });
   return initPromise;
 }
 
@@ -365,9 +375,18 @@ async function listPayouts() {
 async function listOpenListings() {
   await initDb();
   if (USE_PG) {
-    return pgQuery("SELECT id, kind, name, price_pix, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100", []);
+    return pgQuery("SELECT id, user_id, kind, name, price_pix, payload_json, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100", []);
   }
-  return sqliteDb.prepare("SELECT id, kind, name, price_pix, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100").all();
+  return sqliteDb.prepare("SELECT id, user_id, kind, name, price_pix, payload_json, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100").all();
+}
+// Anúncios de um vendedor (abertos ou reservados) — para barrar anúncio
+// duplicado do mesmo item/personagem (M9).
+async function listUserListings(userId) {
+  await initDb();
+  if (USE_PG) {
+    return pgQuery("SELECT id, kind, name, price_pix, payload_json, status, created_at FROM listings WHERE user_id = $1 AND status IN ('open', 'reserved') ORDER BY created_at DESC LIMIT 100", [userId]);
+  }
+  return sqliteDb.prepare("SELECT id, kind, name, price_pix, payload_json, status, created_at FROM listings WHERE user_id = ? AND status IN ('open', 'reserved') ORDER BY created_at DESC LIMIT 100").all(userId);
 }
 
 module.exports = {
@@ -375,6 +394,6 @@ module.exports = {
   USE_PG,
   initDb,
   createUser, findUserByGoogleSub, findUserById, getSave, putSave,
-  createSession, userIdForToken, logEvent, createListing, listOpenListings,
+  createSession, userIdForToken, logEvent, createListing, listOpenListings, listUserListings,
   getListingById, setListingStatus, createSale, getSale, updateSaleStatus, listPayouts,
 };

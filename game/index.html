@@ -36,9 +36,6 @@ img.pixel{image-rendering:pixelated}
 .btn:hover{filter:brightness(1.1)}
 .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
 .btn.gold{background:var(--gold);color:#231a00}
-.btn.test{background:#2b2103;color:var(--gold);border:1px dashed var(--gold);display:none!important}
-.btn.test:hover{background:#3a2d05}
-.testbanner{max-width:720px;margin:14px auto 0;background:#2b2103;border:1px dashed var(--gold);border-radius:12px;padding:12px 16px;color:#fde68a;font-size:14.5px;line-height:1.55;text-align:center}
 .btn.danger{background:#3a1113;color:#fca5a5;border:1px solid #7f1d1d}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.small{padding:9px 14px;font-size:14px;min-height:40px}
@@ -158,18 +155,6 @@ aside h2:not(:first-child){margin-top:22px}
    "Ir pra campo", que troca o personagem do mapa pelo escolhido */
 .team-row.in-field{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .team-switch-btn{flex:none;font-size:11px;padding:7px 9px;white-space:nowrap}
-/* ---------- TESTE TEMPORÁRIO — janela dos 18 membros da máfia ----------
-   Abre pelo botão temporário "Testar os 18 da máfia": grade com os 18,
-   cada cartão com arte, raridade, estilo de luta, stats e as ações de
-   teste (por na equipe/em campo, tirar da equipe) */
-#testCaravanaDialog{max-width:880px;width:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow-y:auto}
-.test-recruit-note{font-size:14px;color:#d6c7b2;line-height:1.6;margin:0 0 14px}
-.test-recruit-note b{color:#fff}
-.test-recruit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.test-recruit-card{cursor:default}
-.test-recruit-free{font-family:"Press Start 2P",monospace;font-size:8px;line-height:1.6;color:#9aa79c}
-.test-recruit-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
-.test-recruit-actions .btn{min-height:40px}
 .registry-sub{font-family:"Press Start 2P",monospace;font-size:12px;line-height:1.7;color:var(--gold);margin:24px 0 4px}
 .boate-cand.clickable{cursor:pointer}
 .boate-cand.clickable:hover{border-color:var(--gold)}
@@ -806,7 +791,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     <p class="warn hidden" id="nameWarn" role="alert">Crie seu nome de usuário (mínimo 2 letras) pra liberar a escolha do lutador.</p>
   </div>
   <p class="tagline" style="margin-bottom:0">Escolha o <b style="color:#fca5a5">fundador da sua máfia</b> com sabedoria: é <b style="color:#fca5a5">1 entre os 4, pra sempre</b>. Sem troca, sem desbloquear os outros.</p>
-  <div class="testbanner hidden" id="testModeBanner">🧪 <b>Modo teste temporário:</b> escolha outro lutador e confirme pra testar — você volta pro jogo com ele <b>sem apagar</b> nível, XP, ouro e abates. É só pra testar os 4 agora; pros players de verdade a escolha continua permanente, sem troca.</div>
   <p class="fighter-lock-note" id="fighterLockNote">🔒 Crie seu nome de usuário acima pra liberar a escolha do lutador.</p>
   <div class="fighters locked" id="fighterGrid" aria-disabled="true"></div>
   <p class="warn hidden" id="chooseWarn">Selecione um lutador pra continuar.</p>
@@ -940,8 +924,8 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
               <div class="potion-stage spot-teal"><div class="potion-spot"></div><svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Garrafa de gin em pixel art, verde-azulada com tampa dourada e ramo de zimbro ao lado"><rect x="19" y="6" width="3" height="3" fill="#000000"/><rect x="20" y="7" width="1" height="1" fill="#60a5fa"/><rect x="18" y="10" width="3" height="3" fill="#000000"/><rect x="19" y="11" width="1" height="1" fill="#93c5fd"/><rect x="20" y="13" width="3" height="3" fill="#000000"/><rect x="21" y="14" width="1" height="1" fill="#60a5fa"/><rect x="20" y="9" width="1" height="5" fill="#166534"/><rect x="9" y="1" width="5" height="3" fill="#000000"/><rect x="10" y="1" width="3" height="2" fill="#f5c542"/><rect x="8" y="4" width="7" height="2" fill="#000000"/><rect x="9" y="4" width="5" height="1" fill="#0f766e"/><rect x="9" y="6" width="5" height="3" fill="#000000"/><rect x="10" y="6" width="3" height="3" fill="#134e4a"/><rect x="6" y="9" width="11" height="13" fill="#000000"/><rect x="7" y="10" width="9" height="11" fill="#0f766e"/><rect x="7" y="18" width="9" height="3" fill="#115e59"/><rect x="8" y="11" width="1" height="9" fill="#5eead4"/><rect x="7" y="13" width="9" height="5" fill="#f5efe0"/><rect x="7" y="14" width="9" height="1" fill="#0f766e"/><rect x="9" y="16" width="1" height="1" fill="#3730a3"/><rect x="12" y="16" width="1" height="1" fill="#3730a3"/></svg><div class="potion-pedestal"></div></div>
               <p class="potion-owned">você tem <b>×0</b></p>
               <h3 class="potion-name">GIN</h3>
-              <p class="potion-heal">cura 50% do HP máximo</p>
-              <p class="potion-price"><svg width="15" height="15" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="3" width="14" height="18" fill="#000"/><rect x="4" y="5" width="16" height="14" fill="#000"/><rect x="7" y="5" width="10" height="14" fill="#f5c542"/><rect x="6" y="7" width="12" height="10" fill="#f5c542"/><rect x="9" y="8" width="6" height="8" fill="#d97706"/><rect x="8" y="6" width="2" height="3" fill="#fde68a"/></svg>2.500 <span>/un.</span></p>
+              <p class="potion-heal">cura 50% do HP máximo · preço acompanha seu HP</p>
+              <p class="potion-price"><svg width="15" height="15" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="3" width="14" height="18" fill="#000"/><rect x="4" y="5" width="16" height="14" fill="#000"/><rect x="7" y="5" width="10" height="14" fill="#f5c542"/><rect x="6" y="7" width="12" height="10" fill="#f5c542"/><rect x="9" y="8" width="6" height="8" fill="#d97706"/><rect x="8" y="6" width="2" height="3" fill="#fde68a"/></svg><span class="potion-price-val">2.500</span> <span>/un.</span></p>
               <div class="qty-row"><button class="qty-btn" type="button" data-act="minus" aria-label="Diminuir quantidade de Gin">−</button><input class="qty-val" type="text" inputmode="numeric" pattern="[0-9]*" value="1" maxlength="3" autocomplete="off" aria-label="Quantidade de Gin"><button class="qty-btn" type="button" data-act="plus" aria-label="Aumentar quantidade de Gin">+</button></div>
               <div class="qty-quick"><button type="button" data-act="x10">×10</button><button type="button" data-act="x100">×100</button><button type="button" data-act="max">Máx</button></div>
               <button class="btn potion-buy" type="button">Comprar <svg width="15" height="15" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="3" width="14" height="18" fill="#000"/><rect x="4" y="5" width="16" height="14" fill="#000"/><rect x="7" y="5" width="10" height="14" fill="#f5c542"/><rect x="6" y="7" width="12" height="10" fill="#f5c542"/><rect x="9" y="8" width="6" height="8" fill="#d97706"/><rect x="8" y="6" width="2" height="3" fill="#fde68a"/></svg><span class="buy-total">2.500</span></button>
@@ -1094,7 +1078,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       </div>
     </div>
 
-    <div class="shop-banner">⚡ <b>LOJA OFICIAL DOS DONOS:</b> aqui quem vende é a <b>própria máfia, pros players</b> — diferente do RMT, que é só player pra player. Os buffs são vendidos por <b>dinheiro real, via Pix</b>: <b>Luvas de Saque</b> (drops 2× mais fáceis fora da Boate — e com elas ativas <b>não pode entrar na Boate</b>), em pacotes de <b>1h, 2h e 3h</b>, e <b>Aura</b> (chance de recruta 2× maior na Boate), em pacote único de <b>20min por R$ 5,00</b>. O <b>Pix ainda está em construção</b>: nesta fase de testes, <b>nenhum valor é cobrado</b> e a ativação é grátis pra testar — os preços em R$ já são os oficiais.</div>
+    <div class="shop-banner">⚡ <b>LOJA OFICIAL DOS DONOS:</b> aqui quem vende é a <b>própria máfia, pros players</b> — diferente do RMT, que é só player pra player. Os buffs são vendidos por <b>dinheiro real, via Pix</b>: <b>Luvas de Saque</b> (drops 2× mais fáceis fora da Boate), em pacotes de <b>1h, 2h e 3h</b>, e <b>Aura</b> (chance de recruta 2× maior na Boate), em pacote único de <b>20min por R$ 5,00</b>. O <b>Pix ainda está em construção</b>: nesta fase de testes, <b>nenhum valor é cobrado</b> e a ativação é grátis pra testar — os preços em R$ já são os oficiais.</div>
 
     <div class="market-body">
       <aside class="market-cats" aria-label="Categorias de buffs do Shop">
@@ -1133,42 +1117,40 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <button class="registry-close" id="boateCloseBtn" type="button" aria-label="Fechar Boate e voltar pro jogo">✕</button>
     </div>
     <p class="boate-desc">A Boate é um <b>mapa específico</b>: aqui <b>só aparece inimigo</b> — nada de farm comum. Quem manda na porta é o Segurança da Boate, e é ele que você enfrenta na pista. Mas atenção: <b>não é derrotando inimigo que você recruta alguém</b> — o esquema da Boate é entrar, aguentar a briga lá dentro e sair vivo.</p>
-    <div class="boate-level-warn" role="alert"><span class="warn-title">⚠ BOATE · CADEADO Nv. 20 ⚠</span>🔒 <b>Bloqueada por nível:</b> a porta da Boate só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra (e nenhum ticket é gasto). O <b>indicado é entrar no mínimo Nv. 20+</b>. O Segurança da Boate é <b>Nv. 15</b>. Mesmo no Nv. 20+, entrar fraco é cair em segundos e <b>perder o ticket</b>: ao clicar em entrar com ticket, um <b>aviso</b> reforça que a entrada é <b>por sua conta e risco</b>. Farme nos mapas, suba bastante de nível e <b>só volte aqui quando estiver bem forte</b>.</div>
+    <div class="boate-level-warn" role="alert"><span class="warn-title">⚠ BOATE · CADEADO Nv. 20 ⚠</span>🔒 <b>Bloqueada por nível:</b> a porta da Boate só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra (e nenhum ticket é gasto). O <b>indicado é entrar no mínimo Nv. 20+</b>. O Segurança da Boate é <b>Nv. 15</b>. Mesmo no Nv. 20+, a visita exige sobreviver <b>12 min sem poção nem revive</b> — se cair, a contagem zera e você <b>perde o ticket</b>: ao clicar em entrar com ticket, um <b>aviso</b> reforça que a entrada é <b>por sua conta e risco</b>. Farme nos mapas, suba bastante de nível e <b>só volte aqui quando estiver bem forte</b>.</div>
     <div class="boate-ticket" role="status" aria-label="Seus Tickets da Boate">
       <svg width="34" height="34" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="7" width="20" height="10" fill="#000"/><rect x="3" y="8" width="18" height="8" fill="#f5c542"/><rect x="5" y="10" width="6" height="2" fill="#000"/><rect x="5" y="13" width="9" height="1" fill="#000"/><rect x="15" y="8" width="1" height="2" fill="#000"/><rect x="15" y="11" width="1" height="2" fill="#000"/><rect x="15" y="14" width="1" height="2" fill="#000"/><rect x="17" y="10" width="3" height="4" fill="#000"/><rect x="18" y="11" width="1" height="2" fill="#f5c542"/></svg>
-      <div><b>🎟 Ticket da Boate: <span id="boateTicketCount">0</span></b><small>A entrada na Boate é <b style="color:#fff">só com ticket e Nv. 20 de jogador</b> (o cadeado da porta) — cada entrada usa 1 ticket. O ticket cai como <b style="color:#fff">drop de 1 em 1.500 (0,067%)</b> nos saques dos <b style="color:#fff">mapas Nv. 10</b>: Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho.</small></div>
+      <div><b>🎟 Ticket da Boate: <span id="boateTicketCount">0</span></b><small>A entrada na Boate é <b style="color:#fff">só com ticket e Nv. 20 de jogador</b> (o cadeado da porta) — cada entrada usa 1 ticket. O ticket cai como <b style="color:#fff">drop de 1 em 800 (0,125%)</b> nos saques dos <b style="color:#fff">mapas Nv. 10</b>: Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho.</small></div>
     </div>
     <div class="boate-rules">
-      <p>💪 <b>Nível indicado: Nv. 20+.</b> O Segurança da Boate é <b>Nv. 15</b>, com HP 42. 🔒 <b>A porta é bloqueada por nível:</b> o cadeado só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra e <b>nenhum ticket é gasto</b>. E atenção: ao clicar em entrar com ticket, aparece um <b>aviso</b> — você pode <b>perder o ticket</b> se cair lá dentro, e entrar é <b>por sua conta e risco</b>. Trate a Boate como destino de quem já farmou muito e subiu de nível.</p>
-      <p>🎟 <b>Entrada só com ticket:</b> sem <b>Ticket da Boate</b> na mochila, a porta não abre. Farme nos <b>mapas Nv. 10</b> pra achar o ticket no saque (<b>1 em 1.500</b> por saque) — cada entrada na Boate <b>consome 1 ticket</b>.</p>
+      <p>💪 <b>Nível indicado: Nv. 20+.</b> O Segurança da Boate é <b>Nv. 15</b>, com HP 290, DEF 22 e dano de 1 a 2 por golpe — um muro lento que bate devagar, mas a visita dura 12 min sem poção nem revive, e o HP vai caindo golpe a golpe. 🔒 <b>A porta é bloqueada por nível:</b> o cadeado só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra e <b>nenhum ticket é gasto</b>. E atenção: ao clicar em entrar com ticket, aparece um <b>aviso</b> — você pode <b>perder o ticket</b> se cair lá dentro, e entrar é <b>por sua conta e risco</b>. Trate a Boate como destino de quem já farmou muito e subiu de nível.</p>
+      <p>🎟 <b>Entrada só com ticket:</b> sem <b>Ticket da Boate</b> na mochila, a porta não abre. Farme nos <b>mapas Nv. 10</b> pra achar o ticket no saque (<b>1 em 800</b> por saque) — cada entrada na Boate <b>consome 1 ticket</b>.</p>
       <p>🪩 <b>Como funciona:</b> entre na Boate e <b>fique lá dentro por 12 minutos</b>, brigando e sobrevivendo <b>sem morrer</b> — esse é o tempo de permanência da Boate. Enquanto você estiver lá dentro, um <b>cronômetro no topo do mapa</b> mostra quanto tempo já ficou e quanto falta. Se morrer, a contagem <b>zera</b>.</p>
       <p>🚫 <b>Sem poção e sem revive:</b> lá dentro <b>não pode usar poção de vida</b> e <b>não pode usar reviver</b>. As automações de poção e de revive ficam pausadas enquanto você estiver na Boate — é só você, seu HP e a briga.</p>
-      <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 3%</b> cada · <b>Incomuns 1,5%</b> cada · <b>Raros 0,8%</b> cada · <b>Ultra Raros 0,2%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma.</p>
+      <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 5%</b> cada · <b>Incomuns 3%</b> cada · <b>Raros 2%</b> cada · <b>Ultra Raros 0,5%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma.</p>
       <p>👥 <b>Equipe de até 5:</b> quem entrar pra máfia ocupa um slot da equipe e fica <b>jogável</b>: no mapa fica sempre só 1 dos 5, e no painel EQUIPE (na esquerda do mapa) você troca quem está em campo pelo botão “Ir pra campo” — quem entra luta com os stats, o dano e o golpe próprio dele. Equipe cheia (5/5), não cabe mais ninguém.</p>
-      <p>⭐ <b>Entrada no Nv. 10:</b> os recrutas <b>desta Boate</b> já entram no time no <b>Nv. 10</b> — com o <b>XP total do Nv. 10</b> e o <b>HP, o dano e a DEF correspondentes ao Nv. 10</b>, não no Nv. 1. Daí pra frente, eles sobem de nível lutando, igual aos iniciais.</p>
+      <p>⭐ <b>Entrada no nível do fundador:</b> os recrutas <b>desta Boate</b> já entram no time no <b>nível do fundador</b> (no mínimo Nv. 20) — com o <b>XP total desse nível</b> e o <b>HP, o dano e a DEF correspondentes a ele</b>, não no Nv. 1 nem no Nv. 10. Daí pra frente, eles sobem de nível lutando, igual aos iniciais — e ganham <b>metade do XP</b> do personagem em campo mesmo quando estão no banco.</p>
       <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b> — quem viu sua briga e quer entrar pra máfia na saída vitoriosa.</p>
-      <p>✨ <b>Aura (Shop):</b> com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 3% → 6%).</p>
-      <p>🧤 <b>Luvas de Saque (Shop):</b> com as <b>Luvas de Saque</b> ativas, a porta <b>não abre</b> — elas são buff de farm fora da Boate e <b>não pode entrar na Boate</b> com elas valendo.</p>
+      <p>✨ <b>Aura (Shop):</b> com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 5% → 10%).</p>
+      <p>🧤 <b>Luvas de Saque (Shop):</b> as <b>Luvas de Saque</b> <b>não travam a Boate</b> — dá pra entrar com elas ativas, e Aura e Luvas coexistem. O efeito das Luvas só <b>não vale lá dentro</b>: na Boate não cai item nenhum, o único drop são os membros da equipe.</p>
     </div>
     <div class="boate-enemy">
       <img class="pixel" src="assets/seguranca-boate-front.png" alt="Segurança da Boate — inimigo da Boate em pixel art, de terno preto, óculos escuros e cassetete na mão">
       <div>
         <h3>SEGURANÇA DA BOATE · Nv. 15</h3>
-        <p>HP 42 · ATK 30 · DEF 22 · +200 XP e +350 de ouro por abate. Ele é um dos inimigos da pista — <b style="color:#fff">derrotar ele, por si só, não recruta ninguém</b>: o que conta é sobreviver lá dentro.</p>
+        <p>HP 290 · ATK 3 · DEF 22 · +380 XP e +350 de ouro por abate. Ele é um muro lento: <b style="color:#fff">bate devagar (1 a 2 de dano por golpe, um golpe a cada ~7s)</b>, mas tem HP alto e a visita dura 12 min sem poção nem revive. Derrotar ele, por si só, não recruta ninguém: o que conta é sobreviver lá dentro.</p>
       </div>
     </div>
-    <div class="testbanner hidden" style="max-width:none;margin:0 0 14px;text-align:left">🧪 <b>Teste temporário:</b> quer testar os 18 sem esperar o drop? Aperta no botão e coloca qualquer um deles <b>na equipe e em campo</b> na hora, pra testar o golpe e os stats. Pros players de verdade não muda nada: eles continuam vindo <b>só pelo drop da Boate</b>.<br><button class="btn test small testCaravanaBtn" type="button" style="margin-top:10px">🧪 Testar os 18 da máfia</button></div>
     <div class="boate-cand-head">
       <h3 class="ficha-panel-title" style="margin:0">👀 QUEM PODE QUERER ENTRAR PRA MÁFIA</h3>
-      <span class="boate-cand-total">Chance total por saída vitoriosa: <b>28,1%</b></span>
+      <span class="boate-cand-total">Chance total por saída vitoriosa: <b>51,5%</b></span>
     </div>
-    <p class="boate-cand-note">Esses são os membros que podem estar na plateia da Boate. Sobreviveu aos <b style="color:#fff">12 minutos</b> e saiu vivo? Aí cada um tem a sua chance de aparecer na janela da máfia — <b style="color:#fff">um por saída</b>, e quem já entrou pra equipe não aparece de novo. Melee bate de perto; ranged ataca de longe. Os stats de cada cartão já são os de <b style="color:#fff">entrada no Nv. 10</b>: é nesse nível que eles entram no time.</p>
+    <p class="boate-cand-note">Esses são os membros que podem estar na plateia da Boate. Sobreviveu aos <b style="color:#fff">12 minutos</b> e saiu vivo? Aí cada um tem a sua chance de aparecer na janela da máfia — <b style="color:#fff">um por saída</b>, e quem já entrou pra equipe não aparece de novo. Melee bate de perto; ranged ataca de longe. Os stats de cada cartão já são os de <b style="color:#fff">entrada no nível do fundador</b> (no mínimo Nv. 20): é nesse nível que eles entram no time.</p>
     <div id="boateCandidates" aria-label="Membros que podem entrar pra máfia ao vencer a Boate"></div>
     <h3 class="ficha-panel-title" style="margin-bottom:10px">👥 SUA EQUIPE — <span id="boateTeamCount" style="color:var(--gold)">1/5</span></h3>
     <div class="boate-recruits" id="boateRecruits" aria-label="Membros recrutados na Boate"></div>
     <p class="boate-ticket-status" id="boateTicketStatus" role="status"></p>
     <button class="btn boate-enter" id="boateEnterBtn" type="button">🪩 Entrar na Boate</button>
-    <button class="btn test boate-enter" id="boateTestTicketBtn" type="button" style="margin-top:8px">🧪 Ticket de teste (temporário) — ganhar 1 ticket pra testar a Boate</button>
     <div class="registry-actions">
       <button class="btn sec" id="boateBackToGameBtn" type="button">← Voltar pro jogo</button>
       <button class="btn sec" id="boateHomeBtn" type="button">🏠 Início</button>
@@ -1246,9 +1228,9 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   <div class="soro-art" aria-hidden="true">
     <svg viewBox="0 0 24 24" shape-rendering="crispEdges"><rect x="3" y="1" width="2" height="21" fill="#000"/><rect x="2" y="1" width="4" height="2" fill="#9ca3af"/><rect x="2" y="21" width="6" height="2" fill="#000"/><rect x="3" y="22" width="4" height="1" fill="#4b5563"/><rect x="4" y="3" width="7" height="1" fill="#9ca3af"/><rect x="10" y="3" width="1" height="2" fill="#9ca3af"/><rect x="9" y="5" width="3" height="1" fill="#000"/><rect x="8" y="6" width="5" height="10" fill="#000"/><rect x="9" y="7" width="3" height="8" fill="#e0f2fe"/><rect x="9" y="11" width="3" height="4" fill="#38bdf8"/><rect x="10" y="8" width="1" height="2" fill="#fff"/><rect x="10" y="16" width="1" height="2" fill="#000"/><rect x="10" y="18" width="1" height="1" fill="#38bdf8"/><rect x="14" y="7" width="7" height="2" fill="#000"/><rect x="15" y="8" width="5" height="1" fill="#dc2626"/><rect x="17" y="6" width="1" height="4" fill="#dc2626"/></svg>
   </div>
-  <div class="soro-facts">🪙 Seu ouro: <b id="soroGoldVal">0</b> · 💉 Curar toda a equipe custa: <b id="soroCostVal">250 de ouro</b> · ⭐ Seu nível: <b id="soroLevelVal">—</b></div>
+  <div class="soro-facts">🪙 Seu ouro: <b id="soroGoldVal">0</b> · 💉 Curar toda a equipe custa: <b id="soroCostVal">250 de ouro</b> · ⭐ Nível máx. da equipe: <b id="soroLevelVal">—</b></div>
   <div class="soro-body">
-    <p>Você ficou <b>sem ouro pra curar toda a equipe</b> — e a máfia não fica travada no Posto. A enfermeira libera o <b>Soro Fisiológico</b>, o revive de emergência do Posto de Saúde.</p>
+    <p>Você ficou <b>sem ouro pra curar toda a equipe</b> — e sem nada pra vender que cubra a cura — e a máfia não fica travada no Posto. A enfermeira libera o <b>Soro Fisiológico</b>, o revive de emergência do Posto de Saúde.</p>
     <p>Ele <b>não é vendido</b> em lugar nenhum e <b>não fica na sua bolsa</b>: ele só aparece <b>aqui, nesta janela, neste caso</b>. Usar o soro <b>revive toda a equipe com a vida cheia</b>, sem cobrar nada — aí é só apertar em <b>Mapas</b> e voltar pro farm.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
@@ -1262,8 +1244,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   <header class="topbar">
     <div class="brand">BRASIL<br><span>TRASH IDLE</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn test small testSwapBtn" type="button">🧪 Testar outro lutador</button>
-      <button class="btn test small testCaravanaBtn" type="button">🧪 Testar os 18 da máfia</button>
       <button class="btn sec small" id="navRegistryBtn" type="button" style="gap:7px"><svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated"><rect x="2" y="2" width="20" height="20" fill="#000"/><rect x="4" y="4" width="16" height="16" fill="#7f1d1d"/><rect x="5" y="5" width="14" height="14" fill="#991b1b"/><rect x="7" y="7" width="10" height="2" fill="#f5c542"/><rect x="7" y="11" width="10" height="2" fill="#fde68a"/><rect x="7" y="14" width="7" height="2" fill="#e7ddba"/><rect x="11" y="4" width="2" height="16" fill="#450a0a"/><rect x="16" y="4" width="2" height="7" fill="#f5c542"/><rect x="16" y="11" width="2" height="2" fill="#b45309"/></svg>Bestiário</button>
       <button class="btn sec small" id="navMarketBtn" type="button" style="gap:7px"><svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated"><rect x="10" y="1" width="4" height="3" fill="#000"/><rect x="11" y="2" width="2" height="1" fill="#8a5a1f"/><rect x="9" y="4" width="6" height="2" fill="#000"/><rect x="10" y="6" width="4" height="3" fill="#e7ddba"/><rect x="8" y="9" width="8" height="2" fill="#000"/><rect x="6" y="11" width="12" height="10" fill="#000"/><rect x="7" y="12" width="10" height="8" fill="#dc2626"/><rect x="7" y="15" width="10" height="5" fill="#991b1b"/><rect x="8" y="13" width="3" height="3" fill="#fca5a5"/><rect x="9" y="13" width="1" height="2" fill="#fff"/></svg>Market</button>
       <button class="btn sec small" id="navBoateBtn" type="button" style="gap:7px"><svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated"><rect x="11" y="0" width="2" height="4" fill="#000"/><rect x="10" y="1" width="4" height="1" fill="#d8b4fe"/><rect x="6" y="4" width="12" height="2" fill="#000"/><rect x="5" y="6" width="14" height="12" fill="#000"/><rect x="6" y="7" width="12" height="10" fill="#581c87"/><rect x="7" y="7" width="3" height="3" fill="#e879f9"/><rect x="11" y="7" width="3" height="3" fill="#f0abfc"/><rect x="15" y="7" width="2" height="3" fill="#c026d3"/><rect x="7" y="11" width="3" height="3" fill="#a21caf"/><rect x="11" y="11" width="3" height="3" fill="#e879f9"/><rect x="15" y="11" width="2" height="3" fill="#f0abfc"/><rect x="7" y="15" width="3" height="2" fill="#f0abfc"/><rect x="11" y="15" width="3" height="2" fill="#c026d3"/><rect x="15" y="15" width="2" height="2" fill="#e879f9"/><rect x="9" y="19" width="6" height="2" fill="#000"/><rect x="10" y="20" width="4" height="2" fill="#3b0764"/></svg>Boate</button>
@@ -1356,8 +1336,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <div class="auto-controls">
         <button class="btn" id="lootBtn">🧤 Saquear loot (<span id="lootCount">0</span>)</button>
         <button class="btn sec" id="pauseBtn">⏸ Pausar farm</button>
-        <button class="btn test testSwapBtn" type="button">🧪 Testar outro lutador <small style="font-weight:600">(temporário)</small></button>
-        <button class="btn test testCaravanaBtn" type="button">🧪 Testar os 18 da máfia <small style="font-weight:600">(temporário)</small></button>
       </div>
 
       <h2>📜 REGISTRO DE FARM</h2>
@@ -1403,7 +1381,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
   <div class="boate-warn-body">
     <p>🪩 O <b>indicado</b> é entrar na Boate no mínimo <b>Nv. 20+</b> — você está no <b>Nv. <span id="boateWarnLevel">20</span></b>.</p>
-    <p>🎟 Entrar <b>usa 1 Ticket da Boate</b>. Lá dentro o Segurança da Boate é <b>Nv. 15</b> e bate forte (dano de <b>12 a 15</b> por golpe), <b>sem poção de vida e sem revive</b>.</p>
+    <p>🎟 Entrar <b>usa 1 Ticket da Boate</b>. Lá dentro o Segurança da Boate é <b>Nv. 15</b>, um muro lento com HP 290 e DEF 22: bate devagar (dano de <b>1 a 2</b> por golpe, um golpe a cada ~7s), mas a visita dura 12 min, <b>sem poção de vida e sem revive</b>.</p>
     <p>☠ Se você <b>cair lá dentro</b>, a contagem dos 12 minutos zera e o <b>ticket está perdido</b> — sem reembolso.</p>
     <p><b>Entrar é por sua conta e risco.</b></p>
   </div>
@@ -1439,21 +1417,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
 </dialog>
 
-<!-- JANELA DE TESTE TEMPORÁRIO — OS 18 MEMBROS DA MÁFIA: só pra testar,
-     coloca qualquer um dos 18 na equipe e em campo na hora. Pros players
-     de verdade, eles continuam vindo SÓ pelo drop da Boate. -->
-<dialog id="testCaravanaDialog" aria-label="Testar os 18 membros da máfia (temporário)">
-  <div class="maps-head">
-    <h3 class="maps-title">🧪 TESTAR OS 18 DA MÁFIA <span style="color:var(--gold)">(TEMPORÁRIO)</span></h3>
-    <button class="maps-close" id="testCaravanaCloseBtn" type="button" aria-label="Fechar janela de teste dos membros da máfia">✕</button>
-  </div>
-  <p class="test-recruit-note">Só pra <b>teste</b>: coloca qualquer um dos 18 membros <b>na equipe e em campo</b> na hora, pra testar o golpe, os stats e a ficha dele lutando no mapa. Pelo teste eles entram <b>igual ao real</b>: já no <b>Nv. 10</b>, com o XP, o HP, o dano e a DEF do Nv. 10. Pros players de verdade <b>não muda nada</b> — eles continuam vindo <b>só pelo drop da Boate</b> (sobreviver 12 minutos lá dentro e sair vivo). A equipe continua de até <b>5</b>: quem entrou pelo teste fica marcado como <b>TESTE</b> e dá pra tirar da equipe aqui mesmo, pra liberar slot e testar os próximos. Equipe agora: <b id="testCaravanaTeamCount" style="color:var(--gold)">1/5</b></p>
-  <div class="test-recruit-grid" id="testCaravanaGrid" aria-label="Os 18 membros da máfia pra testar"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
-    <button class="btn" id="testCaravanaBackBtn" type="button">← Voltar pro jogo</button>
-    <button class="btn danger" id="testCaravanaClearBtn" type="button">Tirar todos os de teste da equipe</button>
-  </div>
-</dialog>
+
 
 <!-- FICHA DO MEMBRO — abre ao clicar num cartão do Bestiário -->
 <dialog id="fichaDialog" aria-label="Ficha do membro da máfia">
@@ -1587,7 +1551,9 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 "use strict";
 /* ================= DADOS ================= */
 var DROP_CHANCE = 1/24000; /* 0,0042% — drops equipáveis dos mapas */
-var TICKET_CHANCE = 1/1500; /* 0,067% — Ticket da Boate, só nos saques dos mapas Nv. 10 */
+var DROP_PITY_STEP = 12000; /* PITY: a cada 12.000 saques sem drop, a chance DOBRA (ver dropChanceWithPity) */
+var DROP_PITY_CAP = 1/2000; /* teto do pity sem Luvas; com Luvas o teto é 1/1.000 */
+var TICKET_CHANCE = 1/800; /* 0,125% — Ticket da Boate, só nos saques dos mapas Nv. 10. Calibrado em 2026-12-07 (era 1/1.500): com 1/1.500 o jogador mediano só achava o 1º ticket no Nv. 22-24, quando a Boate já era trivial; com 1/800 a mediana é ~537 saques, chegando no Nv. 18, e a média ~777 saques, no Nv. 20 — o ticket chega perto do cadeado (Nv. 20), não muito acima. Com Luvas, 1/400. */
 /* ============ OS 4 FUNDADORES DA MÁFIA — os iniciais atuais ============
    Lucas (italiano), Higor (japonês), Larissa (brasileira) e Tereza
    (espanhola), em pixel art macabra no mesmo traço simples dos membros
@@ -1606,9 +1572,9 @@ var FIGHTERS = [
    desc:"O italiano da máfia: terno risca-de-giz, fedora com faixa vermelha, cicatriz na bochecha e um garfo gigante de espaguete que já furou muito corrupto.", rangeLabel:"Perto — garfo gigante (1 casa)"},
   {id:"higor", name:"Higor", team:"Japão", level:2, img:"assets/starter-higor.png", side:"assets/starter-higor-side.png", back:"assets/starter-higor-back.png", sheet:"assets/sheet-higor.png", dmg:14, range:56, atkMs:820, proj:null, stats:{hp:36, atk:56, def:41}, types:["Duelista"], dmgCol:"#93c5fd",
    desc:"O samurai da máfia: quimono azul, faixa branca, um olho marcado com um X de cicatriz e a katana que corta esquema pela raiz.", rangeLabel:"Perto — katana (1 casa)"},
-  {id:"larissa", name:"Larissa", team:"Brasil", level:2, img:"assets/starter-larissa.png", side:"assets/starter-larissa-side.png", back:"assets/starter-larissa-back.png", sheet:"assets/sheet-larissa.png", dmg:10, range:118, atkMs:1080, proj:null, stats:{hp:38, atk:53, def:44}, types:["Fogo"], dmgCol:"#86efac",
+  {id:"larissa", name:"Larissa", team:"Brasil", level:2, img:"assets/starter-larissa.png", side:"assets/starter-larissa-side.png", back:"assets/starter-larissa-back.png", sheet:"assets/sheet-larissa.png", dmg:12, range:118, atkMs:900, proj:null, stats:{hp:38, atk:53, def:44}, types:["Fogo"], dmgCol:"#86efac",
    desc:"A brasileira da máfia: vestido verde e dourado, costura na bochecha e um rojão de festa sempre aceso na mão. De longe, ela transforma a briga em festa — pro outro lado, é funeral.", rangeLabel:"Longe — rojões a 2 casas"},
-  {id:"tereza", name:"Tereza", team:"Espanha", level:2, img:"assets/starter-tereza.png", side:"assets/starter-tereza-side.png", back:"assets/starter-tereza-back.png", sheet:"assets/sheet-tereza.png", dmg:11, range:72, atkMs:950, proj:null, stats:{hp:43, atk:49, def:57}, types:["Água"], dmgCol:"#fda4af",
+  {id:"tereza", name:"Tereza", team:"Espanha", level:2, img:"assets/starter-tereza.png", side:"assets/starter-tereza-side.png", back:"assets/starter-tereza-back.png", sheet:"assets/sheet-tereza.png", dmg:12, range:72, atkMs:950, proj:null, stats:{hp:43, atk:49, def:57}, types:["Água"], dmgCol:"#fda4af",
    desc:"A espanhola da máfia: vestido de flamenco vermelho de bolinhas, rosa no cabelo e um leque cortante que ela arremessa dançando. Elegante por fora, sentença de morte por dentro.", rangeLabel:"Curto — leque cortante a 1 casa"}
 ];
 var MAPS = [
@@ -1624,17 +1590,20 @@ var MAPS = [
      cabeça e vassoura); Heliópolis tem o Traficante de Bairro (boné,
      óculos escuros, regata, corrente, bermuda, chinelo e radinho).
      NIVELADOS: os 4 mapas têm a MESMA dificuldade e a MESMA recompensa
-     — inimigo Nv. 1 com HP 11 · ATK 6 · DEF 5, dano de 3 a 4 por golpe,
-     +27 de XP e +42 de ouro por abate. O que muda de um mapa pro outro
-     é só o território, o inimigo e o drop temático de cada um. */
-  {id:"parque", name:"Cracolândia", bg:"assets/map-cracolandia.webp", npc:"Nóinha", npcImg:"assets/noinha.png", npcFront:"assets/noinha-front.png", npcBack:"assets/noinha-back.png", npcSheet:"assets/sheet-npc-parque.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
-   drop:{name:"Soco Inglês", bonus:15, price:"R$ 180,00"}},
-  {id:"morumba", name:"Capão Redondo", bg:"assets/map-capao.webp", npc:"Rapper sem Banho", npcImg:"assets/rapper.png", npcFront:"assets/rapper-front.png", npcBack:"assets/rapper-back.png", npcSheet:"assets/sheet-npc-morumba.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
-   drop:{name:"Canivete", bonus:18, price:"R$ 220,00"}},
-  {id:"itaquera", name:"Paraisópolis", bg:"assets/map-paraisopolis.webp", npc:"Empregada Doméstica", npcImg:"assets/empregada.png", npcFront:"assets/empregada-front.png", npcBack:"assets/empregada-back.png", npcSheet:"assets/sheet-npc-itaquera.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
-   drop:{name:"Taser", bonus:22, price:"R$ 260,00"}},
-  {id:"serra", name:"Heliópolis", bg:"assets/map-heliopolis.webp", npc:"Traficante de Bairro", npcImg:"assets/traficante.png", npcFront:"assets/traficante-front.png", npcBack:"assets/traficante-back.png", npcSheet:"assets/sheet-npc-serra.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42, dmgMin:3, dmgMax:4,
-   drop:{name:"Cano de Ferro", bonus:26, price:"R$ 300,00"}},
+     — inimigo Nv. 1 com HP 11 · ATK 6 · DEF 5, +27 de XP e +42 de ouro
+     por abate. O dano do golpe dele (3 a 4) NÃO está escrito no mapa:
+     ele é calculado do ATK (ver enemyDmgRange — ATK 6 dá 3 a 4), então
+     o ATK da ficha é de verdade, não decorativo. O que muda de um mapa
+     pro outro é só o território, o inimigo e o drop temático de cada um.
+     Preço de referência dos drops (RMT): escala côncava pela utilidade
+     real — o bônus inicial vale mais por ponto (o +15 dobra o dano no
+     começo), então o preço por +1 cai com o bônus (escala côncava,
+     150 + 22×bônus − 0,2×bônus², arredondado pra dezena): +15 R$ 440 ·
+     +18 R$ 480 · +22 R$ 540 · +26 R$ 590. */
+  {id:"parque", name:"Cracolândia", bg:"assets/map-cracolandia.webp", npc:"Nóinha", npcImg:"assets/noinha.png", npcFront:"assets/noinha-front.png", npcBack:"assets/noinha-back.png", npcSheet:"assets/sheet-npc-parque.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42,   drop:{name:"Soco Inglês", bonus:15, price:"R$ 440,00"}},
+  {id:"morumba", name:"Capão Redondo", bg:"assets/map-capao.webp", npc:"Rapper sem Banho", npcImg:"assets/rapper.png", npcFront:"assets/rapper-front.png", npcBack:"assets/rapper-back.png", npcSheet:"assets/sheet-npc-morumba.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42,   drop:{name:"Canivete", bonus:18, price:"R$ 480,00"}},
+  {id:"itaquera", name:"Paraisópolis", bg:"assets/map-paraisopolis.webp", npc:"Empregada Doméstica", npcImg:"assets/empregada.png", npcFront:"assets/empregada-front.png", npcBack:"assets/empregada-back.png", npcSheet:"assets/sheet-npc-itaquera.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42,   drop:{name:"Taser", bonus:22, price:"R$ 540,00"}},
+  {id:"serra", name:"Heliópolis", bg:"assets/map-heliopolis.webp", npc:"Traficante de Bairro", npcImg:"assets/traficante.png", npcFront:"assets/traficante-front.png", npcBack:"assets/traficante-back.png", npcSheet:"assets/sheet-npc-serra.png", npcSide:"right", npcHp:11, level:1, stats:{hp:11, atk:6, def:5}, types:["Humano"], xp:27, gold:42,   drop:{name:"Cano de Ferro", bonus:26, price:"R$ 590,00"}},
   /* ---------- mapas Nv. 10: territórios pesados da máfia em SP — bairros
      famosos pela criminalidade, um inimigo humano por mapa, em pixel art
      com o estereótipo de cada um, no mesmo traço simples dos inimigos
@@ -1651,17 +1620,26 @@ var MAPS = [
      Moinho tem o Fogueteiro (boné pra frente, regata, bermuda, chinelo,
      radinho no peito, isqueiro e o foguete aceso levantado na mão).
      Stats, XP, ouro, drops e chances NÃO mudaram: só nome, arte e tema.
-     Recompensa igual nos 4 mapas: 120 de XP e 180 de ouro por abate.
-     Cada um tem o seu drop temático, na mesma raridade dos outros mapas
-     (1 em 24.000 por saque), equipável e com bônus de dano. */
-  {id:"vila", name:"Jardim Ângela", bg:"assets/map-jardim-angela.webp", npc:"Ladrãozinho de Faca", npcImg:"assets/ladraozinho.png", npcFront:"assets/ladraozinho-front.png", npcBack:"assets/ladraozinho-back.png", npcSheet:"assets/sheet-npc-vila.png", npcSide:"right", npcHp:31, level:10, stats:{hp:31, atk:21, def:17}, types:["Humano"], xp:120, gold:180, dmgMin:10, dmgMax:13,
-   drop:{name:"Taco de Sinuca Rachado", bonus:30, price:"R$ 340,00"}, ticketDrop:{name:"Ticket da Boate"}},
-  {id:"botecos-morumba", name:"Brasilândia", bg:"assets/map-brasilandia.webp", npc:"Cobrador de Ônibus", npcImg:"assets/cobrador-onibus.png", npcFront:"assets/cobrador-onibus-front.png", npcBack:"assets/cobrador-onibus-back.png", npcSheet:"assets/sheet-npc-botecos-morumba.png", npcSide:"right", npcHp:33, level:10, stats:{hp:33, atk:23, def:13}, types:["Humano"], xp:120, gold:180, dmgMin:10, dmgMax:12,
-   drop:{name:"Espeto de Churrasco Enferrujado", bonus:34, price:"R$ 380,00"}, ticketDrop:{name:"Ticket da Boate"}},
-  {id:"palestra", name:"Cidade Tiradentes", bg:"assets/map-cidade-tiradentes.webp", npc:"Trapper Revoltado", npcImg:"assets/trapper.png", npcFront:"assets/trapper-front.png", npcBack:"assets/trapper-back.png", npcSheet:"assets/sheet-npc-palestra.png", npcSide:"right", npcHp:33, level:10, stats:{hp:33, atk:17, def:14}, types:["Humano"], xp:120, gold:180, dmgMin:7, dmgMax:9,
-   drop:{name:"Rolo de Massa Macabro", bonus:38, price:"R$ 420,00"}, ticketDrop:{name:"Ticket da Boate"}},
-  {id:"bares-itaquera", name:"Favela do Moinho", bg:"assets/map-moinho.webp", npc:"Fogueteiro", npcImg:"assets/fogueteiro.png", npcFront:"assets/fogueteiro-front.png", npcBack:"assets/fogueteiro-back.png", npcSheet:"assets/sheet-npc-bares-itaquera.png", npcSide:"right", npcHp:36, level:10, stats:{hp:36, atk:21, def:15}, types:["Humano"], xp:120, gold:180, dmgMin:7, dmgMax:9,
-   drop:{name:"Garrafa Quebrada de Boteco", bonus:42, price:"R$ 460,00"}, ticketDrop:{name:"Ticket da Boate"}}
+     RECOMPENSA POR DIFICULDADE (calibrado em 2026-12-07, simulação
+     Monte Carlo): o mapa mais difícil dá mais XP e ouro — Moinho
+     (dano 5-7, HP 27) 150 XP / 225 ouro; Brasilândia (dano 5-7, HP 25)
+     140 / 210; Vila (dano 4-6, HP 23) 130 / 195; Tiradentes (dano 3-4,
+     HP 25) 120 / 180. O dano do golpe de cada inimigo é calculado do
+     ATK dele (ver enemyDmgRange): Vila ATK 8 → 4-6, Brasilândia e
+     Moinho ATK 10 → 5-7, Tiradentes ATK 6 → 3-4. HP e ATK calibrados
+     juntos pra viagem Nv. 10→20 sem poção dar no máximo ~4 mortes
+     pra qualquer fundador (antes: 14-77) — o inimigo é uma esponja de
+     HP e DEF, não um caminhão de dano. Drops com preço de referência
+     pela mesma escala côncava: +30 R$ 630 · +34 R$ 670 · +38 R$ 700 ·
+     +42 R$ 720. */
+  {id:"vila", name:"Jardim Ângela", bg:"assets/map-jardim-angela.webp", npc:"Ladrãozinho de Faca", npcImg:"assets/ladraozinho.png", npcFront:"assets/ladraozinho-front.png", npcBack:"assets/ladraozinho-back.png", npcSheet:"assets/sheet-npc-vila.png", npcSide:"right", npcHp:23, level:10, stats:{hp:23, atk:8, def:17}, types:["Humano"], xp:130, gold:195,
+   drop:{name:"Taco de Sinuca Rachado", bonus:30, price:"R$ 630,00"}, ticketDrop:{name:"Ticket da Boate"}},
+  {id:"botecos-morumba", name:"Brasilândia", bg:"assets/map-brasilandia.webp", npc:"Cobrador de Ônibus", npcImg:"assets/cobrador-onibus.png", npcFront:"assets/cobrador-onibus-front.png", npcBack:"assets/cobrador-onibus-back.png", npcSheet:"assets/sheet-npc-botecos-morumba.png", npcSide:"right", npcHp:25, level:10, stats:{hp:25, atk:10, def:13}, types:["Humano"], xp:140, gold:210,
+   drop:{name:"Espeto de Churrasco Enferrujado", bonus:34, price:"R$ 670,00"}, ticketDrop:{name:"Ticket da Boate"}},
+  {id:"palestra", name:"Cidade Tiradentes", bg:"assets/map-cidade-tiradentes.webp", npc:"Trapper Revoltado", npcImg:"assets/trapper.png", npcFront:"assets/trapper-front.png", npcBack:"assets/trapper-back.png", npcSheet:"assets/sheet-npc-palestra.png", npcSide:"right", npcHp:25, level:10, stats:{hp:25, atk:6, def:14}, types:["Humano"], xp:120, gold:180,
+   drop:{name:"Rolo de Massa Macabro", bonus:38, price:"R$ 700,00"}, ticketDrop:{name:"Ticket da Boate"}},
+  {id:"bares-itaquera", name:"Favela do Moinho", bg:"assets/map-moinho.webp", npc:"Fogueteiro", npcImg:"assets/fogueteiro.png", npcFront:"assets/fogueteiro-front.png", npcBack:"assets/fogueteiro-back.png", npcSheet:"assets/sheet-npc-bares-itaquera.png", npcSide:"right", npcHp:27, level:10, stats:{hp:27, atk:10, def:16}, types:["Humano"], xp:150, gold:225,
+   drop:{name:"Garrafa Quebrada de Boteco", bonus:42, price:"R$ 720,00"}, ticketDrop:{name:"Ticket da Boate"}}
 ];
 /* ================= BOATE — mapa específico, fora dos mapas de farm =================
    Mapa próprio, acessado só pelo ícone "Boate" no menu de cima: aqui
@@ -1674,8 +1652,23 @@ var MAPS = [
    Ao sair tendo cumprido os 12 min, há uma chance de alguém que viu
    a briga querer entrar pra máfia: aí abre a janela da máfia
    mostrando qual personagem é — os 18 membros possíveis estão em
-   CARAVANA_RECRUITS, cada um com sua chance por raridade. */
-var BOATE_MAP = {id:"boate", name:"Boate", bg:"assets/map-boate.webp", npc:"Segurança da Boate", npcImg:"assets/seguranca-boate-side.png", npcFront:"assets/seguranca-boate-front.png", npcBack:"assets/seguranca-boate-back.png", npcSheet:"assets/sheet-npc-boate.png", npcSide:"left", npcHp:42, level:15, stats:{hp:42, atk:30, def:22}, types:["Humano"], xp:200, gold:350, dmgMin:12, dmgMax:15, isBoate:true};
+   CARAVANA_RECRUITS, cada um com sua chance por raridade.
+   O SEGURANÇA (calibrado em 2026-12-07, simulação Monte Carlo — era
+   HP 42 / dano 12-15, impossível no Nv. 20 e one-shot no Nv. 23 ou
+   com qualquer item +15): agora é um muro lento — HP 290, DEF 22,
+   ATK 3 (dano 1-2 por golpe, calculado do ATK como nos outros mapas)
+   e golpe LENTO (npcAtkMs 7000: um golpe a cada ~7s, contra ~1s dos
+   inimigos comuns). No Nv. 20 o fundador solo leva ~1 de dano por
+   abate e sobrevive aos 12 min com os level-ups do meio do caminho
+   enchendo o HP (simulação: 100% em condições ideais; na prática,
+   viagem, 2º golpe eventual e roll ruim apertam a margem — é
+   desafiador, não passeio). Com +15 ou no Nv. 23 ele ainda precisa
+   de 7-8 golpes por Segurança: sem one-shot. Recompensa por abate
+   380 XP / 350 ouro: com ~90-110 abates por visita, a Boate rende
+   ~2.800-3.400 XP/min — MENOS que o farm Nv. 10 no mesmo nível e
+   gear (~5.500-6.000 XP/min) — o prêmio da Boate é o recruta, não
+   o farm. */
+var BOATE_MAP = {id:"boate", name:"Boate", bg:"assets/map-boate.webp", npc:"Segurança da Boate", npcImg:"assets/seguranca-boate-side.png", npcFront:"assets/seguranca-boate-front.png", npcBack:"assets/seguranca-boate-back.png", npcSheet:"assets/sheet-npc-boate.png", npcSide:"left", npcHp:290, level:15, stats:{hp:290, atk:3, def:22}, types:["Humano"], xp:380, gold:350, npcAtkMs:7000, isBoate:true};
 /* TEMPO DE PERMANÊNCIA — Boate: 12 minutos lá dentro, sem morrer */
 var BOATE_STAY_MS = 12 * 60 * 1000;
 var diedInBoate = false; /* true quando a última morte foi dentro da Boate: no Posto, o botão é "Mapas", não "Voltar pro jogo" */
@@ -1738,7 +1731,7 @@ function updateBoateTimer(){
   var sub = $("boateTimerSub");
   if(sub){
     sub.innerHTML = done
-      ? "✓ <b>Tempo cumprido!</b> Os 12 min acabaram: <b>não aparece mais nenhum Segurança</b> aqui dentro. Saia e escolha outro mapa — ou use outro ticket pra começar uma nova Boate."
+      ? "✓ <b>Tempo cumprido!</b> Os 12 min acabaram: <b>não aparece mais nenhum Segurança</b> e os que estão no mapa <b>pararam de atacar</b> — a saída é segura. Saia e escolha outro mapa — ou use outro ticket pra começar uma nova Boate."
       : "Faltam <b>" + fmtClock(BOATE_STAY_MS - elapsed) + "</b> — fique 12 min lá dentro sem morrer.";
   }
   if(done && !boateStayDone){
@@ -1757,17 +1750,37 @@ function updateBoateTimer(){
    único botão. Não é mapa de farm: aqui não spawna inimigo. */
 var POSTO_MAP = {id:"posto", name:"Posto de Saúde", bg:"assets/map-posto.webp", isPosto:true};
 var POSTO_HEAL_COST = 250; /* custo em ouro do ÚNICO botão do Posto depois do Nv. 15: curar toda a equipe */
-var POSTO_HEAL_FREE_UNTIL = 15; /* até este nível de jogador (inclusive), curar toda a equipe no Posto é GRÁTIS */
-function postoHealCost(){ return S.level <= POSTO_HEAL_FREE_UNTIL ? 0 : POSTO_HEAL_COST; }
+var POSTO_HEAL_FREE_UNTIL = 15; /* até este nível (inclusive), curar toda a equipe no Posto é GRÁTIS */
+var DEATH_GOLD_LOSS_PCT = 0.05; /* MORTE TEM CUSTO: ao cair e ir pro Posto, perde 5% do ouro (sem perder XP) — a máfia cobra a ambulância. Ver sendToPosto. */
+/* nível MÁXIMO da equipe (fundador + recrutas), não do personagem em
+   campo: a cura do Posto é da EQUIPE toda, então o custo segue o
+   membro mais forte — trocar pro recruta Nv. 1 antes de curar NÃO
+   abaixa o preço. */
+function maxTeamLevel(){
+  var mx = S.level || 2;
+  teamMemberIds().forEach(function(id){ var lv = memberLevel(id); if(lv > mx) mx = lv; });
+  return mx;
+}
+function postoHealCost(){ return maxTeamLevel() <= POSTO_HEAL_FREE_UNTIL ? 0 : POSTO_HEAL_COST; }
+/* valor em ouro do que o player pode vender no Market pra pagar a
+   cura: poções e revives valem metade do preço de compra (ver
+   sellPriceFor). Drops da mochila NÃO contam — drop não se vende por
+   ouro, só se anuncia por Pix no RMT. */
+function sellableGoldValue(){
+  var total = 0;
+  Object.keys(S.potions || {}).forEach(function(n){ total += (S.potions[n] || 0) * sellPriceFor(n); });
+  Object.keys(S.revives || {}).forEach(function(n){ total += (S.revives[n] || 0) * sellPriceFor(n); });
+  return total;
+}
+function canAffordPostoHeal(){ var c = postoHealCost(); return c <= 0 || S.gold >= c || (S.gold + sellableGoldValue()) >= c; }
 function isPlayerDead(){ return !!(S.fighter && S.hp != null && S.hp <= 0); }
 
 /* ================= ESTADO (sessão) ================= */
 var S = { name:"", fighter:null, map:MAPS[0], level:2, xp:0, hp:null, gold:0, kills:0, vip:false, tickets:0,
           equipped:[], inventory:[], potions:{}, revives:{}, recruits:[], rmtListings:[], buffs:{}, activeBuffs:[], bags:0, sinceDrop:0, paused:false, startedAt:Date.now(),
-          autoPotions:true, potionThreshold:70, autoLoot:false, autoRevive:false,
-          starterId:null, charState:{} }; /* starterId: o lutador inicial escolhido; charState: nível/XP/HP guardados de CADA membro da equipe, pra troca de personagem manter o progresso de cada um */
+          autoPotions:true, potionThreshold:70, autoLoot:false, autoRevive:false, recruitPity:0,
+          starterId:null, charState:{} }; /* starterId: o lutador inicial escolhido; charState: nível/XP/HP guardados de CADA membro da equipe, pra troca de personagem manter o progresso de cada um; recruitPity: saídas vitoriosas da Boate seguidas sem recruta — a cada 5, a próxima saída garante um recruta (ver rollCaravanaOnExit) */
 var selectedFighter = null;
-var testMode = false; /* true só quando entra na escolha pelo botão temporário "Testar outro lutador" */
 
 function $(id){ return document.getElementById(id); }
 function show(id){ ["accountScreen","introScreen","chooseScreen","gameScreen","registryScreen","marketScreen","rmtScreen","shopScreen","boateScreen","postoScreen"].forEach(function(x){ var el=$(x); if(el) el.classList.toggle("hidden", x!==id); }); if(id==="chooseScreen"){ var dn=$("driverNameInput"); if(dn && S.name && S.name.trim().length>=2) dn.value = S.name; if(typeof refreshChooseGate==="function") refreshChooseGate(); } window.scrollTo(0,0); }
@@ -1812,8 +1825,8 @@ function fighterDamageForLevel(f, L){
   var baseAtk = f.stats.atk;
   /* âncora: o nível em que o dano vale o dano-base — Nv. 2 pros iniciais,
      Nv. 1 pros membros da máfia (é só a base da fórmula deles: os
-     recrutas desta Boate entram no time no Nv. 10, já com o dano do
-     Nv. 10 calculado a partir dessa base) */
+     recrutas desta Boate entram no time no nível do fundador, já com
+     o dano desse nível calculado a partir dessa base) */
   var anchor = f.anchor || 2;
   return (f.dmg || 0) + (dmgAtkCalc(baseAtk, L) - dmgAtkCalc(baseAtk, anchor));
 }
@@ -1964,10 +1977,10 @@ function fighterHpForLevel(f, L){
    A DEF de quem recebe o golpe vira redução em porcentagem do dano.
    A DEF cresce por nível no mesmo ritmo do HP e do dano (a partir da
    DEF base, âncora Nv. 2 pros iniciais e Nv. 1 pros recrutas — base
-   da fórmula deles, que na entrada já é calculada pro Nv. 10), sem
-   teto de nível — mas a REDUÇÃO tem teto: nunca passa de 60%, em
-   qualquer mapa. E todo golpe, depois da redução, tira pelo menos
-   1 de HP: ninguém fica imortal só focando em DEF. */
+   da fórmula deles, que na entrada já é calculada pro nível de
+   entrada), sem teto de nível — mas a REDUÇÃO tem teto: nunca passa
+   de 60%, em qualquer mapa. E todo golpe, depois da redução, tira
+   pelo menos 1 de HP: ninguém fica imortal só focando em DEF. */
 var DEF_REDUCTION_CAP = 0.60;
 function fighterDefBaseCalc(baseDef, L){ return Math.floor((2 * baseDef * L) / 100) + L + 10; }
 function fighterDefForLevel(f, L){
@@ -1990,6 +2003,22 @@ function applyDefReduction(rawDmg, defVal){
   if(!raw) return 0;
   var out = Math.round(raw * (1 - defReductionFrac(defVal)));
   return out < 1 ? 1 : out;
+}
+/* ===== DANO DO INIMIGO — calculado do ATK dele (não é decorativo) =====
+   O ATK que aparece na ficha do inimigo é a FONTE do dano do golpe
+   dele: a faixa é [piso(ATK/2) .. teto(ATK×2/3)]. ATK 6 (mapas Nv. 1)
+   dá 3-4; ATK 8 dá 4-6; ATK 10 dá 5-7; ATK 3 (Segurança) dá 1-2.
+   Os mapas NÃO guardam mais dmgMin/dmgMax — quem precisa do dano
+   (duelo ao vivo e farm minimizado) chama enemyDmgRange(S.map). */
+function enemyDmgRange(map){
+  var atk = (map && map.stats && map.stats.atk != null) ? map.stats.atk : 0;
+  var mn = Math.max(1, Math.floor(atk / 2));
+  var mx = Math.max(mn, Math.ceil(atk * 2 / 3));
+  return { min:mn, max:mx };
+}
+function enemyDmgRaw(map){
+  var rg = enemyDmgRange(map);
+  return rg.min + Math.floor(Math.random() * (rg.max - rg.min + 1));
 }
 function playerDef(){ return S.fighter ? fighterDefForLevel(S.fighter, S.level) : 0; }
 function playerDefReductionPct(){ return defReductionPct(playerDef()); }
@@ -2063,30 +2092,14 @@ function syncFighterSelection(){
   grid.querySelectorAll(".fighter").forEach(function(x, idx){ x.classList.toggle("sel", !!(selectedFighter && FIGHTERS[idx] && FIGHTERS[idx].id===selectedFighter.id)); });
   if(typeof refreshChooseGate === "function") refreshChooseGate();
 }
-function setTestModeUI(on){
-  var b = $("testModeBanner"); if(b) b.classList.toggle("hidden", !on);
-  $("confirmFighterBtn").textContent = on ? "Confirmar e testar este lutador" : "Confirmar e montar minha máfia";
-}
-function exitTestMode(){ testMode = false; setTestModeUI(false); }
-function openFighterTest(){
-  /* TEMPORÁRIO — só pra testar os 4 nesta fase. Pros players de verdade a escolha é permanente. */
-  testMode = true;
-  if(S.fighter) selectedFighter = S.fighter;
-  show("chooseScreen");
-  syncFighterSelection();
-  setTestModeUI(true);
-  toast("Modo teste: escolha outro lutador e confirme pra testar.");
-}
 function goToGame(){
   applyDriverName();
   if(!hasValidPlayerName()){
-    if(!S.fighter && !testMode){ requirePlayerName(); return; }
     if(!S.fighter){ requirePlayerName(); return; }
     /* quem já está em jogo com lutador escolhido só volta se já tem nome;
        fundador sem nome não entra por atalho */
     if(!(S.name || "").trim()){ requirePlayerName(); return; }
   }
-  if(testMode && selectedFighter){ S.fighter = acquireInstance(selectedFighter); exitTestMode(); startGame(); return; }
   if(!S.fighter){
     if(selectedFighter){ if(!requirePlayerName()) return; S.fighter = acquireInstance(selectedFighter); }
     else { show("chooseScreen"); if(!hasValidPlayerName()){ var nw=$("nameWarn"); if(nw) nw.classList.remove("hidden"); toast("Crie seu nome de usuário antes de escolher seu personagem principal."); } else toast("Escolha um lutador pra entrar no jogo."); return; }
@@ -2097,9 +2110,9 @@ $("googleBtn").addEventListener("click", function(){ ensurePlayer(); show("intro
 $("skipToIntroBtn").addEventListener("click", function(){ ensurePlayer(); show("introScreen"); });
 $("skipToChooseBtn").addEventListener("click", function(){ ensurePlayer(); show("chooseScreen"); });
 $("toChooseBtn").addEventListener("click", function(){ show("chooseScreen"); });
-$("backToAccountBtn").addEventListener("click", function(){ exitTestMode(); show("accountScreen"); });
+$("backToAccountBtn").addEventListener("click", function(){ show("accountScreen"); });
 $("backToLoginFromIntroBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("backToIntroBtn").addEventListener("click", function(){ exitTestMode(); show("introScreen"); });
+$("backToIntroBtn").addEventListener("click", function(){ show("introScreen"); });
 $("introToGameBtn").addEventListener("click", goToGame);
 $("chooseToGameBtn").addEventListener("click", goToGame);
 /* Botões Início/Intro/Lutadores removidos do menu de cima do jogo
@@ -2109,12 +2122,10 @@ $("chooseToGameBtn").addEventListener("click", goToGame);
 var _nh=$("navHomeBtn"); if(_nh) _nh.addEventListener("click", function(){ show("accountScreen"); });
 var _ni=$("navIntroBtn"); if(_ni) _ni.addEventListener("click", function(){ show("introScreen"); });
 var _nc=$("navChooseBtn"); if(_nc) _nc.addEventListener("click", function(){
-  exitTestMode();
   if(S.fighter){ selectedFighter = S.fighter; }
   show("chooseScreen");
   syncFighterSelection();
 });
-document.querySelectorAll(".testSwapBtn").forEach(function(b){ b.addEventListener("click", openFighterTest); });
 
 /* ================= BESTIÁRIO — uma tela só, duas abas =================
    Aba Máfia: fundadores + membros da Boate. Aba Inimigos: um inimigo
@@ -2191,7 +2202,7 @@ var _bte = $("bestTabEnemyBtn"); if(_bte) _bte.addEventListener("click", functio
 $("registryCloseBtn").addEventListener("click", goToGame);
 $("registryBackToGameBtn").addEventListener("click", goToGame);
 $("registryHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("registryChooseBtn").addEventListener("click", function(){ exitTestMode(); if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
+$("registryChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 
 /* ================= MARKET — poções de vida e revives =================
    Janela no layout da loja: abas Comprar/Vender, categorias à
@@ -2206,7 +2217,7 @@ var POTIONS = {
   "Vodka":      { heal:"+400 HP", price:400, amt:400 },
   "Cachaça":    { heal:"+1.000 HP", price:800, amt:1000 },
   "Caipirinha": { heal:"+3.000 HP", price:1500, amt:3000 },
-  "Gin":        { heal:"cura 50% do HP máximo", price:2500, amt:0 }
+  "Gin":        { heal:"cura 50% do HP máximo", price:2500, amt:0 } /* preço da tabela é só referência: o preço de verdade do Gin é dinâmico (ver potionPrice) */
 };
 /* Revives — na ordem da vitrine, da esquerda pra direita:
    Água restaura 10% do HP por 600 de ouro; Glicose restaura
@@ -2218,13 +2229,29 @@ var REVIVES = {
 var REVIVE_ORDER = ["Água", "Glicose"];
 function cardItemName(card){ return card.getAttribute("data-potion") || card.getAttribute("data-revive") || ""; }
 function marketItemData(name){ return POTIONS[name] || REVIVES[name] || null; }
+/* PREÇO DE COMPRA de um item do Market — fonte da verdade pra compra,
+   venda e total do cartão. O GIN cura 50% do HP MÁXIMO, então o preço
+   fixo de 2.500 não fazia sentido: no Nv. 2 ele curava 23 de HP por
+   2.500 (mais de 100 de ouro por HP!) e no Nv. 100 curava 117 por
+   2.500 (baratíssimo). Agora o preço do Gin acompanha o HP máximo:
+   0,8 de ouro por HP curado — 40% do HP máximo, com mínimo de 25.
+   No Nv. 20 (81 de HP) custa ~32 de ouro por 40 de HP curado; no
+   Nv. 100 (~235 de HP) custa ~94 por 117. As demais poções e os
+   revives têm preço fixo. */
+function potionPrice(name){
+  if(name === "Gin"){
+    return Math.max(25, Math.round(playerMaxHp() * 0.4));
+  }
+  var p = marketItemData(name);
+  return p ? p.price : 0;
+}
 function marketItemStore(name){
   if(REVIVES[name]){ if(!S.revives) S.revives = {}; return S.revives; }
   return S.potions;
 }
 function potionQty(card){ var el = card.querySelector(".qty-val"); var raw = el ? (el.tagName === "INPUT" ? el.value : el.textContent) : ""; var n = parseInt(raw, 10); if(isNaN(n) || n < 1) return 1; if(n > 999) return 999; return n; }
 function clampQty(n){ if(isNaN(n) || n < 1) return 1; if(n > 999) return 999; return n; }
-function updateBuyTotal(card){ var p = marketItemData(cardItemName(card)); if(!p) return; var totalEl = card.querySelector(".buy-total"); if(totalEl) totalEl.textContent = (p.price * potionQty(card)).toLocaleString("pt-BR"); }
+function updateBuyTotal(card){ var p = marketItemData(cardItemName(card)); if(!p) return; var totalEl = card.querySelector(".buy-total"); if(totalEl) totalEl.textContent = (potionPrice(cardItemName(card)) * potionQty(card)).toLocaleString("pt-BR"); }
 function refreshMarket(){
   if(typeof renderSellLists === "function") renderSellLists();
   var g = $("marketGoldVal"); if(g) g.textContent = S.gold.toLocaleString("pt-BR");
@@ -2237,7 +2264,9 @@ function refreshMarket(){
     var owned = card.querySelector(".potion-owned b");
     if(owned) owned.textContent = "×" + (marketItemStore(nm)[nm] || 0);
     var total = card.querySelector(".buy-total");
-    if(total) total.textContent = (p.price * potionQty(card)).toLocaleString("pt-BR");
+    if(total) total.textContent = (potionPrice(nm) * potionQty(card)).toLocaleString("pt-BR");
+    var pv = card.querySelector(".potion-price-val");
+    if(pv) pv.textContent = potionPrice(nm).toLocaleString("pt-BR");
   }
 }
 /* categoria aberta no Market: "potions" (Poções de Vida) ou
@@ -2260,7 +2289,7 @@ function setMarketCategory(cat){
   renderSellLists();
   var note = $("marketNote"); if(note) note.textContent = "";
 }
-function sellPriceFor(name){ var p = marketItemData(name); return p ? Math.max(1, Math.floor(p.price / 2)) : 0; }
+function sellPriceFor(name){ return Math.max(1, Math.floor(potionPrice(name) / 2)); }
 function renderSellLists(){
   var isRev = marketCategory === "revive";
   var renderInto = function(boxId, emptyId, names, store){
@@ -2326,7 +2355,7 @@ function bindMarketGrid(grid){
       var buyBtn = ev.target.closest(".potion-buy");
       if(buyBtn.classList.contains("bought")) return;
       var bqty = potionQty(card);
-      var btotal = p.price * bqty;
+      var btotal = potionPrice(name) * bqty;
       if(S.gold < btotal){
         note.textContent = "Ouro insuficiente pra comprar " + bqty + " × " + name + ": custa " + btotal.toLocaleString("pt-BR") + " de ouro e você tem " + S.gold.toLocaleString("pt-BR") + ".";
         return;
@@ -2367,12 +2396,12 @@ function bindMarketGrid(grid){
     else if(act === "plus") qty = qty + 1;
     else if(act === "x10") qty = 10;
     else if(act === "x100") qty = 100;
-    else if(act === "max") qty = Math.max(1, Math.floor(S.gold / p.price));
+    else if(act === "max") qty = Math.max(1, Math.floor(S.gold / potionPrice(name)));
     if(qty < 1) qty = 1;
     if(qty > 999) qty = 999;
     if(valEl.tagName === "INPUT") valEl.value = qty; else valEl.textContent = qty;
     var totalEl = card.querySelector(".buy-total");
-    if(totalEl) totalEl.textContent = (p.price * qty).toLocaleString("pt-BR");
+    if(totalEl) totalEl.textContent = (potionPrice(name) * qty).toLocaleString("pt-BR");
   });
   grid.addEventListener("input", function(ev){
     var el = ev.target;
@@ -2406,7 +2435,7 @@ bindMarketGrid($("reviveGrid"));
 $("marketCloseBtn").addEventListener("click", goToGame);
 $("marketBackToGameBtn").addEventListener("click", goToGame);
 $("marketHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("marketChooseBtn").addEventListener("click", function(){ exitTestMode(); if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
+$("marketChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 
 /* ================= RMT — MERCADO PIX (dinheiro real) =================
    Menu "RMT · Pix" do menu de cima, no MESMO layout do Market: abas
@@ -2562,6 +2591,20 @@ function rmtCreateItemListing(invIdx, priceInput){
   var price = rmtReadPrice(priceInput);
   var note = $("rmtSellNote");
   if(!price){ if(note) note.textContent = "Define um preço válido em reais pra anunciar " + it.name + "."; toast("Preço inválido — digita um valor em reais maior que zero."); return; }
+  /* AUTORIDADE DO SERVIDOR (G4/M9): com BTI, o anúncio vai pro
+     servidor, que reserva o item no anúncio — o cliente só mostra. */
+  if(window.BTI && typeof window.BTI.announce === "function"){
+    var nm = it.name, bn = it.bonus, mp = it.map, pr = it.price;
+    window.BTI.announce("item", it.name, null, price, "").then(function(res){
+      if(!res || res.error){ toast("Não deu pra anunciar: " + ((res && res.error) || "tente de novo.")); return; }
+      S.rmtListings.push({ id: res.id, kind:"item", name:nm, bonus:bn, map:mp, price:pr, pricePix:price, seller:(S.name && S.name.trim()) || "Você", mine:true, item:{ name:nm, bonus:bn, map:mp, price:pr } });
+      log("📣 <b>RMT:</b> você anunciou <b>" + nm + "</b> por <b>" + fmtBRL(price) + "</b> via Pix. O item saiu da mochila enquanto o anúncio estiver no ar.");
+      toast("Anúncio criado: " + nm + " por " + fmtBRL(price) + ".");
+      rmtMode = "buy"; rmtCat = "mine";
+      rmtAfterChange();
+    }).catch(function(){ toast("Não deu pra anunciar — tente de novo."); });
+    return;
+  }
   S.inventory.splice(invIdx, 1);
   S.rmtListings.push({ id:"my-" + Date.now() + "-" + (++rmtSeq), kind:"item", name:it.name, bonus:it.bonus, map:it.map, price:price, seller:(S.name && S.name.trim()) || "Você", mine:true, item:it });
   log("📣 <b>RMT:</b> você anunciou <b>" + it.name + "</b> por <b>" + fmtBRL(price) + "</b> via Pix. O item saiu da mochila enquanto o anúncio estiver no ar.");
@@ -2575,6 +2618,23 @@ function rmtCreateMemberListing(recruitId, priceInput){
   var price = rmtReadPrice(priceInput);
   var note = $("rmtSellNote");
   if(!price){ if(note) note.textContent = "Define um preço válido em reais pra anunciar " + entry.name + "."; toast("Preço inválido — digita um valor em reais maior que zero."); return; }
+  /* AUTORIDADE DO SERVIDOR (G4/M9): com BTI, o anúncio vai pro
+     servidor, que reserva o membro no anúncio — o cliente só mostra. */
+  if(window.BTI && typeof window.BTI.announce === "function"){
+    var entryCopy = entry;
+    window.BTI.announce("member", entry.name, recruitId, price, "").then(function(res){
+      if(!res || res.error){ toast("Não deu pra anunciar: " + ((res && res.error) || "tente de novo.")); return; }
+      var es = recruitEntryStats(entryCopy);
+      S.rmtListings.push({ id: res.id, kind:"member", name:entryCopy.name, role:entryCopy.role, rarity:entryCopy.rarity, img:entryCopy.img, combat:entryCopy.combat, weapon:entryCopy.weapon,
+        level:(es ? es.level : entryCopy.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entryCopy.dmg), def:(es ? es.def : null),
+        price:price, pricePix:price, seller:(S.name && S.name.trim()) || "Você", mine:true, entry:entryCopy, memberId:recruitId });
+      log("📣 <b>RMT:</b> você anunciou o membro <b>" + entryCopy.name + "</b> por <b>" + fmtBRL(price) + "</b> via Pix. Ele saiu da equipe enquanto o anúncio estiver no ar. Equipe agora: <b>" + teamSize() + "/5</b>.");
+      toast("Anúncio criado: " + entryCopy.name + " por " + fmtBRL(price) + ".");
+      rmtMode = "buy"; rmtCat = "mine";
+      rmtAfterChange();
+    }).catch(function(){ toast("Não deu pra anunciar — tente de novo."); });
+    return;
+  }
   var es = recruitEntryStats(entry);
   S.recruits = (S.recruits || []).filter(function(r){ return r.id !== recruitId; });
   S.rmtListings.push({ id:"my-" + Date.now() + "-" + (++rmtSeq), kind:"member", name:entry.name, role:entry.role, rarity:entry.rarity, img:entry.img, combat:entry.combat, weapon:entry.weapon,
@@ -2589,6 +2649,24 @@ function rmtCancelListing(listingId){
   var idx = -1, l = null;
   (S.rmtListings || []).forEach(function(x, i){ if(x.id === listingId){ idx = i; l = x; } });
   if(!l) return;
+  /* Anúncio do servidor (id "l_..."): o servidor cancela e devolve a
+     reserva pro save — o cliente só restaura na tela. */
+  if(window.BTI && typeof window.BTI.cancelListing === "function" && String(l.id).indexOf("l_") === 0){
+    window.BTI.cancelListing(l.id).then(function(res){
+      if(!res || res.error){ toast("Não deu pra cancelar: " + ((res && res.error) || "tente de novo.")); return; }
+      if(l.kind === "member"){
+        S.recruits.push(l.entry);
+        log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua equipe. Equipe agora: <b>" + teamSize() + "/5</b>.");
+      } else {
+        S.inventory.push(l.item);
+        log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua mochila.");
+      }
+      S.rmtListings.splice(idx, 1);
+      toast("Anúncio de " + l.name + " cancelado.");
+      rmtAfterChange();
+    }).catch(function(){ toast("Não deu pra cancelar — tente de novo."); });
+    return;
+  }
   if(l.kind === "member"){
     if(teamSize() >= 5){ toast("Sua equipe já está cheia (5/5) — o anúncio de " + l.name + " continua no ar até liberar um slot."); return; }
     S.recruits.push(l.entry);
@@ -2609,14 +2687,43 @@ function openPixBlocked(l){
   if(d && !d.open) d.showModal();
   log("⚠ <b>RMT:</b> compra de <b>" + l.name + "</b> por <b>" + fmtBRL(l.price) + "</b> bloqueada — o <b>sistema Pix ainda está em construção</b>. Nada foi cobrado nem transferido.");
 }
-function openRmt(){ if(!S.rmtListings) S.rmtListings = []; renderRmt(); show("rmtScreen"); }
+function rmtNormalizeServerListing(row){
+  var l = { id: row.id, kind: row.kind, name: row.name, price: row.price, pricePix: row.price,
+    seller: row.mine ? ((S.name && S.name.trim()) || "Você") : (row.seller || "Outro jogador"), mine: !!row.mine };
+  if(row.kind === "item"){
+    l.bonus = row.bonus; l.map = row.map || "mapa de farm";
+    l.item = { name: row.name, bonus: row.bonus, map: l.map };
+  } else {
+    var cat = (row.memberId && typeof recruitById === "function") ? recruitById(row.memberId) : null;
+    if(cat){ l.role = cat.role; l.rarity = cat.rarity; l.img = cat.img; l.combat = cat.combat; l.weapon = cat.weapon; }
+    l.level = row.level || null; l.hp = row.hp || null; l.dmg = row.dmg || null; l.def = row.def || null;
+    l.memberId = row.memberId;
+  }
+  return l;
+}
+function openRmt(){
+  if(!S.rmtListings) S.rmtListings = [];
+  renderRmt(); show("rmtScreen");
+  /* A lista de anúncios vem do servidor (/api/rmt/list): os meus
+     anúncios (mine) se juntam aos dos outros jogadores. */
+  if(window.BTI && typeof window.BTI.listRmt === "function"){
+    window.BTI.listRmt().then(function(d){
+      if(!d || !Array.isArray(d.listings)) return;
+      var mine = S.rmtListings.filter(function(l){ return l.mine; });
+      var serverList = d.listings.map(rmtNormalizeServerListing)
+        .filter(function(l){ return !mine.some(function(m){ return m.id === l.id; }); });
+      S.rmtListings = mine.concat(serverList);
+      renderRmt();
+    }).catch(function(){ /* sem servidor, fica a lista local */ });
+  }
+}
 function setRmtMode(mode){ rmtMode = mode; renderRmt(); }
 function setRmtCat(cat){ rmtCat = cat; if(rmtMode !== "buy") rmtMode = "buy"; renderRmt(); }
 $("navRmtBtn").addEventListener("click", openRmt);
 $("rmtCloseBtn").addEventListener("click", goToGame);
 $("rmtBackToGameBtn").addEventListener("click", goToGame);
 $("rmtHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("rmtChooseBtn").addEventListener("click", function(){ exitTestMode(); if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
+$("rmtChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 $("rmtTabBuy").addEventListener("click", function(){ setRmtMode("buy"); });
 $("rmtTabSell").addEventListener("click", function(){ setRmtMode("sell"); });
 $("rmtCatAll").addEventListener("click", function(){ setRmtCat("all"); });
@@ -2640,16 +2747,16 @@ $("pixDialogCloseBtn").addEventListener("click", function(){ var d = $("pixDialo
      { hours, price } com o preço oficial em R$.
    - LUVAS DE SAQUE ("luvas"): corta a dificuldade dos drops FORA da
      Boate pela metade — drop equipável de 1 em 24.000 pra 1 em
-     12.000 por saque e Ticket da Boate de 1 em 1.500 pra 1 em 750.
-     Com as Luvas ativas, o player NÃO PODE ENTRAR NA BOATE (a
-     entrada é barrada em boateEnterBtn) e o efeito não vale lá
-     dentro (dropChanceNow/ticketChanceNow conferem o mapa).
+     12.000 por saque e Ticket da Boate de 1 em 800 pra 1 em 400.
+     As Luvas NÃO travam a Boate: comprar Luvas não bloqueia a entrada
+     (Aura e Luvas coexistem) — o efeito só não vale lá dentro
+     (dropChanceNow/ticketChanceNow conferem o mapa).
    - AURA ("aura"): a chance de recruta na saída vitoriosa da Boate
      DOBRA (rollCaravanaOnExit usa recruitChanceMult()). Na Boate o
      único drop são os membros da equipe — não cai item nenhum lá.
-     Pacote ÚNICO de 20min por R$ 5,00 (a Boate dura no máximo
-     20min): comprar de novo com a Aura ativa SOMA +20min no tempo
-     que ainda resta, pra entrar em outra Boate.
+     Pacote ÚNICO de 20min por R$ 5,00 (a Boate dura 12min, então um
+     pacote cobre uma visita inteira): comprar de novo com a Aura ativa
+     SOMA +20min no tempo que ainda resta, pra entrar em outra Boate.
    - Luvas com os pacotes 1h por R$ 10, 2h por R$ 18 e 3h por R$ 25.
      Comprar de novo com o buff ativo SOMA o tempo novo no tempo que ainda resta.
    - S.buffs: quantas ativações de cada buff já foram feitas (por id).
@@ -2661,7 +2768,7 @@ var BUFF_CATEGORIES = [
   { id:"drops",     title:"Drops",          desc:"Buffs que cortam a dificuldade dos drops pela metade." }
 ];
 var BUFF_PACKAGES = [ { hours:1, price:10 }, { hours:2, price:18 }, { hours:3, price:25 } ];
-/* Aura: pacote único de 20min por R$ 5,00 (a Boate dura no máximo 20min).
+/* Aura: pacote único de 20min por R$ 5,00 (a Boate dura 12min, então um pacote cobre uma visita inteira).
    Comprar de novo soma +20min — não há pacotes de 1h/2h/3h pra Aura. */
 var AURA_PACKAGES = [ { minutes:20, price:5 } ];
 /* duração de um pacote, em ms e em texto ("20min" ou "2h") */
@@ -2671,13 +2778,13 @@ var BUFFS = [
   { id:"luvas", name:"Luvas de Saque", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Luva de saque verde em pixel art, com punho dourado"><rect x="6" y="2" width="4" height="8" fill="#000"/><rect x="10" y="1" width="4" height="9" fill="#000"/><rect x="14" y="2" width="4" height="8" fill="#000"/><rect x="18" y="4" width="4" height="6" fill="#000"/><rect x="7" y="3" width="2" height="6" fill="#22c55e"/><rect x="11" y="2" width="2" height="7" fill="#22c55e"/><rect x="15" y="3" width="2" height="6" fill="#22c55e"/><rect x="19" y="5" width="2" height="4" fill="#22c55e"/><rect x="7" y="3" width="1" height="3" fill="#86efac"/><rect x="11" y="2" width="1" height="3" fill="#86efac"/><rect x="2" y="10" width="4" height="5" fill="#000"/><rect x="3" y="11" width="2" height="3" fill="#22c55e"/><rect x="5" y="9" width="17" height="8" fill="#000"/><rect x="6" y="10" width="15" height="6" fill="#22c55e"/><rect x="6" y="10" width="15" height="2" fill="#16a34a"/><rect x="8" y="13" width="2" height="2" fill="#86efac"/><rect x="5" y="17" width="17" height="5" fill="#000"/><rect x="6" y="18" width="15" height="3" fill="#f5c542"/><rect x="8" y="19" width="1" height="1" fill="#000"/><rect x="12" y="19" width="1" height="1" fill="#000"/><rect x="16" y="19" width="1" height="1" fill="#000"/><rect x="19" y="19" width="1" height="1" fill="#000"/></svg>',
     effect:"Drops 2× mais fáceis fora da Boate",
-    desc:"Corta a dificuldade dos drops pela metade nos mapas de farm: o drop equipável vai de 1 em 24.000 pra 1 em 12.000 por saque, e o Ticket da Boate de 1 em 1.500 pra 1 em 750.",
-    warn:"🚫 Com as Luvas ativas, você NÃO pode entrar na Boate — e o efeito não vale lá dentro.",
+    desc:"Corta a dificuldade dos drops pela metade nos mapas de farm: o drop equipável vai de 1 em 24.000 pra 1 em 12.000 por saque, e o Ticket da Boate de 1 em 800 pra 1 em 400.",
+    warn:"🧤 Só vale fora da Boate: lá dentro o efeito não vale — mas as Luvas não bloqueiam a entrada na Boate.",
     options:BUFF_PACKAGES },
   { id:"aura", name:"Aura", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Aura brilhante em pixel art, esfera roxa e azul com halo dourado e faíscas"><rect x="9" y="1" width="6" height="2" fill="#000"/><rect x="10" y="1" width="4" height="1" fill="#f5c542"/><rect x="7" y="2" width="2" height="1" fill="#f5c542"/><rect x="15" y="2" width="2" height="1" fill="#f5c542"/><rect x="2" y="5" width="1" height="3" fill="#f0abfc"/><rect x="1" y="6" width="3" height="1" fill="#f0abfc"/><rect x="21" y="6" width="1" height="3" fill="#f0abfc"/><rect x="20" y="7" width="3" height="1" fill="#f0abfc"/><rect x="9" y="6" width="6" height="2" fill="#000"/><rect x="7" y="8" width="10" height="7" fill="#000"/><rect x="9" y="15" width="6" height="2" fill="#000"/><rect x="8" y="8" width="8" height="3" fill="#a855f7"/><rect x="8" y="11" width="8" height="4" fill="#38bdf8"/><rect x="9" y="9" width="3" height="3" fill="#e9d5ff"/><rect x="10" y="10" width="1" height="1" fill="#fff"/><rect x="3" y="14" width="1" height="3" fill="#f0abfc"/><rect x="2" y="15" width="3" height="1" fill="#f0abfc"/><rect x="20" y="15" width="1" height="3" fill="#f0abfc"/><rect x="19" y="16" width="3" height="1" fill="#f0abfc"/><rect x="8" y="19" width="2" height="2" fill="#a855f7"/><rect x="14" y="20" width="2" height="2" fill="#38bdf8"/><rect x="11" y="21" width="2" height="1" fill="#e9d5ff"/></svg>',
     effect:"Chance de recruta 2× maior na Boate",
-    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 3% → 6%). Na Boate o único drop são os membros da equipe. Pacote único de 20min — cobre uma Boate inteira; compre de novo pra outra Boate, cada compra soma +20min.",
+    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 5% → 10%). Na Boate o único drop são os membros da equipe. Pacote único de 20min — cobre uma Boate inteira (12min); compre de novo pra outra Boate, cada compra soma +20min.",
     warn:"✨ Só vale na Boate: na chance de recruta da saída vitoriosa.",
     options:AURA_PACKAGES }
 ];
@@ -2710,17 +2817,27 @@ function fmtBuffTime(ms){
   var mm = (m < 10 ? "0" : "") + m, sss = (ss < 10 ? "0" : "") + ss;
   return h > 0 ? (h + ":" + mm + ":" + sss) : (mm + ":" + sss);
 }
-/* chances EFETIVAS de drop de item, já com os buffs do Shop:
-   - drop equipável: só nos mapas de farm, com as LUVAS.
-     Buff ativo = dificuldade pela metade = chance em dobro
-     (1 em 24.000 vira 1 em 12.000). Na Boate não cai item:
-     o único drop lá são os membros da equipe. */
+/* chances EFETIVAS de drop de item, já com os buffs do Shop e com o
+   PITY: a cada 12.000 saques sem drop, a chance DOBRA (1/24.000 →
+   1/12.000 → 1/6.000 → 1/3.000), com teto de 1/2.000. As Luvas de
+   Saque dobram a chance base (1/24.000 → 1/12.000) e o teto vira
+   1/1.000. Na Boate não cai item nenhum (o único drop lá são os
+   membros da equipe) e as Luvas não valem lá dentro — mas o pity
+   continua valendo pro próximo farm. Sem o pity, a mediana era
+   ~16.700 saques e o p90 ~55.000 (muita gente nunca via um drop);
+   com o pity, a mediana cai pra ~14.300 e o p90 pra ~28.700. */
+function dropChanceWithPity(sinceDrop, luvas){
+  var steps = Math.floor((sinceDrop || 0) / DROP_PITY_STEP);
+  var ch = DROP_CHANCE * Math.pow(2, steps) * (luvas ? 2 : 1);
+  var cap = luvas ? 1/1000 : DROP_PITY_CAP;
+  return Math.min(ch, cap);
+}
 function dropChanceNow(){
-  if(typeof inBoate === "function" && inBoate()) return DROP_CHANCE;
-  return DROP_CHANCE * (buffActive("luvas") ? 2 : 1);
+  var inB = (typeof inBoate === "function" && inBoate());
+  return dropChanceWithPity(S.sinceDrop, !inB && buffActive("luvas"));
 }
 /* Ticket da Boate: drop de fora da Boate (mapas Nv. 10) — as LUVAS
-   cortam a dificuldade dele pela metade também (1 em 1.500 → 1 em 750) */
+   cortam a dificuldade dele pela metade também (1 em 800 → 1 em 400) */
 function ticketChanceNow(){
   return TICKET_CHANCE * (buffActive("luvas") ? 2 : 1);
 }
@@ -2873,7 +2990,7 @@ $("navShopBtn").addEventListener("click", openShop);
 $("shopCloseBtn").addEventListener("click", goToGame);
 $("shopBackToGameBtn").addEventListener("click", goToGame);
 $("shopHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("shopChooseBtn").addEventListener("click", function(){ exitTestMode(); if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
+$("shopChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 document.querySelectorAll(".shop-cat").forEach(function(btn){
   btn.addEventListener("click", function(){ setShopCategory(btn.getAttribute("data-cat") || "all"); });
 });
@@ -2962,7 +3079,7 @@ $("navBoateBtn").addEventListener("click", openBoate);
 $("boateCloseBtn").addEventListener("click", goToGame);
 $("boateBackToGameBtn").addEventListener("click", goToGame);
 $("boateHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("boateChooseBtn").addEventListener("click", function(){ exitTestMode(); if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
+$("boateChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 $("boateEnterBtn").addEventListener("click", function(){
   /* já está DENTRO da Boate: apertar Entrar de novo NÃO gasta outro
      ticket nem zera o cronômetro dos 12 min — só volta pra pista */
@@ -2988,21 +3105,12 @@ $("boateEnterBtn").addEventListener("click", function(){
     log("🔒 <b>Boate:</b> entrada barrada — o cadeado da porta é <b>Nv. 20 de jogador</b> (o Segurança continua <b>Nv. 15</b>); você está no <b>Nv. " + S.level + "</b>. Nenhum ticket foi gasto.");
     return;
   }
-  /* LUVAS DE SAQUE ativas: NÃO pode entrar na Boate — a porta não abre
-     e nenhum ticket é gasto enquanto o buff estiver valendo */
-  if(buffActive("luvas")){
-    renderBoate();
-    var lst = $("boateTicketStatus"); if(lst) lst.textContent = "🧤 Luvas de Saque ativas (restam " + fmtBuffTime(buffRemainingMs("luvas")) + "): com elas você NÃO pode entrar na Boate. Farme com as chances dobradas e volta quando o buff acabar.";
-    toast("🧤 Luvas de Saque ativas: não pode entrar na Boate com elas!");
-    log("🧤 <b>Boate:</b> entrada barrada — as <b>Luvas de Saque</b> estão ativas (restam <b>" + fmtBuffTime(buffRemainingMs("luvas")) + "</b>) e com elas <b>não pode entrar na Boate</b>. Nenhum ticket foi gasto.");
-    return;
-  }
   /* entrada SÓ com ticket: sem Ticket da Boate na mochila, a porta não abre */
   if(boateTickets() <= 0){
     renderBoate();
-    var tst = $("boateTicketStatus"); if(tst) tst.textContent = "⚠ Sem Ticket da Boate: a entrada é só com ticket. Farme nos mapas Nv. 10 — o ticket cai no saque, 1 em 1.500.";
-    toast("Sem Ticket da Boate — farme nos mapas Nv. 10 pra achar um (1 em 1.500).");
-    log("🎟 <b>Boate:</b> entrada barrada — a Boate agora é <b>só com Ticket da Boate</b>. O ticket cai no saque dos <b>mapas Nv. 10</b> com chance de <b>1 em 1.500</b>.");
+    var tst = $("boateTicketStatus"); if(tst) tst.textContent = "⚠ Sem Ticket da Boate: a entrada é só com ticket. Farme nos mapas Nv. 10 — o ticket cai no saque, 1 em 800.";
+    toast("Sem Ticket da Boate — farme nos mapas Nv. 10 pra achar um (1 em 800).");
+    log("🎟 <b>Boate:</b> entrada barrada — a Boate agora é <b>só com Ticket da Boate</b>. O ticket cai no saque dos <b>mapas Nv. 10</b> com chance de <b>1 em 800</b>.");
     return;
   }
   /* AVISO DA BOATE: passou pelo cadeado Nv. 20 e tem ticket — antes de
@@ -3015,10 +3123,7 @@ $("boateEnterBtn").addEventListener("click", function(){
 });
 /* entrada de verdade na Boate: só roda quando o player confirma na
    janela de aviso — aí sim consome 1 ticket e manda ele pra pista */
-function enterBoateWithTicket(){
-  if(boateTickets() <= 0) return; /* segurança: sem ticket, não entra */
-  if(!S.fighter || isPlayerDead()) return; /* segurança: sem lutador vivo, não entra */
-  S.tickets = boateTickets() - 1; /* cada entrada consome 1 ticket */
+function enterBoateNow(){
   ensurePlayer();
   diedInBoate = false;
   mustChooseMapAfterDeath = false; /* entrar na Boate com ticket é uma escolha de destino do próprio player */
@@ -3027,6 +3132,27 @@ function enterBoateWithTicket(){
   startGame();
   log("🎟 <b>Ticket da Boate usado</b> — restam <b>" + boateTickets() + "</b>. 🪩 Você entrou na <b>Boate</b>! O Segurança é <b>Nv. 15</b> — segure a briga. Fique lá dentro por <b>12 minutos</b> sem morrer e <b>sobreviva</b>: aqui <b>não pode usar poção de vida nem revive</b>. O cronômetro no topo do mapa mostra quanto tempo já ficou e quanto falta — morrer zera a contagem. Ao sair tendo cumprido os 12 min, alguém que viu sua briga pode querer entrar pra sua máfia.");
   toast("Você entrou na Boate! Sobreviva 12 min sem poção e sem revive.");
+}
+/* entrada de verdade na Boate: só roda quando o player confirma na
+   janela de aviso. Com BTI, o SERVIDOR confere nível/ticket no save e
+   consome 1 ticket — o cliente só entra depois da confirmação. */
+function enterBoateWithTicket(){
+  if(boateTickets() <= 0) return; /* segurança: sem ticket, não entra */
+  if(!S.fighter || isPlayerDead()) return; /* segurança: sem lutador vivo, não entra */
+  if(window.BTI && typeof window.BTI.enterBoate === "function"){
+    window.BTI.enterBoate().then(function(res){
+      if(!res || res.ok === false){
+        toast("Não deu pra entrar na Boate: " + ((res && (res.reason || res.error)) || "tente de novo."));
+        log("🔒 <b>Boate:</b> entrada barrada pelo servidor — " + ((res && (res.reason || res.error)) || "tente de novo."));
+        renderBoate();
+        return;
+      }
+      enterBoateNow();
+    }).catch(function(){ S.tickets = boateTickets() - 1; enterBoateNow(); });
+    return;
+  }
+  S.tickets = boateTickets() - 1; /* cada entrada consome 1 ticket */
+  enterBoateNow();
 }
 $("boateWarnConfirmBtn").addEventListener("click", function(){
   var wd = $("boateWarnDialog"); if(wd && wd.open) wd.close();
@@ -3039,19 +3165,6 @@ $("boateWarnCancelBtn").addEventListener("click", function(){
 $("boateWarnCloseBtn").addEventListener("click", function(){
   var wd = $("boateWarnDialog"); if(wd && wd.open) wd.close();
 });
-/* TEMPORÁRIO — só pra testar nesta fase: o botão de ticket de teste dá
-   1 Ticket da Boate na hora, pra dar pra testar a entrada, o cronômetro
-   e a permanência sem precisar grindar o drop de 1 em 1.500. Pros
-   players de verdade não muda nada: o ticket continua caindo só no
-   saque dos mapas Nv. 10. */
-$("boateTestTicketBtn").addEventListener("click", function(){
-  S.tickets = boateTickets() + 1;
-  renderBoate(); updateHUD(); renderInventory();
-  var tst = $("boateTicketStatus"); if(tst) tst.textContent = "🧪 Ticket de teste na mão: você tem " + boateTickets() + " ticket(s). Aperta em Entrar na Boate pra testar a pista.";
-  toast("🧪 Ticket de teste: +1 Ticket da Boate (temporário, só pra testar).");
-  log("🧪 <b>TESTE TEMPORÁRIO:</b> você ganhou <b>1 Ticket da Boate</b> de teste — pros players de verdade, o ticket continua caindo só no saque dos mapas Nv. 10 (1 em 1.500).");
-});
-
 /* ================= POSTO DE SAÚDE — tela, enfermeira e cura da equipe =================
    O botão "Posto de Saúde" no menu de cima abre esta tela A QUALQUER
    MOMENTO. Ela também abre SOZINHA — e só nesse caso — quando TODA a
@@ -3099,15 +3212,17 @@ function renderPosto(){
     box.appendChild(note);
   }
   /* UM ÚNICO botão de cura no Posto: "Curar toda a equipe" — GRÁTIS
-     até o Nv. 15 e 250 de ouro depois disso. O botão mostra a regra
-     pelo nível atual, o custo e o ouro do player; com a cura paga e
-     ouro insuficiente, ele fica apagado (clicar abre a janela do
-     Soro Fisiológico em healAllTeam). */
+     até o nível MÁXIMO da equipe ser 15 e 250 de ouro depois disso
+     (o custo segue o membro mais forte, não quem está em campo — ver
+     postoHealCost). O botão mostra a regra pelo nível máximo da
+     equipe, o custo e o ouro do player; com a cura paga e ouro
+     insuficiente, ele fica apagado (clicar abre a janela do Soro
+     Fisiológico em healAllTeam, se nem vendendo poções/revives der). */
   var hb = $("postoHealBtn");
   if(hb){
     var cost = postoHealCost();
     if(cost <= 0){
-      hb.textContent = "💉 Curar toda a equipe — GRÁTIS (Nv. " + S.level + " · grátis até o Nv. " + POSTO_HEAL_FREE_UNTIL + ")";
+      hb.textContent = "💉 Curar toda a equipe — GRÁTIS (Nv. máx. da equipe " + maxTeamLevel() + " · grátis até o Nv. " + POSTO_HEAL_FREE_UNTIL + ")";
       hb.style.opacity = "";
     } else {
       hb.textContent = "💉 Curar toda a equipe — " + cost + " de ouro (você tem " + S.gold + ")";
@@ -3124,16 +3239,28 @@ function sendToPosto(){
   S.hp = 0;
   diedInBoate = inBoate();
   mustChooseMapAfterDeath = true; /* morreu: só volta a jogar escolhendo o mapa no botão Mapas do Posto — nunca automático pro último mapa */
+  /* morte tem custo: perde 5% do ouro (sem perder XP). */
+  var lostGold = Math.floor((S.gold || 0) * DEATH_GOLD_LOSS_PCT);
+  if(lostGold > 0) S.gold -= lostGold;
   /* morreu dentro da Boate? A permanência exige 12 min SEM MORRER:
-     a contagem zera e só recomeça quando ele voltar pra pista */
+     a contagem zera e só recomeça quando ele voltar pra pista — MAS
+     se os 12 min JÁ estavam cumpridos quando ele caiu, a vitória já
+     era dele: o sorteio da máfia NÃO é cancelado pela morte (o roll
+     rola aqui, antes de zerar a sessão). */
   if(inBoate()){
+    var stayWasDone = boateStayComplete();
     boateResetSession();
-    log("🪩⏱ Seu lutador caiu <b>dentro da Boate</b> — a contagem dos <b>12 minutos</b> de permanência <b>zerou</b>. Depois de curar no Posto, use o botão <b>Mapas</b> do Posto pra escolher pra onde ir.");
+    if(stayWasDone){
+      log("🪩⏱ Seu lutador caiu <b>dentro da Boate</b>, mas os <b>12 minutos já estavam cumpridos</b> — o sorteio da máfia foi mantido, quem viu a briga ainda pode querer entrar pra máfia.");
+      rollCaravanaOnExit(BOATE_STAY_MS);
+    } else {
+      log("🪩⏱ Seu lutador caiu <b>dentro da Boate</b> — a contagem dos <b>12 minutos</b> de permanência <b>zerou</b>. Depois de curar no Posto, use o botão <b>Mapas</b> do Posto pra escolher pra onde ir.");
+    }
   }
   npcs.length = 0; clearAllLootBags(); parts.length = 0; impacts.length = 0; explosions.length = 0; slashes.length = 0; waters.length = 0; bolts.length = 0; shots.length = 0; sparks.length = 0;
   if(player) player.target = null;
-  log("💀 Seu <b>"+(S.fighter ? S.fighter.name : "lutador")+"</b> caiu em campo! A máfia levou ele pro <b>Posto de Saúde</b> — a enfermeira cura <b>toda a equipe</b> lá.");
-  toast("Seu lutador caiu! Você foi mandado pro Posto de Saúde.");
+  log("💀 Seu <b>"+(S.fighter ? S.fighter.name : "lutador")+"</b> caiu em campo! A máfia levou ele pro <b>Posto de Saúde</b> — a enfermeira cura <b>toda a equipe</b> lá." + (lostGold > 0 ? " A ambulância custou <b>" + lostGold + " de ouro</b> (5% do que você tinha)." : ""));
+  toast("Seu lutador caiu! Você foi mandado pro Posto de Saúde." + (lostGold > 0 ? " Perdeu " + lostGold + " de ouro." : ""));
   renderFighterMini(); updateHUD();
   openPosto();
 }
@@ -3164,14 +3291,50 @@ function healAllTeam(){
     return;
   }
   var cost = postoHealCost();
-  /* cura PAGA (Nv. 16+) e o player está SEM OURO pra ela: ninguém é
-     curado pelo botão — em vez de travar no Posto, abre a janela do
-     Soro Fisiológico, o revive de emergência do Posto (só neste caso) */
+  /* cura PAGA (nível máx. da equipe 16+) e o player está SEM OURO
+     pra ela: ninguém é curado pelo botão. Primeiro, confere se ele
+     tem poções/revives que, vendidos no Market, cobrem a cura — se
+     tiver, o Soro NÃO aparece: ele vai vender e volta (o Soro é só
+     pra quem não tem ouro NEM o que vender). Só sem ouro e sem nada
+     vendável abre a janela do Soro Fisiológico, o revive de
+     emergência do Posto. */
   if(cost > 0 && S.gold < cost){
     renderPosto();
+    if(S.gold + sellableGoldValue() >= cost){
+      var stSell = $("postoStatus");
+      if(stSell) stSell.textContent = "⚠ Ouro insuficiente: curar toda a equipe custa " + cost + " de ouro e você tem " + S.gold + " — mas suas poções e revives valem " + sellableGoldValue() + " de ouro na venda. Vende no Market e volta aqui.";
+      toast("Sem ouro pra cura — vende poções ou revives no Market.");
+      return;
+    }
     var stPoor = $("postoStatus");
-    if(stPoor) stPoor.textContent = "⚠ Ouro insuficiente: curar toda a equipe custa " + cost + " de ouro e você tem " + S.gold + ". A enfermeira liberou o Soro Fisiológico na janela que abriu.";
+    if(stPoor) stPoor.textContent = "⚠ Ouro insuficiente: curar toda a equipe custa " + cost + " de ouro, você tem " + S.gold + " e não tem nada pra vender que cubra. A enfermeira liberou o Soro Fisiológico na janela que abriu.";
+    window.__postoSoroServer = !!(window.BTI && typeof window.BTI.postoHeal === "function");
     openSoroWindow();
+    return;
+  }
+  /* AUTORIDADE DO SERVIDOR (G4/M3): com BTI, o servidor cobra (ou dá
+     o Soro) pelo nível MÁXIMO da equipe e cura — o cliente só aplica a
+     cura na tela. Sem BTI, cobra local como antes. */
+  if(window.BTI && typeof window.BTI.postoHeal === "function"){
+    window.BTI.postoHeal().then(function(res){
+      if(!res || res.ok === false){ toast("A enfermeira não conseguiu curar agora — tente de novo."); return; }
+      var max = applyFullTeamHeal();
+      renderPosto(); renderFighterMini(); updateHUD();
+      var st = $("postoStatus");
+      if(res.soro){
+        if(st) st.textContent = "💧 Soro Fisiológico aplicado! Toda a equipe reviveu com a vida cheia, sem cobrar nada. Agora aperta em Mapas pra escolher o mapa.";
+        log("💧 <b>Posto de Saúde — Soro Fisiológico:</b> a enfermeira aplicou o <b>soro de emergência</b> e <b>toda a equipe reviveu com a vida cheia</b> — "+S.fighter.name+" voltou com o HP cheio ("+max+"/"+max+"). Nada cobrado.");
+        toast("Soro Fisiológico: equipe revivida com a vida cheia!");
+      } else if(res.cost <= 0){
+        if(st) st.textContent = "✚ Pronto! A enfermeira curou toda a equipe GRÁTIS (cura grátis até o Nv. " + POSTO_HEAL_FREE_UNTIL + ") — todo mundo de volta com a vida cheia. Agora aperta em Mapas pra escolher o mapa.";
+        log("✚ <b>Posto de Saúde:</b> a enfermeira curou <b>toda a equipe GRÁTIS</b> (grátis até o Nv. " + POSTO_HEAL_FREE_UNTIL + ") — "+S.fighter.name+" voltou com o HP cheio ("+max+"/"+max+").");
+        toast("Equipe curada grátis! Todo mundo com a vida cheia.");
+      } else {
+        if(st) st.textContent = "✚ Pronto! A enfermeira curou toda a equipe por " + res.cost + " de ouro — todo mundo de volta com a vida cheia. Agora aperta em Mapas pra escolher o mapa.";
+        log("✚ <b>Posto de Saúde:</b> a enfermeira curou <b>toda a equipe</b> por <b>" + res.cost + " de ouro</b> — "+S.fighter.name+" voltou com o HP cheio ("+max+"/"+max+").");
+        toast("Equipe curada por " + res.cost + " de ouro! Todo mundo com a vida cheia.");
+      }
+    }).catch(function(){ toast("A enfermeira não conseguiu curar agora — tente de novo."); });
     return;
   }
   if(cost > 0) S.gold -= cost;
@@ -3194,26 +3357,45 @@ $("postoHealBtn").addEventListener("click", healAllTeam);
    (não está no Market nem em loja nenhuma), NÃO entra na bolsa nem
    nas Automações e NÃO tem quantidade guardada. Ele só existe nesta
    janela, que SÓ abre de healAllTeam() num único caso: a cura de
-   toda a equipe é paga (jogador Nv. 16+) e o player está sem ouro
-   suficiente pros 250 — sem ele, quem caísse sem ouro ficaria
-   travado no Posto pra sempre. Usar o soro revive TODA a equipe com
-   a vida cheia, sem cobrar nada. */
+   toda a equipe é paga (nível máx. da equipe 16+) e o player está sem
+   ouro suficiente pros 250 E sem poções/revives que, vendidos,
+   cobrissem a cura — sem ele, quem caísse sem ouro e sem nada pra
+   vender ficaria travado no Posto pra sempre. Usar o soro revive
+   TODA a equipe com a vida cheia, sem cobrar nada. */
 function openSoroWindow(){
   var cost = postoHealCost();
   /* trava de segurança: a janela só abre no caso específico — cura
-     paga, ouro insuficiente e equipe precisando de cura/revive */
-  if(!S.fighter || cost <= 0 || S.gold >= cost) return;
+     paga, ouro insuficiente, nada vendável que cubra, e equipe
+     precisando de cura/revive */
+  if(!S.fighter || cost <= 0 || S.gold >= cost || (S.gold + sellableGoldValue()) >= cost) return;
   var gv = $("soroGoldVal"); if(gv) gv.textContent = S.gold.toLocaleString("pt-BR");
   var cv = $("soroCostVal"); if(cv) cv.textContent = cost.toLocaleString("pt-BR") + " de ouro";
-  var lv = $("soroLevelVal"); if(lv) lv.textContent = "Nv. " + S.level;
+  var lv = $("soroLevelVal"); if(lv) lv.textContent = "Nv. máx. da equipe " + maxTeamLevel();
   var d = $("soroDialog"); if(d && !d.open) d.showModal();
 }
 function closeSoroWindow(){ var d = $("soroDialog"); if(d && d.open) d.close(); }
 function useSoroFisiologico(){
   /* confere o caso de novo antes de aplicar: se o player já tem ouro
-     pra cura normal (ou a cura é grátis), o soro não é usado */
+     pra cura normal (ou a cura é grátis, ou tem o que vender que
+     cubra), o soro não é usado */
   var cost = postoHealCost();
-  if(!S.fighter || cost <= 0 || S.gold >= cost){ closeSoroWindow(); return; }
+  if(!S.fighter || cost <= 0 || S.gold >= cost || (S.gold + sellableGoldValue()) >= cost){ closeSoroWindow(); return; }
+  if(window.__postoSoroServer && window.BTI && typeof window.BTI.postoHeal === "function"){
+    /* O servidor é quem decide e aplica o Soro (cura de emergência sem
+       cobrar): o cliente só mostra o resultado. */
+    window.__postoSoroServer = false;
+    closeSoroWindow();
+    window.BTI.postoHeal().then(function(res){
+      if(!res || res.ok === false){ toast("O Soro não foi aplicado — tente de novo."); return; }
+      var max = applyFullTeamHeal();
+      renderPosto(); renderFighterMini(); updateHUD();
+      var st = $("postoStatus");
+      if(st) st.textContent = "💧 Soro Fisiológico aplicado! Toda a equipe reviveu com a vida cheia, sem cobrar nada. Agora aperta em Mapas pra escolher o mapa.";
+      log("💧 <b>Posto de Saúde — Soro Fisiológico:</b> sem ouro pros " + cost + " da cura, a enfermeira aplicou o <b>soro de emergência</b> e <b>toda a equipe reviveu com a vida cheia</b> — "+S.fighter.name+" voltou com o HP cheio ("+max+"/"+max+"). Nada cobrado.");
+      toast("Soro Fisiológico: equipe revivida com a vida cheia!");
+    }).catch(function(){ toast("O Soro não foi aplicado — tente de novo."); });
+    return;
+  }
   closeSoroWindow();
   var max = applyFullTeamHeal();
   renderPosto(); renderFighterMini(); updateHUD();
@@ -3233,7 +3415,9 @@ function postoOpenMaps(){
     renderPosto();
     toast("Seu lutador está caído (HP 0) — cura a equipe com a enfermeira antes de escolher o mapa.");
     var st = $("postoStatus"); if(st) st.textContent = (postoHealCost() > 0 && S.gold < postoHealCost())
-      ? "⚠ Ainda não dá pra sair: o HP está zerado. Aperta em “Curar toda a equipe” — sem ouro pra cura, a enfermeira abre a janela do Soro Fisiológico."
+      ? ((S.gold + sellableGoldValue() >= postoHealCost())
+        ? "⚠ Ainda não dá pra sair: o HP está zerado. Aperta em “Curar toda a equipe” — você tem poções ou revives que valem ouro na venda do Market, vende e volta."
+        : "⚠ Ainda não dá pra sair: o HP está zerado. Aperta em “Curar toda a equipe” — sem ouro nem nada pra vender, a enfermeira abre a janela do Soro Fisiológico.")
       : "⚠ Ainda não dá pra sair: o HP está zerado. Aperta em “Curar toda a equipe” primeiro, depois em Mapas.";
     return;
   }
@@ -3245,7 +3429,7 @@ $("postoCloseBtn").addEventListener("click", postoOpenMaps);
 $("postoMapsBtn").addEventListener("click", postoOpenMaps);
 var pbb = $("postoBackToGameBtn"); if(pbb) pbb.addEventListener("click", postoOpenMaps);
 $("postoHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("postoChooseBtn").addEventListener("click", function(){ exitTestMode(); if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
+$("postoChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 /* caminho clicável do Posto pro Market: cai direto na aba Comprar,
    categoria Poções de Vida — pra abastecer antes de voltar pro mapa */
 $("postoShopBtn").addEventListener("click", function(){ setMarketMode("buy"); setMarketCategory("potions"); openMarket(); });
@@ -3289,12 +3473,44 @@ function fichaDefNoteHTML(defVal, lvl){
    — mostra base → sorteado, com o +/− de cada stat (HP, ATK e DEF) */
 function fichaRollHTML(f){
   if(!f || !f.roll || !f.baseStats || !f.stats) return "";
+  var st = S.charState && S.charState[f.id];
+  var rerolled = !!(st && st.rerolled);
+  var btn = rerolled
+    ? '<p class="roll-note" style="margin-top:6px">🎲 Você já <b>rerolou os stats dele uma vez</b> — o sorteio atual é o definitivo.</p>'
+    : '<button class="btn small" id="fichaRerollBtn" type="button" style="margin-top:8px">🎲 Rerolar os stats — 5.000 de ouro (1 vez por personagem)</button><p class="roll-note" style="margin-top:6px">Não gostou do sorteio? Dá pra rolar <b>uma vez só</b> de novo, por 5.000 de ouro — os stats rolam ±6 sobre a base outra vez e o novo sorteio vira o definitivo.</p>';
   return '<p class="roll-note">🎲 <b>STATS SORTEADOS DESTE PERSONAGEM</b><br>' +
     'Ao entrar pra equipe, os stats dele rolaram <b>±6</b> sobre a base — cada personagem é único:<br>' +
     'HP ' + f.baseStats.hp + ' → <b>' + f.stats.hp + '</b> (' + fmtDelta(f.roll.hp) + ') · ' +
     'ATK ' + f.baseStats.atk + ' → <b>' + f.stats.atk + '</b> (' + fmtDelta(f.roll.atk) + ') · ' +
-    'DEF ' + f.baseStats.def + ' → <b>' + f.stats.def + '</b> (' + fmtDelta(f.roll.def) + ')</p>';
+    'DEF ' + f.baseStats.def + ' → <b>' + f.stats.def + '</b> (' + fmtDelta(f.roll.def) + ')</p>' + btn;
 }
+/* REROLL dos stats sorteados: 1 vez por personagem, por 5.000 de ouro.
+   Ninguém nasce permanentemente pior sem saber: quem rolou mal pode
+   tentar a sorte de novo uma vez. O novo sorteio substitui o antigo
+   (base → sorteado de novo, ±6) e vira o definitivo (S.charState[id]
+   .rerolled). O HP atual não passa do novo máximo. */
+var REROLL_COST = 5000;
+function rerollRolledStats(id){
+  if(!id) return;
+  var st = S.charState && S.charState[id];
+  if(!st || !st.rolledStats){ toast("Esse personagem ainda não tem stats sorteados pra rerolar."); return; }
+  if(st.rerolled){ toast("Você já rerolou os stats dele uma vez — o sorteio atual é o definitivo."); return; }
+  if((S.gold || 0) < REROLL_COST){ toast("Rerolar custa " + REROLL_COST.toLocaleString("pt-BR") + " de ouro — você tem " + (S.gold || 0) + "."); return; }
+  var base = catalogStatsFor(id) || st.baseStats;
+  if(!base){ toast("Não achei os stats-base dele pra rerolar."); return; }
+  S.gold -= REROLL_COST;
+  delete st.rolledStats; delete st.baseStats; delete st.roll;
+  ensureRolledStats(id, base);
+  st.rerolled = true;
+  if(S.fighter && S.fighter.id === id && S.hp != null && S.hp > playerMaxHp()) S.hp = playerMaxHp();
+  var nm = (fieldObjForMember(id) || {}).name || id;
+  log("🎲 <b>REROLL!</b> Os stats de <b>" + nm + "</b> foram sorteados de novo (±6 sobre a base): " + rollTextFor(id) + " — custou <b>" + REROLL_COST.toLocaleString("pt-BR") + " de ouro</b>. Era a única rerolagem dele.");
+  toast("Stats rerolados! " + rollTextFor(id));
+  renderFighterMini(); updateHUD();
+  var o = fieldObjForMember(id);
+  if(o) openFicha(o, lastFichaIdx);
+}
+var lastFichaIdx = 0; /* índice da última ficha aberta (pra reabrir depois do reroll com o mesmo número) */
 function fichaRadarSVG(st){
   var cx = 110, cy = 106, R = 68;
   var angs = [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]; /* HP no topo, ATK dir., DEF esq. */
@@ -3746,12 +3962,15 @@ function openFicha(f, idx){
   $("fichaTypes").innerHTML = fichaTypesHTML(f);
   var fichaLvl = fighterDisplayLevel(f);
   var fichaEffDef = f.stats ? fighterDefForLevel(f, fichaLvl) : null;
+  lastFichaIdx = idx;
   $("fichaBars").innerHTML =
     fichaStatRow("HP", f.stats ? f.stats.hp : null) +
     fichaStatRow("ATK", f.stats ? f.stats.atk : null) +
     fichaDefRow(fichaEffDef, fichaLvl) +
     (fichaEffDef != null ? fichaDefNoteHTML(fichaEffDef, fichaLvl) : "") +
     fichaRollHTML(f);
+  var rb = $("fichaRerollBtn");
+  if(rb) rb.addEventListener("click", function(){ rerollRolledStats(f.id); });
   var d = $("fichaDialog");
   if(!d.open) d.showModal();
   startFichaAnim(f);
@@ -3812,30 +4031,25 @@ FIGHTERS.forEach(function(f){
 $("confirmFighterBtn").addEventListener("click", function(){
   if(!requirePlayerName()) return;
   if(!selectedFighter){ $("chooseWarn").classList.remove("hidden"); return; }
-  /* ESCOLHA PERMANENTE: fora do modo teste temporário, quem já tem fundador não troca pelo botão Lutadores */
-  if(!testMode && S.starterId && selectedFighter.id !== S.starterId){
-    toast("Escolha permanente: seu fundador é " + equipCharName(S.starterId) + ". Troca só pelo botão temporário de teste.");
+  /* ESCOLHA PERMANENTE: quem já tem fundador não troca pelo botão Lutadores */
+  if(S.starterId && selectedFighter.id !== S.starterId){
+    toast("Escolha permanente: seu fundador é " + equipCharName(S.starterId) + ".");
     if(S.fighter){ selectedFighter = S.fighter; syncFighterSelection(); }
     return;
   }
   applyDriverName();
   ensurePlayer();
-  var wasTest = testMode;
   var previous = S.fighter;
   if(previous && previous.id !== selectedFighter.id) saveFieldState();
   /* ESCOLHA DO PERSONAGEM PRINCIPAL: é aqui que os stats dele são
      SORTEADOS (±6 em HP, ATK e DEF) — acquireInstance rola na primeira
      escolha e devolve a cópia dele com os stats sorteados */
   S.fighter = acquireInstance(selectedFighter);
-  /* escolha definitiva (fora do modo teste): este é o lutador inicial da
-     equipe — o slot 1, de quem dá pra trocar pros membros da máfia */
-  if(!wasTest && FIGHTERS.some(function(x){ return x.id === selectedFighter.id; })) S.starterId = selectedFighter.id;
-  exitTestMode();
-  /* troca de teste: mantém nível, XP, ouro, abates, inventário e VIP — só troca o lutador em campo */
+  /* escolha definitiva: este é o lutador inicial da equipe — o slot 1,
+     de quem dá pra trocar pros membros da máfia */
+  if(FIGHTERS.some(function(x){ return x.id === selectedFighter.id; })) S.starterId = selectedFighter.id;
   player.target = null;
   startGame();
-  if(wasTest && previous && previous.id !== S.fighter.id) toast("Teste: agora você está com "+S.fighter.name+"! Progresso mantido.");
-  else if(wasTest) toast("Teste: você continua com "+S.fighter.name+".");
 });
 $("navMapsBtn").addEventListener("click", function(){
   renderMaps(); renderDropInfo();
@@ -4002,9 +4216,71 @@ function gainXp(v){
     log("⭐ <b>LEVEL UP!</b> Você subiu pro nível "+S.level+". Dano aumentado!");
     toast("LEVEL UP! Nível "+S.level);
   }
+  gainBenchXp(v);
+}
+/* XP DO BANCO: quem está na equipe mas NÃO está em campo ganha metade
+   (50%) do XP de cada abate — recruta não é troféu: ele sobe de nível
+   junto, mesmo sem lutar. O XP do banco é o do PRÓPRIO membro (nível e
+   XP dele, guardados em S.charState), com os level-ups dele; o XP do
+   personagem em campo não muda. Fundador no banco (quando um recruta
+   está em campo) também ganha a metade. */
+var BENCH_XP_SHARE = 0.5;
+function gainBenchXp(v){
+  if(!v) return;
+  var share = Math.floor(v * BENCH_XP_SHARE);
+  if(share <= 0) return;
+  teamMemberIds().forEach(function(id){
+    if(S.fighter && S.fighter.id === id) return; /* em campo já ganhou o XP cheio */
+    var st = memberState(id);
+    st.xp = (st.xp || 0) + share;
+    while(st.xp >= xpNeededForLevel(st.level)){
+      st.xp -= xpNeededForLevel(st.level); st.level++;
+    }
+  });
 }
 function rollDrop(offlineLoot){
-  /* offlineLoot (opcional): coletor { drops:[], tickets:0 } do saque
+  /* AUTORIDADE DO SERVIDOR (G4): com BTI, o sorteio do saque rola no
+     servidor (/api/event/loot) — o cliente só mostra o resultado.
+     Sem BTI (prévia estática / sem sessão), rola local como antes
+     (rollDropLocal). Na Boate o servidor não rola nada. */
+  if(!S.map.drop && !S.map.ticketDrop) return; /* mapa sem drop definido: saque não rola drop */
+  if(window.BTI && typeof window.BTI.loot === "function"){
+    if(offlineLoot){
+      /* Farm minimizado é síncrono: só conta os saques; o lote é rolado
+         no servidor de uma vez na volta (ver o handler de
+         visibilitychange). */
+      offlineLoot.pending = (offlineLoot.pending || 0) + 1;
+      return;
+    }
+    var mapId = S.map.id, mapName = S.map.name;
+    var dropCh = dropChanceNow(), ticketCh = ticketChanceNow();
+    window.BTI.loot(mapId).then(function(res){
+      if(!res || res.error){ rollDropLocal(); return; }
+      if(typeof res.sinceDrop === "number") S.sinceDrop = res.sinceDrop;
+      if(res.ticket){
+        if(typeof S.tickets !== "number") S.tickets = 0;
+        var tf = $("ticketFlashText");
+        if(tf) tf.innerHTML = "Você achou <b>Ticket da Boate</b> no saque de <b>" + mapName + "</b>!<br>Chance de 1 em " + chanceDen(ticketCh) + (buffActive("luvas") ? " — com as <b>Luvas de Saque</b> ativas, a dificuldade caiu pela metade!" : "") + " Ele é a <b>entrada da Boate</b>.<br><small>Você tem " + S.tickets + " ticket(s) · cada entrada na Boate usa 1</small>";
+        var tfl = $("ticketFlash"); if(tfl) tfl.classList.remove("hidden");
+        log("🎟 <b>TICKET DA BOATE!</b> Caiu no saque em <b>" + mapName + "</b> (1 em " + chanceDen(ticketCh) + "). Você tem <b>" + S.tickets + "</b> ticket(s) — a Boate agora é só com ticket.");
+      }
+      if(res.drop){
+        var item = null;
+        for(var i = S.inventory.length - 1; i >= 0; i--){ if(S.inventory[i] && S.inventory[i].name === res.drop.name){ item = S.inventory[i]; break; } }
+        if(item){ item.price = S.map.drop ? S.map.drop.price : ""; item.map = mapName; pendingDropItem = item; }
+        var buffNote = buffActive("luvas") ? "<br>🧤 Com as <b>Luvas de Saque</b> ativas, a dificuldade caiu pela metade!" : "";
+        var dft = $("dropFlashText");
+        if(dft) dft.innerHTML = "Você achou <b>"+res.drop.name+"</b>!<br>Chance de 1 em " + chanceDen(dropCh) + " — você é uma lenda." + buffNote + "<br><small>+"+res.drop.bonus+" de dano ao equipar · valor de referência no RMT: "+(S.map.drop ? S.map.drop.price : "")+"</small>";
+        var df = $("dropFlash"); if(df) df.classList.remove("hidden");
+      }
+      renderInventory(); updateHUD();
+    }).catch(function(){ rollDropLocal(); });
+    return;
+  }
+  rollDropLocal(offlineLoot);
+}
+function rollDropLocal(offlineLoot){
+/* offlineLoot (opcional): coletor { drops:[], tickets:0 } do saque
      automático durante o farm minimizado. Nesse modo a rolagem é a
      MESMA (mesmas chances efetivas), mas é silenciosa: nada de janela
      de drop/ticket nem log por item — o item vai direto pra mochila,
@@ -4013,11 +4289,13 @@ function rollDrop(offlineLoot){
      sempre, com janela e log. */
   if(!S.map.drop && !S.map.ticketDrop) return; /* mapa sem drop definido: saque não rola drop */
   S.sinceDrop++;
-  /* Chances EFETIVAS do saque, já com os buffs do Shop: Luvas de Saque
-     ativas (fora da Boate) cortam a dificuldade pela metade — drop
-     equipável 1 em 24.000 → 1 em 12.000 e Ticket 1 em 1.500 → 1 em
-     750. Na Boate não cai item nenhum: o único drop lá são os
-     membros da equipe, na saída vitoriosa. Ver dropChanceNow. */
+  /* Chances EFETIVAS do saque, já com os buffs do Shop e com o PITY:
+     Luvas de Saque ativas (fora da Boate) cortam a dificuldade pela
+     metade — drop equipável 1 em 24.000 → 1 em 12.000 e Ticket 1 em
+     800 → 1 em 400. O pity dobra a chance do drop a cada 12.000
+     saques sem drop, até o teto (ver dropChanceNow). Na Boate não cai
+     item nenhum: o único drop lá são os membros da equipe, na saída
+     vitoriosa. */
   var dropCh = dropChanceNow(), ticketCh = ticketChanceNow();
   /* Ticket da Boate — drop SÓ dos mapas Nv. 10 (ticketDrop). Não equipa
      e não vai pra mochila de itens: soma em S.tickets e cada entrada
@@ -4226,103 +4504,112 @@ $("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e
    (assets/recruit-*.png), estilo de luta (melee de perto ou ranged de
    longe), arma, stats e chance própria de aparecer numa saída
    vitoriosa da Boate:
-   - COMUM: 3% cada (6 membros)
-   - INCOMUM: 1,5% cada (5 membros)
-   - RARO: 0,8% cada (2 membros)
-   - ULTRA RARO: 0,2% cada (5 membros — A Macaca e os 4 veteranos que eram
+   - COMUM: 5% cada (6 membros)
+   - INCOMUM: 3% cada (5 membros)
+   - RARO: 2% cada (2 membros)
+   - ULTRA RARO: 0,5% cada (5 membros — A Macaca e os 4 veteranos que eram
    iniciais: Mancha Verde, Santo Paulo, Mosqueteiro e Baleia, com a arte
    refeita no mesmo estilo simples dos demais membros da máfia.
    Eles NÃO são mais iniciais — os fundadores agora são Lucas, Higor,
    Larissa e Tereza; na Boate, os veteranos valem como membros separados
    da máfia, e é só por ela que entram no time)
    A rolagem é um sorteio único por saída: a chance total de alguém
-   aparecer é a soma das chances de quem ainda não entrou (28,1% com
-   a lista cheia); caindo no sorteio, o membro é sorteado na proporção
-   da chance dele. Com os 4 ex-iniciais, entram mais 2 melee (Mancha
+   aparecer é a soma das chances de quem ainda não entrou (51,5% com
+   a lista cheia; com a AURA do Shop ativa na saída, todas as chances
+   DOBRAM — total de 103%, limitado a 95% no sorteio). Caindo no
+   sorteio, o membro é sorteado na proporção da chance dele.
+   PITY DE RECRUTA: se 5 saídas vitoriosas seguidas passarem sem
+   ninguém aparecer, a próxima saída vitoriosa GARANTE um recruta
+   (ver rollCaravanaOnExit e S.recruitPity). Com as chances novas e o
+   pity, a coleção completa dos 18 tem mediana de ~70 saídas (antes:
+   ~1.020). Com os 4 ex-iniciais, entram mais 2 melee (Mancha
    Verde e Mosqueteiro) e 2 ranged (Santo Paulo e Baleia). */
-/* Nível de entrada dos recrutas DESTA Boate (Boate): quem entra
-   pra máfia por ela já entra no time no Nv. 10 — com o XP total do
-   Nv. 10 e o HP, o dano e a DEF calculados pro Nv. 10 pelas mesmas
-   fórmulas de progressão dos iniciais. Os stats-base de cada membro
-   continuam ancorados no Nv. 1 só como base da fórmula (âncora 1):
-   é a progressão do Nv. 1 até o Nv. 10 que gera os valores de entrada.
-   Boates de outros níveis, no futuro, terão o seu próprio nível de
-   entrada. Vale igual pro botão temporário de teste: testar é igual
-   ao real, então quem entra pelo teste também entra no Nv. 10. */
-var BOATE_RECRUIT_LEVEL = 10;
+/* Nível de entrada dos recrutas DESTA Boate: quem entra pra máfia
+   por ela já entra no time NO NÍVEL DO FUNDADOR (no mínimo Nv. 20)
+   — com o XP total desse nível e o HP, o dano e a DEF calculados
+   pra ele pelas mesmas fórmulas de progressão dos iniciais. Os
+   stats-base de cada membro continuam ancorados no Nv. 1 só como
+   base da fórmula (âncora 1): é a progressão do Nv. 1 até o nível
+   de entrada que gera os valores dele. Recruta NÃO é troféu: ele
+   entra jogável, no nível da briga, e ainda ganha metade do XP do
+   personagem em campo mesmo no banco (ver gainXp). */
+var RECRUIT_ENTRY_MIN_LEVEL = 20;
+function recruitEntryLevel(){ return Math.max(RECRUIT_ENTRY_MIN_LEVEL, S.level || 2); }
 var CARAVANA_RARITIES = {
-  comum:   { label:"COMUM",     chance:0.03,  chanceLabel:"3%" },
-  incomum: { label:"INCOMUM",   chance:0.015, chanceLabel:"1,5%" },
-  raro:    { label:"RARO",      chance:0.008, chanceLabel:"0,8%" },
-  ultra:   { label:"ULTRA RARO", chance:0.002, chanceLabel:"0,2%" }
+  comum:   { label:"COMUM",     chance:0.05,  chanceLabel:"5%" },
+  incomum: { label:"INCOMUM",   chance:0.03,  chanceLabel:"3%" },
+  raro:    { label:"RARO",      chance:0.02,  chanceLabel:"2%" },
+  ultra:   { label:"ULTRA RARO", chance:0.005, chanceLabel:"0,5%" }
 };
 var CARAVANA_RECRUITS = [
-  /* ----- COMUNS — 3% cada ----- */
-  {id:"daniel", name:"Daniel", role:"Açougueiro", rarity:"comum", img:"assets/recruit-daniel.png", sheet:"assets/sheet-daniel.png", level:10,
+  /* ----- COMUNS — 5% cada ----- */
+  {id:"daniel", name:"Daniel", role:"Açougueiro", rarity:"comum", img:"assets/recruit-daniel.png", sheet:"assets/sheet-daniel.png",
    combat:"melee", weapon:"Cutelo ensanguentado", dmg:9, range:56, atkMs:850, stats:{hp:34, atk:26, def:18}, types:["Lutador"],
    desc:"Saiu do açougue direto pra pista, avental ainda pingando. Não discute: resolve no cutelo."},
-  {id:"paulao", name:"Paulão", role:"Borracheiro", rarity:"comum", img:"assets/recruit-paulao.png", sheet:"assets/sheet-paulao.png", level:10,
+  {id:"paulao", name:"Paulão", role:"Borracheiro", rarity:"comum", img:"assets/recruit-paulao.png", sheet:"assets/sheet-paulao.png",
    combat:"melee", weapon:"Chave de roda", dmg:9, range:56, atkMs:900, stats:{hp:36, atk:24, def:22}, types:["Lutador"],
    desc:"Anda com um pneu na cintura e graxa até na alma. A chave de roda dele já desmontou muito carro — e muito valentão."},
-  {id:"ana", name:"Ana", role:"Macumbeira", rarity:"comum", img:"assets/recruit-ana.png", sheet:"assets/sheet-ana.png", level:10,
+  {id:"ana", name:"Ana", role:"Macumbeira", rarity:"comum", img:"assets/recruit-ana.png", sheet:"assets/sheet-ana.png",
    combat:"ranged", weapon:"Feitiço e vela acesa", dmg:8, range:118, atkMs:1050, stats:{hp:28, atk:25, def:14}, types:["Oculto"],
    desc:"Pintura de caveira no rosto, vela na mão e um olhar que congela. O feitiço dela pega de longe, sem ela sair do lugar."},
-  {id:"roberto", name:"Roberto", role:"Cachaceiro", rarity:"comum", img:"assets/recruit-roberto.png", sheet:"assets/sheet-roberto.png", level:10,
+  {id:"roberto", name:"Roberto", role:"Cachaceiro", rarity:"comum", img:"assets/recruit-roberto.png", sheet:"assets/sheet-roberto.png",
    combat:"ranged", weapon:"Garrafas de cachaça", dmg:8, range:100, atkMs:950, stats:{hp:30, atk:22, def:16}, types:["Veneno"],
    desc:"Camisa aberta, nariz vermelho e mira torta de bêbado — que, por algum milagre, acerta sempre. Arremessa garrafa vazia na cabeça de quem vier."},
-  {id:"tiago", name:"Tiago", role:"Eletricista", rarity:"comum", img:"assets/recruit-tiago.png", sheet:"assets/sheet-tiago.png", level:10,
+  {id:"tiago", name:"Tiago", role:"Eletricista", rarity:"comum", img:"assets/recruit-tiago.png", sheet:"assets/sheet-tiago.png",
    combat:"ranged", weapon:"Choque dos fios desencapados", dmg:9, range:118, atkMs:1000, stats:{hp:29, atk:26, def:15}, types:["Elétrico"],
    desc:"Capacete amarelo, luva furada e dois fios vivos nas mãos. Quem encosta, dança; quem tá longe, toma o arco do choque do mesmo jeito."},
-  {id:"wesley", name:"Wesley", role:"Pedreiro", rarity:"comum", img:"assets/recruit-wesley.png", sheet:"assets/sheet-wesley.png", level:10,
+  {id:"wesley", name:"Wesley", role:"Pedreiro", rarity:"comum", img:"assets/recruit-wesley.png", sheet:"assets/sheet-wesley.png",
    combat:"melee", weapon:"Marreta de obra", dmg:9, range:56, atkMs:900, stats:{hp:35, atk:25, def:20}, types:["Lutador"],
    desc:"Construiu metade do bairro e derruba o resto na marretada. Carrega um tijolo na outra mão, só de reserva."},
-  /* ----- INCOMUNS — 1,5% cada ----- */
-  {id:"juca", name:"Juca", role:"Bombeiro", rarity:"incomum", img:"assets/recruit-juca.png", sheet:"assets/sheet-juca.png", level:10,
+  /* ----- INCOMUNS — 3% cada ----- */
+  {id:"juca", name:"Juca", role:"Bombeiro", rarity:"incomum", img:"assets/recruit-juca.png", sheet:"assets/sheet-juca.png",
    combat:"ranged", weapon:"Jato da mangueira", dmg:11, range:118, atkMs:1000, stats:{hp:44, atk:30, def:28}, types:["Água"],
    desc:"Apagou tanto incêndio que agora procura briga pra acender de novo. O jato da mangueira dele derruba gente a metros de distância."},
-  {id:"borges", name:"Tenente Borges", role:"Policial Aposentado", rarity:"incomum", img:"assets/recruit-borges.png", sheet:"assets/sheet-borges.png", level:10,
+  {id:"borges", name:"Tenente Borges", role:"Policial Aposentado", rarity:"incomum", img:"assets/recruit-borges.png", sheet:"assets/sheet-borges.png",
    combat:"ranged", weapon:"Revólver de serviço", dmg:13, range:130, atkMs:1100, stats:{hp:40, atk:36, def:24}, types:["Duelista"],
    desc:"Aposentou a farda, mas não aposentou o dedo no gatilho. Bigode grisalho, óculos escuros e pontaria de quem já viu de tudo."},
-  {id:"bete", name:"Bete", role:"Enfermeira Caolha", rarity:"incomum", img:"assets/recruit-bete.png", sheet:"assets/sheet-bete.png", level:10,
+  {id:"bete", name:"Bete", role:"Enfermeira Caolha", rarity:"incomum", img:"assets/recruit-bete.png", sheet:"assets/sheet-bete.png",
    combat:"ranged", weapon:"Seringas arremessadas", dmg:11, range:110, atkMs:900, stats:{hp:38, atk:32, def:22}, types:["Veneno"],
    desc:"Perdeu um olho no plantão e ganhou mira com o outro. Arremessa seringa como quem aplica vacina — só que sem pedir pra relaxar."},
-  {id:"joaobobo", name:"João Bobo", role:"Gordo e Retardado", rarity:"incomum", img:"assets/recruit-joaobobo.png", sheet:"assets/sheet-joaobobo.png", level:10,
+  {id:"joaobobo", name:"João Bobo", role:"Gordo e Retardado", rarity:"incomum", img:"assets/recruit-joaobobo.png", sheet:"assets/sheet-joaobobo.png",
    combat:"melee", weapon:"Força bruta e abraço de urso", dmg:12, range:56, atkMs:950, stats:{hp:48, atk:34, def:26}, types:["Lutador"],
    desc:"Riso bobo, baba no canto da boca e uma força que não combina com o sorriso. Não entende a briga — só entende o abraço que quebra costela."},
-  {id:"charles", name:"Charles", role:"Crossfiteiro", rarity:"incomum", img:"assets/recruit-charles.png", sheet:"assets/sheet-charles.png", level:10,
+  {id:"charles", name:"Charles", role:"Crossfiteiro", rarity:"incomum", img:"assets/recruit-charles.png", sheet:"assets/sheet-charles.png",
    combat:"melee", weapon:"Kettlebell de 32 kg", dmg:12, range:56, atkMs:850, stats:{hp:46, atk:35, def:27}, types:["Lutador"],
    desc:"Veia saltada, faixa na testa e um kettlebell que ele chama de 'aquecimento'. Cada golpe é um WOD completo na cara do adversário."},
-  /* ----- RAROS — 0,8% cada ----- */
-  {id:"jorge", name:"Jorge", role:"Segurança", rarity:"raro", img:"assets/recruit-jorge.png", sheet:"assets/sheet-jorge.png", level:10,
+  /* ----- RAROS — 2% cada ----- */
+  {id:"jorge", name:"Jorge", role:"Segurança", rarity:"raro", img:"assets/recruit-jorge.png", sheet:"assets/sheet-jorge.png",
    combat:"melee", weapon:"Cassetete", dmg:16, range:56, atkMs:850, stats:{hp:58, atk:42, def:40}, types:["Duelista"],
    desc:"Terno preto, fone no ouvido e cassetete que já expulsou meio mundo da porta. Viu sua briga de camarote — e respeitou."},
-  {id:"richard", name:"Richard", role:"Roqueiro", rarity:"raro", img:"assets/recruit-richard.png", sheet:"assets/sheet-richard.png", level:10,
+  {id:"richard", name:"Richard", role:"Roqueiro", rarity:"raro", img:"assets/recruit-richard.png", sheet:"assets/sheet-richard.png",
    combat:"melee", weapon:"Guitarra na cabeça", dmg:17, range:64, atkMs:900, stats:{hp:52, atk:46, def:34}, types:["Som"],
    desc:"Moicano vermelho, maquiagem borrada e uma guitarra que nunca tocou uma nota: só serve pra rachar crânio no solo final."},
-  /* ----- ULTRA RAROS — 0,2% cada ----- */
-  {id:"macaca", name:"A Macaca", role:"Macaca da Ponte Preta", rarity:"ultra", img:"assets/recruit-macaca.png", sheet:"assets/sheet-macaca.png", level:10,
+  /* ----- ULTRA RAROS — 0,5% cada ----- */
+  {id:"macaca", name:"A Macaca", role:"Macaca da Ponte Preta", rarity:"ultra", img:"assets/recruit-macaca.png", sheet:"assets/sheet-macaca.png",
    combat:"ranged", weapon:"Bananas arremessadas", dmg:22, range:124, atkMs:950, stats:{hp:70, atk:58, def:48}, types:["Animal"],
    desc:"A lenda de Campinas saiu das ruas direto pra máfia: presas de fora e uma chuva de bananas que derruba qualquer um. Se ela apareceu, a máfia virou mito."},
   /* Os 4 veteranos que eram os iniciais estão na plateia da Boate como
-     ULTRA RAROS (0,2% cada, igual à Macaca) — com a arte refeita no
+     ULTRA RAROS (0,5% cada, igual à Macaca) — com a arte refeita no
      MESMO estilo simples dos demais membros da máfia
      (assets/recruit-ultra-*.png). Ids próprios ("ultra-...") pra não
      colidir com ninguém: eles NÃO são mais iniciais (os fundadores
      agora são Lucas, Higor, Larissa e Tereza) — aqui na máfia são
-     membros separados, que entram no Nv. 10 como todo recruta desta
-     Boate, com os stats-base e o dano-base que eles já tinham como
-     iniciais. */
-  {id:"ultra-mancha", name:"Mancha Verde", role:"Palmeiras", rarity:"ultra", img:"assets/recruit-ultra-mancha.png", sheet:"assets/sheet-ultra-mancha.png", level:10,
+     membros separados, que entram no nível do fundador como todo
+     recruta desta Boate, com os stats-base e o dano-base que eles já
+     tinham como iniciais. Poder uniformizado no Nv. 10 (2026-12-07):
+     Baleia DEF 49 (era 65, fora da faixa dos demais ultras) e Santo
+     atkMs 950 (era 1100) — A Macaca segue sendo a ultra mais forte. */
+  {id:"ultra-mancha", name:"Mancha Verde", role:"Palmeiras", rarity:"ultra", img:"assets/recruit-ultra-mancha.png", sheet:"assets/sheet-ultra-mancha.png",
    combat:"melee", weapon:"Taco de baseball de madeira", dmg:12, range:56, atkMs:800, stats:{hp:45, atk:49, def:49}, types:["Lutador"],
    desc:"O monstro verde em pessoa, agora no traço da máfia: escudo do Palmeiras no peito, olhos amarelos e o taco de madeira que já aposentou muita gente. Ver ele na plateia já é raridade — ele querer entrar, então, é lenda."},
-  {id:"ultra-santo", name:"Santo Paulo", role:"São Paulo FC", rarity:"ultra", img:"assets/recruit-ultra-santo.png", sheet:"assets/sheet-ultra-santo.png", level:10,
-   combat:"ranged", weapon:"Bombas e rojão", dmg:10, range:118, atkMs:1100, stats:{hp:39, atk:52, def:43}, types:["Fogo"],
+  {id:"ultra-santo", name:"Santo Paulo", role:"São Paulo FC", rarity:"ultra", img:"assets/recruit-ultra-santo.png", sheet:"assets/sheet-ultra-santo.png",
+   combat:"ranged", weapon:"Bombas e rojão", dmg:10, range:118, atkMs:950, stats:{hp:39, atk:52, def:43}, types:["Fogo"],
    desc:"O santo macabro, no traço da máfia: auréola torta, barba branca, olho vermelho e o rojão aceso na mão. Não encosta em ninguém — resolve tudo de longe, na base da explosão."},
-  {id:"ultra-mosqueteiro", name:"Mosqueteiro", role:"Corinthians", rarity:"ultra", img:"assets/recruit-ultra-mosqueteiro.png", sheet:"assets/sheet-ultra-mosqueteiro.png", level:10,
+  {id:"ultra-mosqueteiro", name:"Mosqueteiro", role:"Corinthians", rarity:"ultra", img:"assets/recruit-ultra-mosqueteiro.png", sheet:"assets/sheet-ultra-mosqueteiro.png",
    combat:"melee", weapon:"Espada", dmg:14, range:56, atkMs:900, stats:{hp:35, atk:55, def:40}, types:["Duelista"],
    desc:"A caveira de chapéu e pena, no traço da máfia: camisa do Corinthians, âncora no peito e a espada pingando. O mosqueteiro viu sua briga de perto — e duelista só respeita duelista."},
-  {id:"ultra-baleia", name:"Baleia", role:"Santos", rarity:"ultra", img:"assets/recruit-ultra-baleia.png", sheet:"assets/sheet-ultra-baleia.png", level:10,
-   combat:"ranged", weapon:"Jato de água", dmg:11, range:72, atkMs:950, stats:{hp:44, atk:48, def:65}, types:["Água"],
+  {id:"ultra-baleia", name:"Baleia", role:"Santos", rarity:"ultra", img:"assets/recruit-ultra-baleia.png", sheet:"assets/sheet-ultra-baleia.png",
+   combat:"ranged", weapon:"Jato de água", dmg:11, range:72, atkMs:950, stats:{hp:44, atk:48, def:49}, types:["Água"],
    desc:"A baleia macabra, no traço da máfia: olho azul costurado, bandeira listrada na nadadeira e a tromba d'água sempre carregada. Quando ela cospe, a pista inteira sai do caminho."}
 ];
 function recruitById(id){ for(var i=0;i<CARAVANA_RECRUITS.length;i++){ if(CARAVANA_RECRUITS[i].id === id) return CARAVANA_RECRUITS[i]; } return null; }
@@ -4338,10 +4625,11 @@ function teamSize(){ return (S.fighter ? 1 : 0) + ((S.recruits && S.recruits.len
    em S.charState: ao trocar, o estado de quem sai é salvo e o de quem
    entra é carregado — ninguém perde nível nem HP na troca.
    Os membros recrutados na Boate são JOGÁVEIS do mesmo jeito que os
-   iniciais: entram no Nv. 10 (os stats-base seguem ancorados no Nv. 1
-   nas fórmulas de HP, dano e DEF — a progressão até o Nv. 10 é o que
-   define os valores de entrada deles), têm
-   ficha completa no Bestiário e golpe próprio no mapa (RECRUIT_FX).
+   iniciais: entram no nível do fundador (no mínimo Nv. 20 — os
+   stats-base seguem ancorados no Nv. 1 nas fórmulas de HP, dano e
+   DEF — a progressão até o nível de entrada é o que define os
+   valores deles), têm ficha completa no Bestiário e golpe próprio
+   no mapa (RECRUIT_FX).
    Regras da troca: não troca com o lutador caído (HP 0 — cura no
    Posto primeiro), não troca pra membro caído e NÃO troca dentro da
    Boate (quem entrou na pista é quem aguenta os 12 minutos). */
@@ -4415,30 +4703,36 @@ function recruitAsFighter(r){
   var combat = r.combat || m.combat || "melee";
   var weapon = r.weapon || m.weapon || "";
   /* quem já está na equipe manda os stats SORTEADOS dele (guardados no
-     registro da equipe); vitrine de quem ainda não entrou usa a base */
+     registro da equipe); vitrine de quem ainda não entrou usa a base.
+     O nível de entrada é o do fundador na hora (no mínimo Nv. 20):
+     quem já está na equipe guarda o nível que tinha quando entrou
+     (entry.level); quem ainda não entrou mostra o nível que entraria
+     agora (recruitEntryLevel). */
   var entry = recruitEntryById(r.id);
   var useStats = (entry && entry.stats) || r.stats || m.stats;
+  var entryLvl = (entry && entry.level) || recruitEntryLevel();
   return withRolledStats({
     id:r.id, name:r.name || m.name, team:"Máfia · " + (r.role || m.role || ""),
     img:r.img || m.img, side:null, back:null, sheet:r.sheet || m.sheet,
     dmg:(m.dmg != null ? m.dmg : (r.dmg || 0)), range:m.range || (combat === "ranged" ? 118 : 56), atkMs:m.atkMs || 900, proj:null,
-    stats:useStats, types:m.types || [], level:r.level || m.level || BOATE_RECRUIT_LEVEL,
-    anchor:1, entryLevel:m.level || BOATE_RECRUIT_LEVEL, isRecruit:true, role:r.role || m.role || "", rarity:r.rarity || m.rarity || "",
+    stats:useStats, types:m.types || [], level:r.level || entryLvl,
+    anchor:1, entryLevel:entryLvl, isRecruit:true, role:r.role || m.role || "", rarity:r.rarity || m.rarity || "",
     combat:combat, weapon:weapon, desc:m.desc || "",
     rangeLabel:(combat === "ranged" ? "Longe — " : "Perto — ") + weapon,
     dmgCol:fx.dmgCol || "#fca5a5"
   });
 }
 function recruitEntryById(id){ return (S.recruits || []).filter(function(r){ return r.id === id; })[0] || null; }
-/* valores de ENTRADA de um recruta desta Boate: ele entra no Nv. 10,
-   então HP máximo, dano e DEF de entrada são os do Nv. 10 (pelas
-   fórmulas de progressão, a partir dos stats-base dele), e o XP total
-   de entrada é o XP total do Nv. 10. É isso que as vitrines da Boate,
-   a janela da máfia e o painel de teste mostram — e é exatamente
-   o que vale quando ele entra em campo de verdade. */
+/* valores de ENTRADA de um recruta desta Boate: ele entra no nível do
+   fundador (no mínimo Nv. 20), então HP máximo, dano e DEF de entrada
+   são os desse nível (pelas fórmulas de progressão, a partir dos
+   stats-base dele), e o XP total de entrada é o XP total desse nível.
+   É isso que as vitrines da Boate, a janela da máfia e o painel de
+   teste mostram — e é exatamente o que vale quando ele entra em campo
+   de verdade. */
 function recruitEntryStats(c){
   var f = recruitAsFighter(c); if(!f || !f.stats) return null;
-  var L = f.entryLevel || BOATE_RECRUIT_LEVEL;
+  var L = f.entryLevel || recruitEntryLevel();
   return { level:L, hp:fighterHpForLevel(f, L), dmg:fighterDamageForLevel(f, L), def:fighterDefForLevel(f, L), atk:f.stats.atk, xpTotal:xpTotalForLevel(L) };
 }
 /* qualquer membro da equipe (inicial ou recruta) como objeto de lutador */
@@ -4459,7 +4753,7 @@ function teamMemberIds(){
 }
 /* estado guardado de um membro (nível/XP/HP dele): cria com os padrões
    se ainda não existir — iniciais começam no Nv. 2, recrutas desta
-   Boate no Nv. 10 */
+   Boate no nível do fundador (no mínimo Nv. 20) */
 function memberState(id){
   if(!S.charState) S.charState = {};
   if(!S.charState[id]){
@@ -4478,7 +4772,10 @@ function memberState(id){
    Os stats sorteados são os que valem de verdade: HP máximo, dano (via
    ATK) e DEF em campo são calculados a partir deles, e a ficha mostra
    base → sorteado com o +/− de cada stat. Recomeçar o jogo (save novo)
-   limpa os sorteios junto com o resto. Mínimo de 1 em qualquer stat. */
+   limpa os sorteios junto com o resto. Mínimo de 1 em qualquer stat.
+   REROLL: quem não gostou do sorteio pode rolar de novo UMA vez por
+   personagem, por 5.000 de ouro, direto na ficha (ver rerollRolledStats
+   e S.charState[id].rerolled) — o novo sorteio vira o definitivo. */
 var STAT_ROLL_RANGE = 6;
 function rollStatDelta(){ return Math.floor(Math.random() * (STAT_ROLL_RANGE * 2 + 1)) - STAT_ROLL_RANGE; }
 function catalogStatsFor(id){
@@ -4541,9 +4838,9 @@ function memberLevel(id){
   var st = S.charState && S.charState[id];
   if(st && st.level) return st.level;
   var r = recruitEntryById(id);
-  if(r) return r.level || BOATE_RECRUIT_LEVEL;
+  if(r) return r.level || recruitEntryLevel();
   var m = recruitById(id);
-  if(m) return m.level || BOATE_RECRUIT_LEVEL;
+  if(m) return recruitEntryLevel();
   var fo = null;
   FIGHTERS.forEach(function(x){ if(x.id === id) fo = x; });
   return fo ? (fo.level || 2) : 1;
@@ -4670,8 +4967,8 @@ function recruitAttackFx(f, t){
 /* ficha dos membros da máfia — IGUAL à dos iniciais: barrinhas de
    HP/XP, situação atual e a tabela de progressão por nível com XP,
    HP máximo e DANO, subindo sem teto. A diferença: eles entram no
-   Nv. 10 (stats-base com âncora 1 na fórmula), e nível/HP/XP são os
-   guardados do membro. */
+   nível do fundador (stats-base com âncora 1 na fórmula), e nível/
+   HP/XP são os guardados do membro. */
 function memberProgressionHTML(f, lvl){
   var levels = [];
   for(var i = 1; i <= 20; i++) levels.push(i);
@@ -4721,6 +5018,7 @@ var pendingCaravanaChar = null; /* personagem mostrado na janela da máfia, agua
 function openCaravanaWindow(ch){
   if(!ch) return;
   pendingCaravanaChar = ch;
+  var entryLvl = recruitEntryLevel(); /* entra no nível do fundador (mín. Nv. 20) */
   var wrap = $("caravanaCharImgWrap");
   if(wrap){
     wrap.innerHTML = "";
@@ -4734,19 +5032,35 @@ function openCaravanaWindow(ch){
   var meta = $("caravanaCharMeta");
   if(meta){
     var rar = CARAVANA_RARITIES[ch.rarity];
-    meta.textContent = (rar ? (rar.label + " · CHANCE DE " + rar.chanceLabel + " · ") : "") + "ENTRA NO NV. " + (ch.level || BOATE_RECRUIT_LEVEL);
+    meta.textContent = (rar ? (rar.label + " · CHANCE DE " + rar.chanceLabel + " · ") : "") + "ENTRA NO NV. " + entryLvl;
   }
   var st = $("caravanaCharStats");
   var entryStats = recruitEntryStats(ch);
   if(st && entryStats) st.innerHTML = "Nv. " + entryStats.level + " · HP " + entryStats.hp + " · ATK " + entryStats.atk + " · DEF " + entryStats.def + " · Dano " + entryStats.dmg + "<br>" + combatLabel(ch) + "<br>XP total ao entrar: " + entryStats.xpTotal.toLocaleString("pt-BR") + " XP";
   var ds = $("caravanaCharDesc"); if(ds) ds.textContent = ch.desc || "";
   var tx = $("caravanaFlashText");
-  if(tx) tx.innerHTML = "<b>" + (ch.name || "Alguém") + "</b> viu sua briga na Boate, respeitou sua força e quer entrar pra sua máfia!<br><small>Ele já entra no time no <b>Nv. " + (ch.level || BOATE_RECRUIT_LEVEL) + "</b>, com o XP, o HP, o dano e a DEF do Nv. " + (ch.level || BOATE_RECRUIT_LEVEL) + ". Equipe hoje: " + teamSize() + "/5 — aceitando, ele aparece na EQUIPE, na esquerda do mapa, e você pode trocar pra ele no botão “Ir pra campo” e jogar com ele.</small>";
+  if(tx) tx.innerHTML = "<b>" + (ch.name || "Alguém") + "</b> viu sua briga na Boate, respeitou sua força e quer entrar pra sua máfia!<br><small>Ele já entra no time no <b>Nv. " + entryLvl + "</b>, com o XP, o HP, o dano e a DEF do Nv. " + entryLvl + ". Equipe hoje: " + teamSize() + "/5 — aceitando, ele aparece na EQUIPE, na esquerda do mapa, e você pode trocar pra ele no botão “Ir pra campo” e jogar com ele.</small>";
   $("caravanaFlash").classList.remove("hidden");
 }
 function closeCaravanaWindow(){ pendingCaravanaChar = null; $("caravanaFlash").classList.add("hidden"); }
 $("caravanaAcceptBtn").addEventListener("click", function(){
   var ch = pendingCaravanaChar;
+  if(ch && window.__caravanaFromServer && window.BTI && typeof window.BTI.acceptRecruit === "function"){
+    /* Recruta do servidor: o servidor já sorteou os stats e põe o
+       recruta na equipe — o cliente só mostra o resultado. */
+    window.__caravanaFromServer = false;
+    window.BTI.acceptRecruit().then(function(res){
+      if(res && res.ok && res.recruit){
+        log("🤝 <b>PRA MÁFIA!</b> " + res.recruit.name + " viu sua briga na Boate e entrou pra sua máfia já no <b>Nv. " + recruitEntryLevel() + "</b>! Equipe agora: <b>" + teamSize() + "/5</b>.");
+        toast(res.recruit.name + " entrou pra sua máfia!");
+        renderFighterMini(); updateHUD();
+      } else {
+        toast("Não deu pra aceitar o recruta: " + ((res && (res.error || res.reason)) || "tente de novo."));
+      }
+    });
+    closeCaravanaWindow();
+    return;
+  }
   if(ch){
     if(!S.recruits) S.recruits = [];
     if(teamSize() >= 5){
@@ -4757,17 +5071,19 @@ $("caravanaAcceptBtn").addEventListener("click", function(){
          HP, ATK e DEF sobre a base) e ficam guardados no registro dele —
          são esses stats que valem em campo e aparecem na ficha */
       var chRolled = ensureRolledStats(ch.id, ch.stats);
-      S.recruits.push({ id:ch.id || "", name:ch.name, role:ch.role || "", rarity:ch.rarity || "", combat:ch.combat || "", weapon:ch.weapon || "", img:ch.img || "", level:ch.level || BOATE_RECRUIT_LEVEL, stats:chRolled || ch.stats || null, dmg:ch.dmg || 0 });
-      /* ele já nasce JOGÁVEL e já entra no Nv. 10 (recruta desta Boate
-         Nv. 1): ganha o estado próprio dele no Nv. 10, com 0 de XP dentro
-         do nível (o XP total dele é o total do Nv. 10) e HP cheio — e o
-         HP máximo, o dano e a DEF dele em campo são os do Nv. 10, pelas
-         fórmulas de progressão. Pelo painel EQUIPE dá pra trocar pra ele
-         e jogar com ele em campo, com o golpe próprio dele */
+      var entryLvl = recruitEntryLevel();
+      S.recruits.push({ id:ch.id || "", name:ch.name, role:ch.role || "", rarity:ch.rarity || "", combat:ch.combat || "", weapon:ch.weapon || "", img:ch.img || "", level:entryLvl, stats:chRolled || ch.stats || null, dmg:ch.dmg || 0 });
+      /* ele já nasce JOGÁVEL e já entra no nível do fundador (mín.
+         Nv. 20): ganha o estado próprio dele nesse nível, com 0 de XP
+         dentro do nível (o XP total dele é o total do nível de
+         entrada) e HP cheio — e o HP máximo, o dano e a DEF dele em
+         campo são os do nível de entrada, pelas fórmulas de
+         progressão. Pelo painel EQUIPE dá pra trocar pra ele e jogar
+         com ele em campo, com o golpe próprio dele */
       if(!S.charState) S.charState = {};
-      if(!S.charState[ch.id]) S.charState[ch.id] = { level:ch.level || BOATE_RECRUIT_LEVEL, xp:0, hp:null };
+      if(!S.charState[ch.id]) S.charState[ch.id] = { level:entryLvl, xp:0, hp:null };
       var rarTxt = CARAVANA_RARITIES[ch.rarity] ? " (" + CARAVANA_RARITIES[ch.rarity].label + ")" : "";
-      log("🤝 <b>PRA MÁFIA!</b> " + ch.name + ", " + (ch.role || "") + rarTxt + ", viu sua briga na Boate e entrou pra sua máfia já no <b>Nv. " + (ch.level || BOATE_RECRUIT_LEVEL) + "</b> — com o XP, o HP, o dano e a DEF do Nv. " + (ch.level || BOATE_RECRUIT_LEVEL) + "! " + combatLabel(ch) + ". 🎲 <b>Stats sorteados dele na entrada:</b> " + rollTextFor(ch.id) + " — únicos dele, valem em campo e aparecem na ficha. Equipe agora: <b>" + teamSize() + "/5</b>.");
+      log("🤝 <b>PRA MÁFIA!</b> " + ch.name + ", " + (ch.role || "") + rarTxt + ", viu sua briga na Boate e entrou pra sua máfia já no <b>Nv. " + entryLvl + "</b> — com o XP, o HP, o dano e a DEF do Nv. " + entryLvl + "! " + combatLabel(ch) + ". 🎲 <b>Stats sorteados dele na entrada:</b> " + rollTextFor(ch.id) + " — únicos dele, valem em campo e aparecem na ficha. Equipe agora: <b>" + teamSize() + "/5</b>.");
       toast(ch.name + " entrou pra sua máfia!");
       renderFighterMini();
     }
@@ -4775,144 +5091,16 @@ $("caravanaAcceptBtn").addEventListener("click", function(){
   closeCaravanaWindow();
 });
 $("caravanaDeclineBtn").addEventListener("click", function(){
+  if(window.__caravanaFromServer && window.BTI && typeof window.BTI.declineRecruit === "function"){
+    window.__caravanaFromServer = false;
+    if(pendingCaravanaChar) log("👀 " + pendingCaravanaChar.name + " queria entrar pra máfia, mas você dispensou dessa vez.");
+    window.BTI.declineRecruit();
+    closeCaravanaWindow();
+    return;
+  }
   if(pendingCaravanaChar) log("👀 " + pendingCaravanaChar.name + " queria entrar pra máfia, mas você dispensou dessa vez.");
   closeCaravanaWindow();
 });
-/* ================= TESTE TEMPORÁRIO — OS 18 MEMBROS DA MÁFIA =================
-   TEMPORÁRIO, só pra testar nesta fase: o botão "Testar os 18 da
-   máfia" (menu de cima, painel da direita e tela da Boate) abre uma
-   janela com os 18 membros; qualquer um pode ser colocado NA EQUIPE e
-   EM CAMPO na hora, sem precisar vencer a Boate — pra testar o golpe,
-   os stats e a ficha dele no mapa. Pros players de verdade NÃO muda
-   nada: o caminho oficial continua sendo só o drop da Boate
-   (sobreviver 12 min lá dentro e sair vivo). Quem entra pelo teste
-   fica marcado em testRecruitIds: pelo mesmo painel dá pra tirar ele
-   da equipe e liberar slot pros próximos testes (a equipe segue de
-   até 5, e no mapa fica sempre só 1, como sempre). */
-var testRecruitIds = {}; /* ids dos membros colocados na equipe pelo botão de teste (só nesta sessão) */
-function testEnsureRecruitInTeam(ch){
-  if(recruitAlreadyIn(ch.id)) return false;
-  if(!S.recruits) S.recruits = [];
-  /* pelo teste ele entra IGUAL ao real — inclusive com os stats
-     SORTEADOS na entrada (±6 em HP, ATK e DEF), guardados no registro */
-  var chRolled = ensureRolledStats(ch.id, ch.stats);
-  S.recruits.push({ id:ch.id, name:ch.name, role:ch.role || "", rarity:ch.rarity || "", combat:ch.combat || "", weapon:ch.weapon || "", img:ch.img || "", level:ch.level || BOATE_RECRUIT_LEVEL, stats:chRolled || ch.stats || null, dmg:ch.dmg || 0 });
-  /* nasce jogável IGUAL a quem entra pela Boate de verdade: estado
-     próprio no Nv. 10 (o nível de entrada desta Boate), XP 0 dentro
-     do nível e HP cheio — testar é igual ao real, com o HP, o dano
-     e a DEF do Nv. 10. A troca pra ele é a switchFieldMember() */
-  if(!S.charState) S.charState = {};
-  if(!S.charState[ch.id]) S.charState[ch.id] = { level:ch.level || BOATE_RECRUIT_LEVEL, xp:0, hp:null };
-  testRecruitIds[ch.id] = true;
-  return true;
-}
-function renderTestCaravana(){
-  var box = $("testCaravanaGrid"); if(!box) return;
-  var cnt = $("testCaravanaTeamCount"); if(cnt) cnt.textContent = teamSize() + "/5";
-  box.innerHTML = "";
-  CARAVANA_RECRUITS.forEach(function(c){
-    var rar = CARAVANA_RARITIES[c.rarity];
-    var inTeam = recruitAlreadyIn(c.id);
-    var inField = !!(S.fighter && S.fighter.id === c.id);
-    var isTest = !!testRecruitIds[c.id];
-    var card = document.createElement("div");
-    card.className = "boate-cand test-recruit-card rar-border-" + c.rarity;
-    var status = inField ? '<span class="cand-owned">⚔ EM CAMPO</span>'
-      : inTeam ? '<span class="cand-owned">✓ NA EQUIPE' + (isTest ? ' (TESTE)' : '') + '</span>'
-      : '<span class="test-recruit-free">FORA DA EQUIPE</span>';
-    var actions = inField
-      ? '<button type="button" class="btn small" disabled>Em campo</button>'
-      : '<button type="button" class="btn small test-recruit-go" data-mid="' + c.id + '">' + (inTeam ? '⚔ Ir pra campo' : '🧪 Testar em campo') + '</button>';
-    if(inTeam && isTest && !inField){
-      actions += '<button type="button" class="btn sec small test-recruit-remove" data-mid="' + c.id + '">Tirar da equipe</button>';
-    }
-    card.innerHTML = '<img class="pixel" src="' + c.img + '" alt="' + c.name + ', ' + c.role + ' — membro da máfia em pixel art">' +
-      '<span class="cand-name">' + c.name + '</span>' +
-      '<span class="cand-role">' + c.role + '</span>' +
-      '<span class="cand-chance chance-' + c.rarity + '">' + (rar ? rar.label : '') + '</span>' +
-      '<span class="cand-fight">' + (c.combat === "ranged" ? "🎯 RANGED" : "⚔ MELEE") + ' · ' + c.weapon + '</span>' +
-      (function(){ var es = recruitEntryStats(c); return '<span class="cand-stats">Nv. ' + es.level + ' · HP ' + es.hp + ' · ATK ' + es.atk + ' · DEF ' + es.def + ' · Dano ' + es.dmg + '</span>'; })() +
-      status +
-      '<div class="test-recruit-actions">' + actions + '</div>';
-    box.appendChild(card);
-  });
-  box.querySelectorAll(".test-recruit-go").forEach(function(b){
-    b.addEventListener("click", function(){ testFieldCaravanaMember(b.getAttribute("data-mid")); });
-  });
-  box.querySelectorAll(".test-recruit-remove").forEach(function(b){
-    b.addEventListener("click", function(){ testRemoveCaravanaMember(b.getAttribute("data-mid")); });
-  });
-}
-function openTestCaravana(){
-  renderTestCaravana();
-  var d = $("testCaravanaDialog");
-  if(d && !d.open) d.showModal();
-}
-function testFieldCaravanaMember(id){
-  var ch = recruitById(id); if(!ch) return;
-  if(!S.fighter){
-    if(selectedFighter){ S.fighter = acquireInstance(selectedFighter); if(!S.starterId) S.starterId = selectedFighter.id; }
-    else { toast("Escolha um lutador inicial primeiro pra testar os membros da máfia."); return; }
-  }
-  if(isPlayerDead()){ toast("Seu lutador está caído (HP 0) — cura a equipe no Posto de Saúde antes de testar."); return; }
-  if(inBoate()){ toast("Dentro da Boate não tem troca — sai da Boate pra testar outro membro em campo."); return; }
-  var added = false;
-  if(!recruitAlreadyIn(id)){
-    if(teamSize() >= 5){
-      toast("Equipe cheia (5/5): tira um membro de teste da equipe aqui no painel pra liberar slot.");
-      renderTestCaravana();
-      return;
-    }
-    added = testEnsureRecruitInTeam(ch);
-  }
-  var wasInGame = !$("gameScreen").classList.contains("hidden");
-  var d = $("testCaravanaDialog"); if(d && d.open) d.close();
-  switchFieldMember(id); /* põe ele em campo: sprite, stats, dano e golpe passam a ser os dele */
-  if(added) log("🧪 <b>TESTE TEMPORÁRIO:</b> " + ch.name + " (" + ch.role + ") entrou pra equipe <b>só pra teste</b>, já no <b>Nv. " + (ch.level || BOATE_RECRUIT_LEVEL) + "</b>, igual a quem entra pela Boate de verdade — pros players de verdade, ele continua vindo só pelo drop da Boate. 🎲 <b>Stats sorteados dele:</b> " + rollTextFor(ch.id) + ". Equipe agora: <b>" + teamSize() + "/5</b>.");
-  if(S.fighter) renderFighterMini();
-  renderBoate();
-  if(!wasInGame) startGame(); /* apertou o botão fora do mapa (ex.: na tela da Boate): cai direto no jogo, com ele em campo */
-}
-function testRemoveCaravanaMember(id){
-  var ch = recruitById(id);
-  if(S.fighter && S.fighter.id === id){ toast("Ele está em campo — coloca outro em campo antes de tirar ele da equipe."); return; }
-  S.recruits = (S.recruits || []).filter(function(r){ return r.id !== id; });
-  if(S.charState) delete S.charState[id];
-  delete testRecruitIds[id];
-  log("🧪 <b>TESTE:</b> " + (ch ? ch.name : id) + " saiu da equipe de teste. Equipe agora: <b>" + teamSize() + "/5</b>.");
-  toast((ch ? ch.name : "Membro") + " saiu da equipe de teste.");
-  renderTestCaravana();
-  if(S.fighter) renderFighterMini();
-  renderBoate();
-}
-function testClearCaravanaMembers(){
-  var ids = Object.keys(testRecruitIds);
-  if(!ids.length){ toast("Nenhum membro de teste na equipe."); return; }
-  /* quem está em campo sendo de teste: volta pro lutador inicial antes de limpar */
-  if(S.fighter && testRecruitIds[S.fighter.id] && S.starterId && S.starterId !== S.fighter.id && !inBoate() && !isPlayerDead()){
-    switchFieldMember(S.starterId);
-  }
-  var stillField = (S.fighter && testRecruitIds[S.fighter.id]) ? S.fighter.id : null;
-  S.recruits = (S.recruits || []).filter(function(r){ return !testRecruitIds[r.id] || r.id === stillField; });
-  ids.forEach(function(id){
-    if(id === stillField) return;
-    if(S.charState) delete S.charState[id];
-    delete testRecruitIds[id];
-  });
-  if(stillField){
-    toast("Limpei os de teste do banco — quem está em campo continua até você trocar.");
-  } else {
-    toast("Equipe de teste limpa: só ficou quem entrou pela Boate.");
-  }
-  log("🧪 <b>TESTE:</b> membros de teste tirados da equipe. Equipe agora: <b>" + teamSize() + "/5</b>.");
-  renderTestCaravana();
-  if(S.fighter) renderFighterMini();
-  renderBoate();
-}
-document.querySelectorAll(".testCaravanaBtn").forEach(function(b){ b.addEventListener("click", openTestCaravana); });
-$("testCaravanaCloseBtn").addEventListener("click", function(){ $("testCaravanaDialog").close(); });
-$("testCaravanaBackBtn").addEventListener("click", function(){ $("testCaravanaDialog").close(); });
-$("testCaravanaClearBtn").addEventListener("click", testClearCaravanaMembers);
 /* saída da Boate: chamada quando o jogador troca o mapa da Boate por
    um mapa de farm. O tempo de permanência da Boate está
    DEFINIDO: 12 minutos lá dentro, sem morrer. Sair antes zera a
@@ -4920,11 +5108,16 @@ $("testCaravanaClearBtn").addEventListener("click", testClearCaravanaMembers);
    permanência cumprida — e NÃO rola chance da máfia.
    Com os 12 min cumpridos, rola o sorteio da máfia: um sorteio
    único contra a soma das chances dos membros que ainda não estão
-   na equipe (Comum 3% · Incomum 1,5% · Raro 0,8% · Ultra 0,2%
-   cada; total 28,1% com a lista cheia — com a AURA do Shop ativa
-   na saída, todas as chances DOBRAM: total de 56,2%). Caindo no sorteio, o membro
-   é escolhido na proporção da chance dele e a janela abre. Equipe
+   na equipe (Comum 5% · Incomum 3% · Raro 2% · Ultra 0,5% cada;
+   total 51,5% com a lista cheia — com a AURA do Shop ativa na
+   saída, todas as chances DOBRAM: total de 103%, limitado a 95% no
+   sorteio). Caindo no sorteio, o membro é escolhido na proporção
+   da chance dele e a janela abre. PITY DE RECRUTA: se 5 saídas
+   vitoriosas seguidas passarem sem ninguém aparecer, a próxima
+   saída vitoriosa GARANTE um recruta (S.recruitPity conta as
+   saídas sem recruta e zera quando alguém aparece). Equipe
    cheia (5/5): ninguém aparece. */
+var RECRUIT_PITY_EXITS = 5;
 function rollCaravanaOnExit(stayedMs){
   if(stayedMs < BOATE_STAY_MS) return false;
   if(teamSize() >= 5){
@@ -4942,15 +5135,21 @@ function rollCaravanaOnExit(stayedMs){
   var total = 0;
   pool.forEach(function(c){ total += CARAVANA_RARITIES[c.rarity].chance * mult; });
   if(total > 0.95) total = 0.95;
-  if(Math.random() >= total){
-    log("👀 Você saiu da Boate depois dos 12 min, mas <b>dessa vez ninguém da plateia se ofereceu</b> pra máfia." + (mult > 1 ? " E olha que a <b>Aura</b> estava ativa — a chance estava <b>dobrada</b>." : "") + " Na próxima saída vitoriosa a chance rola de novo.");
+  /* pity: 4 saídas vitoriosas seguidas sem recruta → a 5ª é garantida */
+  var pity = S.recruitPity || 0;
+  var guaranteed = pity >= RECRUIT_PITY_EXITS - 1;
+  if(!guaranteed && Math.random() >= total){
+    S.recruitPity = pity + 1;
+    log("👀 Você saiu da Boate depois dos 12 min, mas <b>dessa vez ninguém da plateia se ofereceu</b> pra máfia." + (mult > 1 ? " E olha que a <b>Aura</b> estava ativa — a chance estava <b>dobrada</b>." : "") + (S.recruitPity >= RECRUIT_PITY_EXITS - 1 ? " Na próxima saída vitoriosa, <b>alguém aparece garantido</b>." : " Na próxima saída vitoriosa a chance rola de novo."));
     return false;
   }
+  S.recruitPity = 0;
   var pick = Math.random() * total, acc = 0, chosen = pool[pool.length - 1];
   for(var i = 0; i < pool.length; i++){
     acc += CARAVANA_RARITIES[pool[i].rarity].chance * mult;
     if(pick < acc){ chosen = pool[i]; break; }
   }
+  if(guaranteed) log("🍀 <b>PITY DE RECRUTA:</b> 5 saídas vitoriosas sem ninguém aparecer — desta vez alguém <b>apareceu garantido</b>!");
   if(mult > 1) log("✨ <b>AURA:</b> com a Aura ativa, a chance de recruta desta saída estava <b>dobrada</b> — e caiu!");
   openCaravanaWindow(chosen);
   return true;
@@ -4964,7 +5163,21 @@ function onLeaveBoate(){
     log("🪩⏱ Você saiu da <b>Boate</b> com <b>" + fmtClock(stayed) + "</b> lá dentro — faltavam <b>" + fmtClock(BOATE_STAY_MS - stayed) + "</b> pros 12 minutos. A contagem <b>zerou</b>: na próxima entrada, começa do zero.");
   }
   boateResetSession();
-  if(done) rollCaravanaOnExit(stayed);
+  if(done){
+    if(window.BTI && typeof window.BTI.exitBoate === "function"){
+      window.BTI.exitBoate(stayed).then(function(res){
+        if(res && res.recruit){
+          window.__caravanaFromServer = true;
+          var entry = (typeof recruitById === "function") ? recruitById(res.recruit.id) : null;
+          if(entry) openCaravanaWindow(entry);
+        } else if(res && res.reason){
+          log("👀 " + res.reason + ".");
+        } else {
+          log("👀 Você saiu da Boate depois dos 12 min, mas <b>dessa vez ninguém da plateia se ofereceu</b> pra máfia.");
+        }
+      }).catch(function(){ rollCaravanaOnExit(stayed); });
+    } else rollCaravanaOnExit(stayed);
+  }
 }
 var XP_EVENT_MULT = 1; /* EVENTO DE XP DESATIVADO: sem bônus por enquanto — o XP por abate é o valor normal do mapa. Evento fica pra uma fase futura. */
 function onKill(n){
@@ -5159,24 +5372,26 @@ function loop(ts){
          isso, ele acertaria o jogador durante a aproximação/recarga, antes
          da vez do jogador. Quando ele está colado no jogador, ele também
          ataca — o disparo do avanço dele (o vaivém é aplicado só no
-         desenho) */
-      if(npcs.indexOf(t) !== -1 && t.struckByPlayer && dist <= 66 && ts - (t.lastAtk || 0) > 980){
+         desenho). O intervalo do golpe dele é o npcAtkMs do mapa
+         (Segurança da Boate: 7000ms; demais mapas: 980ms).
+         Na Boate, quando o tempo de permanência já foi cumprido, os
+         Seguranças param de atacar (ficam passivos) pra saída ser segura
+         — ver boateStayComplete. */
+      if(npcs.indexOf(t) !== -1 && t.struckByPlayer && dist <= 66 && ts - (t.lastAtk || 0) > (S.map.npcAtkMs || 980) && !boateStayComplete()){
         t.lastAtk = ts; t.lungeStart = ts;
         if(dist > 0.001){ t.lungeDx = -dx / dist; t.lungeDy = -dy / dist; }
-        /* dano do golpe do duelista: usa a faixa de dano definida do inimigo
-           (a Nóinha, por exemplo, tira de 3 a 4 de HP por golpe); inimigo sem
-           faixa definida tira 1. Esse dano bruto passa pela DEFESA de quem
-           está em campo: a DEF (que cresce por nível) vira redução em
-           porcentagem, com teto de 60% — e o golpe sempre tira pelo menos
-           1 de HP, em qualquer mapa, pra ninguém ficar imortal só com DEF.
-           É esse HP que a barrinha dos 4 lutadores iniciais mostra. Zerou?
-           Ele cai: sem revive, outro membro da equipe com vida entra em
-           campo automaticamente; o Posto de Saúde só vem quando TODA a
+        /* dano do golpe do duelista: faixa calculada do ATK do inimigo
+           (ver enemyDmgRange — a Nóinha, ATK 6, tira de 3 a 4 de HP por
+           golpe; o Segurança, ATK 3, tira 1 a 2). Esse dano bruto passa
+           pela DEFESA de quem está em campo: a DEF (que cresce por
+           nível) vira redução em porcentagem, com teto de 60% — e o
+           golpe sempre tira pelo menos 1 de HP, em qualquer mapa, pra
+           ninguém ficar imortal só com DEF. É esse HP que a barrinha
+           dos 4 lutadores iniciais mostra. Zerou? Ele cai: sem revive,
+           outro membro da equipe com vida entra em campo
+           automaticamente; o Posto de Saúde só vem quando TODA a
            equipe está sem vida — sem cura automática ao morrer. */
-        var eDmgRaw = 1;
-        if(typeof S.map.dmgMin === "number" && typeof S.map.dmgMax === "number" && S.map.dmgMax >= S.map.dmgMin){
-          eDmgRaw = S.map.dmgMin + Math.floor(Math.random() * (S.map.dmgMax - S.map.dmgMin + 1));
-        }
+        var eDmgRaw = enemyDmgRaw(S.map);
         var eDmg = applyDefReduction(eDmgRaw, playerDef());
         player.lastHurtAt = ts;
         if(S.hp == null) S.hp = playerMaxHp();
@@ -6042,9 +6257,14 @@ function updateHUD(){
   v.classList.toggle("vip-on", S.vip);
   var mins = Math.max(0, Math.round((Date.now()-S.startedAt)/60000));
   var buffLines = "";
-  if(buffActive("luvas")) buffLines += "<br>🧤 <b>Luvas de Saque ATIVAS</b> — resta <b><span data-buff-remain='luvas'>"+fmtBuffTime(buffRemainingMs("luvas"))+"</span></b> · drops fora da Boate 2× mais fáceis · 🚫 Boate bloqueada";
+  if(buffActive("luvas")) buffLines += "<br>🧤 <b>Luvas de Saque ATIVAS</b> — resta <b><span data-buff-remain='luvas'>"+fmtBuffTime(buffRemainingMs("luvas"))+"</span></b> · drops fora da Boate 2× mais fáceis";
   if(buffActive("aura")) buffLines += "<br>✨ <b>Aura ATIVA</b> — resta <b><span data-buff-remain='aura'>"+fmtBuffTime(buffRemainingMs("aura"))+"</span></b> · chance de recruta na Boate 2× maior";
-  $("sessionInfo").innerHTML = "Tempo de farm: "+mins+" min<br>Saques desde o último drop: <b>"+S.sinceDrop.toLocaleString("pt-BR")+"</b> / "+chanceDen(dropChanceNow())+" (média)<br>🎟 Tickets da Boate: <b>"+boateTickets()+"</b><br>Dano total: <b>"+totalDmg()+"</b>" + buffLines;
+  /* chance REAL do drop agora (com pity e Luvas): 1 em X por saque.
+     O pity dobra a chance a cada 12.000 saques sem drop, então o
+     número sobe sozinho — quando a sorte não vem, a próxima vez fica
+     mais perto. */
+  var pityNote = (S.sinceDrop || 0) >= DROP_PITY_STEP ? " · pity ativo: chance dobrada" : "";
+  $("sessionInfo").innerHTML = "Tempo de farm: "+mins+" min<br>Saques desde o último drop: <b>"+S.sinceDrop.toLocaleString("pt-BR")+"</b> · chance do drop agora: <b>1 em "+chanceDen(dropChanceNow())+"</b>"+pityNote+"<br>🎟 Tickets da Boate: <b>"+boateTickets()+"</b><br>Dano total: <b>"+totalDmg()+"</b>" + buffLines;
 }
 /* ---------- CADEADO DOS MAPAS — bloqueio por nível de jogador ----------
    TODO mapa tem um nível exigido, que é o nível do próprio mapa: mapas
@@ -6116,7 +6336,7 @@ function renderDropInfo(){
   }
   var luvasOn = buffActive("luvas");
   var dCh = dropChanceNow(), tCh = ticketChanceNow();
-  $("mapDropInfo").innerHTML = "🎯 Drop deste mapa: <b>"+m.drop.name+"</b> · chance de 1 em "+chanceDen(dCh)+" ("+(dCh*100).toFixed(4).replace(".", ",")+"%) · +"+m.drop.bonus+" de dano ao equipar · valor de referência no RMT: <b style='color:var(--gold)'>"+m.drop.price+"</b> (anuncia no menu RMT · Pix)" + (m.ticketDrop ? "<br>🎟 <b>Ticket da Boate</b> também cai neste mapa (Nv. 10): chance de 1 em "+chanceDen(tCh)+" por saque — é a entrada da Boate." : "") + (luvasOn ? "<br>🧤 <b>Luvas de Saque ATIVAS</b> (restam <b><span data-buff-remain='luvas'>"+fmtBuffTime(buffRemainingMs("luvas"))+"</span></b>): dificuldade dos drops <b>pela metade</b> neste farm — e a <b>Boate está bloqueada</b> enquanto elas valerem." : "");
+  $("mapDropInfo").innerHTML = "🎯 Drop deste mapa: <b>"+m.drop.name+"</b> · chance de 1 em "+chanceDen(dCh)+" ("+(dCh*100).toFixed(4).replace(".", ",")+"%) · +"+m.drop.bonus+" de dano ao equipar · valor de referência no RMT: <b style='color:var(--gold)'>"+m.drop.price+"</b> (anuncia no menu RMT · Pix)" + (m.ticketDrop ? "<br>🎟 <b>Ticket da Boate</b> também cai neste mapa (Nv. 10): chance de 1 em "+chanceDen(tCh)+" por saque — é a entrada da Boate." : "") + (luvasOn ? "<br>🧤 <b>Luvas de Saque ATIVAS</b> (restam <b><span data-buff-remain='luvas'>"+fmtBuffTime(buffRemainingMs("luvas"))+"</span></b>): dificuldade dos drops <b>pela metade</b> neste farm." : "");
 }
 /* faixa de cima do palco: na Boate mostra a regra dela (sobreviver lá
    dentro, sem poção e sem revive; máfia só na saída);
@@ -6195,7 +6415,7 @@ function renderInventory(){
   }
   if(boateTickets() > 0){
     var td = document.createElement("div"); td.className = "inv-item";
-    td.innerHTML = "<span style='font-size:22px'>🎟</span><div class='grow'><b>Ticket da Boate ×"+boateTickets()+"</b><small>Entrada da Boate · cai nos mapas Nv. 10 (1 em 1.500) · cada entrada usa 1</small></div>";
+    td.innerHTML = "<span style='font-size:22px'>🎟</span><div class='grow'><b>Ticket da Boate ×"+boateTickets()+"</b><small>Entrada da Boate · cai nos mapas Nv. 10 (1 em 800) · cada entrada usa 1</small></div>";
     box.appendChild(td);
   }
   S.equipped.forEach(function(it, idx){
@@ -6440,13 +6660,25 @@ setInterval(function(){ if(S.fighter && !$("gameScreen").classList.contains("hid
 /* VIP */
 $("openVipBtn").addEventListener("click", function(){ $("vipDialog").showModal(); });
 $("closeVipBtn").addEventListener("click", function(){ $("vipDialog").close(); });
-$("confirmVipBtn").addEventListener("click", function(){
+function activateVipUi(){
   S.vip = true; S.autoLoot = true; $("vipDialog").close(); refreshAutoPanel(); updateHUD();
   $("vipBox").innerHTML = "<h3>👑 VIP ATIVO (grátis nos testes)</h3><p>Farm 100% automático ligado: todo loot é saqueado sozinho, a poção de vida cura sozinha abaixo do limite e o revive automático pode ser ligado no painel. Bom farm, lenda!</p>";
   while(S.bags > 0) collectBag();
   toast("VIP grátis ativado! Farm 100% automático.");
   log("👑 <b>VIP grátis ativado!</b> Agora o loot é saqueado automaticamente a cada abate, a poção de vida é usada sozinha quando o HP cai abaixo de " + S.potionThreshold + "% e o revive automático está liberado no painel de Automações.");
   tickAutoPotions(); /* VIP acabou de ligar: se o HP já está abaixo do limite e tem poção na mochila, cura já */
+}
+$("confirmVipBtn").addEventListener("click", function(){
+  /* VIP de teste (G3): com BTI, o trial de 24 h (uma vez por conta) é
+     registrado no servidor — sem BTI, liga local como antes. */
+  if(window.BTI && typeof window.BTI.trialVip === "function"){
+    window.BTI.trialVip().then(function(res){
+      if(!res || res.error){ toast("Não deu pra ativar o VIP: " + ((res && res.error) || "tente de novo.")); return; }
+      activateVipUi();
+    }).catch(function(){ toast("Não deu pra ativar o VIP — tente de novo."); });
+    return;
+  }
+  activateVipUi();
 });
 setInterval(updateHUD, 5000);
 
@@ -6457,7 +6689,9 @@ setInterval(updateHUD, 5000);
    - "Usar Revive ao desmaiar": interruptor ligado/desligado + os 2
      revives do Market (Água e Glicose) com quantos o jogador tem de
      cada um; ligado, quando o HP zera ele usa sozinho um revive —
-     primeiro a Água (10% do HP), depois a Glicose (100% do HP).
+     em geral primeiro a Água (10% do HP), depois a Glicose (100% do
+     HP); mas se a Água não segurar 1 golpe do inimigo do mapa, a
+     Glicose vem primeiro (ver tryAutoRevive).
    - "Usar Poções": interruptor ligado/desligado + controle "usar abaixo
      de X%" (padrão 70%). Mostra as 6 poções do Market com o ícone em
      pixel art de cada uma e quantas o jogador tem; ligada, a automação
@@ -6513,17 +6747,30 @@ function buildAutoRevives(){
 /* revive automático no desmaio: só com o interruptor ligado e com
    revive na mochila — usa primeiro a Água (mais fraca), depois a
    Glicose, e levanta com a % de HP do revive usado */
+/* ORDEM ESPERTA DO AUTO-REVIVE: a Água (10% do HP) NÃO é sempre a
+   primeira. Se o HP revivido pela Água for menor ou igual ao maior
+   golpe que o inimigo do mapa atual tira (depois da DEF), levantar
+   com Água é cair de novo no golpe seguinte — aí o auto-revive usa
+   a Glicose (100%) primeiro, e a Água só quando o inimigo não mata
+   em 1 golpe com ela. Sem Glicose na mochila, a Água é usada mesmo
+   assim (é melhor que ficar caído). */
 function tryAutoRevive(){
   if(inBoate()) return false; /* regra da Boate: lá dentro NÃO pode usar revive */
   if(!autoReviveOn() || !S.fighter) return false; /* revive automático é só do VIP */
   if(!S.revives) S.revives = {};
   var max = playerMaxHp(); if(!max) return false;
-  for(var i = 0; i < REVIVE_ORDER.length; i++){
-    var nm = REVIVE_ORDER[i];
+  var aguaHp = Math.ceil(max * (REVIVES["Água"].pct / 100));
+  var maxHit = applyDefReduction(enemyDmgRange(S.map).max, playerDef());
+  var order = REVIVE_ORDER.slice();
+  if((S.revives["Glicose"] || 0) > 0 && (S.revives["Água"] || 0) > 0 && aguaHp <= maxHit){
+    order = ["Glicose", "Água"]; /* Água não segura 1 golpe: Glicose primeiro */
+  }
+  for(var i = 0; i < order.length; i++){
+    var nm = order[i];
     if((S.revives[nm] || 0) > 0){
       S.revives[nm] = S.revives[nm] - 1;
       S.hp = Math.max(1, Math.ceil(max * (REVIVES[nm].pct / 100)));
-      log("✚ <b>Revive automático: " + nm + "</b> (" + REVIVES[nm].heal + ") — seu " + S.fighter.name + " levantou com " + S.hp + " de HP. Restam " + S.revives[nm] + ".");
+      log("✚ <b>Revive automático: " + nm + "</b> (" + REVIVES[nm].heal + ") — seu " + S.fighter.name + " levantou com " + S.hp + " de HP." + (nm === "Glicose" && aguaHp <= maxHit ? " A Água só daria " + aguaHp + " de HP e o inimigo tira até " + maxHit + " por golpe — por isso a Glicose veio primeiro." : "") + " Restam " + S.revives[nm] + ".");
       renderFighterMini(); updateHUD(); refreshAutoPanel();
       return true;
     }
@@ -6739,10 +6986,13 @@ function simulateAwayFarm(awayMs){
     var cycleMs = 250 + (closeDist / 171) * 1000 + hits * atkMs;
     if(cycleMs > timeLeft) break;
     /* dano sofrido no duelo: o inimigo só revida DEPOIS do primeiro golpe
-       do lutador, a cada ~980ms, até cair — faixa de dano do mapa contra
-       a DEF de quem está em campo (média da faixa, mesma redução do jogo) */
-    var enemyHits = hits > 1 ? Math.ceil((hits - 1) * atkMs / 980) : 0;
-    var avgRaw = (typeof map.dmgMin === "number" && typeof map.dmgMax === "number" && map.dmgMax >= map.dmgMin) ? (map.dmgMin + map.dmgMax) / 2 : 1;
+       do lutador, a cada npcAtkMs do mapa (Segurança: 7s; demais: ~980ms),
+       até cair — faixa de dano do ATK dele contra a DEF de quem está em
+       campo (média da faixa, mesma redução do jogo) */
+    var npcAtkMs = map.npcAtkMs || 980;
+    var enemyHits = hits > 1 ? Math.ceil((hits - 1) * atkMs / npcAtkMs) : 0;
+    var rg = enemyDmgRange(map);
+    var avgRaw = (rg.min + rg.max) / 2;
     var dmgTaken = enemyHits * applyDefReduction(avgRaw, playerDef());
     timeLeft -= cycleMs;
     if(dmgTaken > 0){
@@ -6789,7 +7039,7 @@ function simulateAwayFarm(awayMs){
       }
     }
   }
-  if(offlineLoot){ res.drops = offlineLoot.drops; res.tickets = offlineLoot.tickets; }
+  if(offlineLoot){ res.drops = offlineLoot.drops; res.tickets = offlineLoot.tickets; res.lootPending = offlineLoot.pending || 0; }
   return res;
 }
 function showAwayWindow(res, awayMs){
@@ -6808,6 +7058,15 @@ function showAwayWindow(res, awayMs){
   var fl = $("awayFlash"); if(fl) fl.classList.remove("hidden");
 }
 $("awayFlashBtn").addEventListener("click", function(){ $("awayFlash").classList.add("hidden"); });
+function finishAwayFarm(res, awayMs){
+  updateHUD(); if(S.fighter) renderFighterMini(); refreshAutoPanel();
+  if(res.kills > 0){
+    log("⏱ <b>Farm com o navegador minimizado:</b> você ficou fora por <b>" + fmtAwayTime(awayMs) + "</b> e seu lutador fez <b>" + res.kills.toLocaleString("pt-BR") + " abates</b> em <b>" + S.map.name + "</b> — <b>+" + res.xp.toLocaleString("pt-BR") + " XP</b> e <b>+" + res.gold.toLocaleString("pt-BR") + " ouro</b>." + (res.looted > 0 ? " 🧤 <b>Saquear Automático (VIP)</b> saqueou os corpos lá fora e rolou drop e ticket em cada saque." : "") + (res.tickets > 0 ? " 🎟 <b>Ticket da Boate ×" + res.tickets + "</b> caiu no saque automático — você tem <b>" + S.tickets + "</b> ticket(s)." : "") + ((res.drops || []).map(function(it){ return " ✦ <b>DROP: " + it.name + "</b> (+" + it.bonus + " de dano) caiu no saque automático e foi pra <b>mochila</b>."; }).join("")) + (res.died ? " No fim, <b>a equipe caiu</b> e foi pro Posto de Saúde." : ""));
+  } else if(res.died){
+    log("⏱💀 <b>Farm com o navegador minimizado:</b> sua equipe <b>caiu</b> em <b>" + S.map.name + "</b> enquanto você estava fora — nenhum abate concluído e o farm parou na morte.");
+  }
+  if(res.kills > 0 || res.died) showAwayWindow(res, awayMs);
+}
 document.addEventListener("visibilitychange", function(){
   if(document.hidden){
     /* ocultou a aba/janela: grava o horário SÓ se estiver farmando de
@@ -6828,13 +7087,20 @@ document.addEventListener("visibilitychange", function(){
   var gsNow = $("gameScreen");
   if(!gsNow || gsNow.classList.contains("hidden")) return;
   var res = simulateAwayFarm(awayMs);
-  updateHUD(); if(S.fighter) renderFighterMini(); refreshAutoPanel();
-  if(res.kills > 0){
-    log("⏱ <b>Farm com o navegador minimizado:</b> você ficou fora por <b>" + fmtAwayTime(awayMs) + "</b> e seu lutador fez <b>" + res.kills.toLocaleString("pt-BR") + " abates</b> em <b>" + S.map.name + "</b> — <b>+" + res.xp.toLocaleString("pt-BR") + " XP</b> e <b>+" + res.gold.toLocaleString("pt-BR") + " ouro</b>." + (res.looted > 0 ? " 🧤 <b>Saquear Automático (VIP)</b> saqueou os corpos lá fora e rolou drop e ticket em cada saque." : "") + (res.tickets > 0 ? " 🎟 <b>Ticket da Boate ×" + res.tickets + "</b> caiu no saque automático — você tem <b>" + S.tickets + "</b> ticket(s)." : "") + ((res.drops || []).map(function(it){ return " ✦ <b>DROP: " + it.name + "</b> (+" + it.bonus + " de dano) caiu no saque automático e foi pra <b>mochila</b>."; }).join("")) + (res.died ? " No fim, <b>a equipe caiu</b> e foi pro Posto de Saúde." : ""));
-  } else if(res.died){
-    log("⏱💀 <b>Farm com o navegador minimizado:</b> sua equipe <b>caiu</b> em <b>" + S.map.name + "</b> enquanto você estava fora — nenhum abate concluído e o farm parou na morte.");
+  /* Lote offline no servidor (G4): os saques do farm minimizado
+     rolam no servidor de uma vez (/api/event/loot-batch) e o resumo
+     só aparece depois do resultado — sem BTI, o resumo é imediato. */
+  if(window.BTI && typeof window.BTI.lootBatch === "function" && res.lootPending > 0){
+    window.BTI.lootBatch(res.lootPending).then(function(d){
+      if(d && !d.error){
+        (d.drops || []).forEach(function(it){ res.drops.push(it); });
+        res.tickets += (d.tickets || 0);
+      }
+      finishAwayFarm(res, awayMs);
+    }).catch(function(){ finishAwayFarm(res, awayMs); });
+  } else {
+    finishAwayFarm(res, awayMs);
   }
-  if(res.kills > 0 || res.died) showAwayWindow(res, awayMs);
 });
 /* ============ PRÉ-RENDERIZAÇÃO DAS TELAS (correção da simulação) ============
    Antes, Shop, RMT, Boate, Bestiários, Market, Mapas e Posto só montavam
@@ -6853,7 +7119,6 @@ renderMaps();
 renderDropInfo();
 renderInventory();
 renderPosto();
-renderTestCaravana();
 updateHUD();
 
 </script>

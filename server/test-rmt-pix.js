@@ -20,6 +20,7 @@ const path = require('path');
 const TEST_DB = path.join(os.tmpdir(), `rmt-pix-test-${process.pid}.db`);
 process.env.DB_PATH = TEST_DB;
 process.env.DEV_LOGIN = '1';
+process.env.NODE_ENV = 'development'; // M20: dev-login exige NODE_ENV fora de produção
 const rmtPix = require('./rmtPix');
 const db = require('./db');
 
@@ -60,12 +61,27 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   };
   const seller = await login('Vendedor');
   const buyer = await login('Comprador');
+  // O vendedor precisa TER o item na mochila: o anúncio reserva o item
+  // (tira do save dele) — anunciar sem ter o item é 400.
+  const sellerSave = { starterId: 'lucas', level: 2, xp: 0, gold: 0, tickets: 0, vip: false, hp: null, fighter: { id: 'lucas' }, map: { id: 'parque' }, equipped: [], inventory: [{ name: 'Cano de Ferro', bonus: 26 }], potions: {}, revives: {}, recruits: [], charState: {}, rmtListings: [], buffs: {}, activeBuffs: [], bags: 0, sinceDrop: 0 };
+  let t = await call(seller.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: sellerSave }) });
+  assert.strictEqual(t.s, 200, JSON.stringify(t));
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 'abc', sellerPixKey: 'vendedor@pix' }) });
+  assert.strictEqual(t.s, 400, 'preço NaN ("abc") é barrado: ' + JSON.stringify(t));
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 6000, sellerPixKey: 'vendedor@pix' }) });
+  assert.strictEqual(t.s, 400, 'preço acima do teto (R$ 5.000) é barrado: ' + JSON.stringify(t));
   // Anúncio com chave Pix do vendedor guardada (só o dono vê depois).
-  let t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100, sellerPixKey: 'vendedor@pix' }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100, sellerPixKey: 'vendedor@pix' }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   const listingId = t.b.id;
   const listing = await db.getListingById(listingId);
   assert.strictEqual(listing.seller_pix_key, 'vendedor@pix');
+  // Reserva: o item saiu da mochila do vendedor ao anunciar.
+  const sellerAfterAnnounce = await db.getSave(await db.userIdForToken(seller.cookie.split('=')[1]));
+  assert.deepStrictEqual(sellerAfterAnnounce.inventory, [], 'item reservado sai da mochila ao anunciar');
+  // Anúncio duplicado do mesmo item é barrado (o item nem está mais na mochila).
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100 }) });
+  assert.strictEqual(t.s, 400, JSON.stringify(t));
   // 3. Comprar com Pix desligado: bloqueado, sem venda criada.
   t = await call(buyer.cookie, '/api/rmt/buy', { method: 'POST', body: JSON.stringify({ listingId }) });
   assert.strictEqual(t.s, 403);
@@ -74,10 +90,17 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   t = await call(seller.cookie, '/api/rmt/payouts');
   assert.strictEqual(t.s, 403);
   // 4. Dono marca os passos (venda criada direto no banco p/ o teste,
-  //    já que a compra real está desligada).
+  //    já que a compra real está desligada — com os ids reais, para a
+  //    entrega transferir o item reservado para o save do comprador).
   const split = rmtPix.splitSale(100);
+  const sellerId = await db.userIdForToken(seller.cookie.split('=')[1]);
+  const buyerId = await db.userIdForToken(buyer.cookie.split('=')[1]);
+  // O comprador precisa de um save para receber a entrega.
+  const buyerSave = { starterId: 'higor', level: 2, xp: 0, gold: 0, tickets: 0, vip: false, hp: null, fighter: { id: 'higor' }, map: { id: 'parque' }, equipped: [], inventory: [], potions: {}, revives: {}, recruits: [], charState: {}, rmtListings: [], buffs: {}, activeBuffs: [], bags: 0, sinceDrop: 0 };
+  t = await call(buyer.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: buyerSave }) });
+  assert.strictEqual(t.s, 200, JSON.stringify(t));
   const saleId = await db.createSale({
-    listingId, sellerId: 'seller-id-teste', buyerId: 'buyer-id-teste',
+    listingId, sellerId, buyerId,
     kind: 'item', name: 'Cano de Ferro', pricePix: split.price,
     feePercent: 10, feeAmount: split.fee, sellerAmount: split.seller,
     sellerPixKey: 'vendedor@pix',
@@ -96,6 +119,12 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'pago');
   t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: '{}' });
   assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'entregue');
+  // Entrega real: o item reservado no anúncio foi para a mochila do comprador.
+  const buyerAfterDelivery = await db.getSave(buyerId);
+  assert.deepStrictEqual(buyerAfterDelivery.inventory, [{ name: 'Cano de Ferro', bonus: 26 }], 'entrega transfere o item ao comprador');
+  const sellerAfterDelivery = await db.getSave(sellerId);
+  assert.deepStrictEqual(sellerAfterDelivery.inventory, [], 'vendedor continua sem o item após a entrega');
+  assert.strictEqual((await db.getListingById(listingId)).status, 'sold', 'anúncio marcado como vendido');
   t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/queue-payout`, { method: 'POST', body: '{}' });
   assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'repasse_pendente');
   // Painel do dono mostra o repasse pendente: R$ 90 p/ vendedor@pix.

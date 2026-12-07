@@ -33,7 +33,29 @@ function googleAuthUrl(state) {
   return 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString();
 }
 
+// Estados OAuth pendentes: state -> criadoEm (ms). Valem 10 min e só
+// uma vez (G8): o callback só aceita o state que o próprio servidor
+// gerou nesta instância — sem isso, um atacante podia fazer a vítima
+// concluir um login com a conta Google do atacante (login CSRF).
+// Em memória (o Render Free roda 1 instância); expiração varrida a
+// cada consumo. Não é segredo de longa duração: só anti-CSRF.
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+const oauthStates = new Map();
+function storeOAuthState(state) {
+  const now = Date.now();
+  for (const [s, t] of oauthStates) if (now - t > OAUTH_STATE_TTL_MS) oauthStates.delete(s);
+  oauthStates.set(state, now);
+}
+function consumeOAuthState(state) {
+  if (!state || typeof state !== 'string') return false;
+  const created = oauthStates.get(state);
+  oauthStates.delete(state);
+  if (!created) return false;
+  return Date.now() - created <= OAUTH_STATE_TTL_MS;
+}
+
 async function handleGoogleCallback(code) {
+  if (!code || typeof code !== 'string') throw new Error('code ausente');
   // Troca o code por tokens (servidor -> Google, sem expor o secret).
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -45,6 +67,9 @@ async function handleGoogleCallback(code) {
   });
   if (!tokenRes.ok) throw new Error('Google recusou o code (token)');
   const tokens = await tokenRes.json();
+  // m21: checar o id_token ANTES de pedir a validação — sem ele, o
+  // fetch a tokeninfo quebra e o erro virava 500 com detalhe exposto.
+  if (!tokens || !tokens.id_token) throw new Error('id_token ausente');
   const infoRes = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(tokens.id_token));
   if (!infoRes.ok) throw new Error('id_token inválido');
   const info = await infoRes.json();
@@ -55,9 +80,11 @@ async function handleGoogleCallback(code) {
 }
 
 // Login de desenvolvimento — SÓ com DEV_LOGIN=1 e NUNCA em produção.
-// Serve para testar save/API localmente antes do OAuth existir.
+// M20: a ausência de NODE_ENV conta como produção (antes, só
+// NODE_ENV=production bloqueava — sem a variável no painel, o
+// bloqueio dependia da configuração do Render, não do código).
 async function devLogin(name) {
-  if (process.env.DEV_LOGIN !== '1' || process.env.NODE_ENV === 'production') {
+  if (process.env.DEV_LOGIN !== '1' || (process.env.NODE_ENV || 'production') === 'production') {
     throw new Error('login de desenvolvimento desligado');
   }
   const clean = String(name || 'Jogador Teste').slice(0, 40);
@@ -65,4 +92,4 @@ async function devLogin(name) {
   return { user, token: await db.createSession(user.id) };
 }
 
-module.exports = { configured, googleAuthUrl, handleGoogleCallback, devLogin };
+module.exports = { configured, googleAuthUrl, handleGoogleCallback, devLogin, storeOAuthState, consumeOAuthState };
