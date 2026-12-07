@@ -7,11 +7,16 @@
 const assert = require('node:assert');
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 process.env.DEV_LOGIN = '1';
 process.env.NODE_ENV = 'development';
-process.env.DB_PATH = path.join(__dirname, 'test-integration.db');
+// Banco ISOLADO por execução (tmp + pid), igual ao test-rmt-pix.js:
+// o arquivo fixo test-integration.db no repo causava "readonly
+// database" intermitente quando uma execução anterior deixava o
+// arquivo (ou um processo órfão) para trás.
+process.env.DB_PATH = path.join(os.tmpdir(), `test-integration-${process.pid}.db`);
 try { fs.unlinkSync(process.env.DB_PATH); } catch {}
 process.env.GAME_DIR = path.join(__dirname, '..', 'game');
 
@@ -182,8 +187,31 @@ async function main() {
   assert.ok(clientRes.raw.includes('pendingRecruit'), 'client.js sem reabertura de pendente');
   console.log('6. HTML servido com fiação BTI e sem restos de teste: OK.');
 
+  // --- 7. loot: cadeado por nível + teto do lote ---
+  // Jogador Nv. 2 não rola loot de mapa Nv. 10 (nem lote): 403 com blocked.
+  await saveAs(alice.cookie, baseSave({ level: 2, map: { id: 'parque' }, charState: { lucas: { level: 2, xp: 0, hp: null, rolledStats: { hp: 46, atk: 48, def: 50 } } } }));
+  t = await call(alice.cookie, '/api/event/loot', { method: 'POST', body: { mapId: 'vila' } });
+  assert.strictEqual(t.s, 403, 'loot de mapa Nv. 10 com jogador Nv. 2 é barrado: ' + JSON.stringify(t.b));
+  assert.strictEqual(t.b.blocked, true, 'bloqueio marcado para o cliente não cair no sorteio local');
+  t = await call(alice.cookie, '/api/event/loot-batch', { method: 'POST', body: { count: 3, mapId: 'vila' } });
+  assert.strictEqual(t.s, 403, 'lote de mapa Nv. 10 com jogador Nv. 2 é barrado');
+  // No mapa Nv. 1 o mesmo jogador rola normal.
+  t = await call(alice.cookie, '/api/event/loot', { method: 'POST', body: { mapId: 'parque' } });
+  assert.strictEqual(t.s, 200, JSON.stringify(t.b));
+  // Teto do lote: count 500 com sorte garantido rola só 200 (o farm
+  // oculto envia ~42 por chamada; acima de 200 é abuso/forjado).
+  await saveAs(alice.cookie, baseSave({ level: 20, sinceDrop: 0, inventory: [] }));
+  try {
+    Math.random = () => 0;
+    t = await call(alice.cookie, '/api/event/loot-batch', { method: 'POST', body: { count: 500, mapId: 'vila' } });
+    assert.strictEqual(t.s, 200, JSON.stringify(t.b));
+    assert.strictEqual(t.b.drops.length, 200, 'lote limitado a 200 saques: ' + t.b.drops.length);
+    assert.strictEqual(t.b.tickets, 200, 'tickets do lote limitado acompanham o teto');
+  } finally { Math.random = origRandom; }
+  console.log('7. loot com cadeado por nível (403) + teto de 200 no lote: OK.');
+
   server.close();
-  try { fs.unlinkSync(process.env.DB_PATH); } catch {}
+  for (const suffix of ['', '-wal', '-shm']) { try { fs.unlinkSync(process.env.DB_PATH + suffix); } catch {} }
   console.log('TODOS OS TESTES DE INTEGRAÇÃO PASSARAM.');
 }
 main().catch((e) => { console.error(e); try { server.close(); } catch {} process.exit(1); });

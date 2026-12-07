@@ -1,20 +1,20 @@
-// gameRules.js — regras autoritativas do Brasil Trash Idle, portadas
-// 1:1 do jogo estático atual (index.html). O servidor
+// gameRules.js — regras autoritativas do Brasil Trash Idle, as
+// mesmas do jogo (index.html). O servidor
 // é a autoridade: o cliente propõe eventos, o servidor valida e rola
 // drops/tickets/recrutas. Números aprovados pelo Lucas — não mudar
 // sem ele pedir. Calibragem de balanceamento de 2026-12-07 (simulação
 // Monte Carlo): Boate possível no Nv. 20, ticket 1/1.200, farm Nv. 10
 // sem poção com no máximo ~4 mortes, pity de drop e de recruta.
 //
-// Referências no jogo original:
+// Progressão e catálogos (mesmos do jogo):
 //  xpTotalForLevel, dmgAtkCalc, fighterHpForLevel, fighterDamageForLevel,
 //  fighterDefForLevel, defReductionFrac, applyDefReduction, MAPS,
 //  BOATE_MAP, POSTO_HEAL_COST/FREE_UNTIL, BUFFS, rollDrop,
 //  CARAVANA_RECRUITS, POTIONS, REVIVES, rollCaravanaOnExit.
 'use strict';
 
-// --- Progressão (fórmulas exatas do jogo; o texto da fórmula NÃO vai
-// para o jogo visível — aqui é código de servidor, não texto do jogo)
+// --- Progressão (mesmo cálculo do jogo; aqui é código de servidor,
+// não texto do jogo)
 function xpTotalForLevel(L) {
   L = Math.max(1, Math.floor(L));
   if (L <= 1) return 0;
@@ -104,7 +104,7 @@ const RECRUIT_CHANCES = { comum: 0.05, incomum: 0.03, raro: 0.02, ultra: 0.005 }
 const RECRUIT_TOTAL = 6 * 0.05 + 5 * 0.03 + 2 * 0.02 + 5 * 0.005; // 0,515
 const RECRUIT_PITY_EXITS = 5; // pity de recruta: 5 saídas vitoriosas sem recruta -> a próxima garante um
 
-// Catálogo dos 18 recrutas da Boate, portado de CARAVANA_RECRUITS do
+// Catálogo dos 18 recrutas da Boate, igual ao CARAVANA_RECRUITS do
 // jogo (só o que o servidor precisa validar/rolar: id, nome, raridade,
 // dano-base e stats-base). anchor: 1 — o cliente fixa anchor:1 em
 // recruitAsFighter; o servidor antes usava o padrão 2 e calculava

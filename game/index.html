@@ -252,6 +252,7 @@ canvas{width:100%;height:100%;background:#111;border:0;border-radius:0;image-ren
 .chat-msg{background:#0d100d;border:1px solid var(--line);border-radius:8px;padding:7px 9px;line-height:1.45;word-break:break-word}
 .chat-msg b{color:var(--gold)}
 .chat-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.chat-note{margin:0;padding:0 10px 8px;font-size:12px;color:var(--muted);line-height:1.45}
 .chat-form input{flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#0a0c0a;color:#fff;font-size:14px;min-height:44px;font-family:inherit}
 .chat-form .btn{flex:none}
 .fightermini{display:flex;gap:12px;align-items:center;background:#000;border:1px solid var(--line);border-radius:12px;padding:10px}
@@ -273,7 +274,8 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .pixcode{background:#000;border:1px dashed var(--gold);border-radius:10px;padding:12px;font-size:13px;word-break:break-all;color:var(--gold);text-align:center;margin:12px 0}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0d2013;border:1px solid var(--green);color:#bbf7d0;padding:12px 18px;border-radius:10px;font-weight:700;z-index:50;max-width:92vw;text-align:center}
 .drop-flash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);z-index:60;text-align:center;padding:20px}
-.drop-flash .inner{background:#160b26;border:2px solid var(--purple);border-radius:16px;padding:28px;max-width:420px}
+.drop-flash .inner{background:#160b26;border:2px solid var(--purple);border-radius:16px;padding:28px;max-width:420px;position:relative}
+.drop-flash-close{position:absolute;top:10px;right:10px}
 .drop-flash h2{font-family:"Press Start 2P",monospace;color:var(--purple);font-size:16px;line-height:1.7;margin:0 0 10px}
 
 /* ---------- barrinhas de saque — dentro do mapa, canto inferior esquerdo do mapa ---------- */
@@ -772,7 +774,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       Continuar com o Google
     </button>
     <p class="empty" style="margin:12px 0 0">Cadastro <b style="color:#fff">somente com conta Google</b>. Sem e-mail/senha, sem formulário.</p>
-    <p class="empty" style="margin:12px 0 0">Acesso aberto: clicou, entrou direto — sem aprovação, sem espera. Jogo <b style="color:#fff">100% gratuito</b> nesta fase de construção; o RMT já aceita anúncios, e só o pagamento via Pix está em construção. A conta vale só pra esta sessão do navegador.</p>
+    <p class="empty" style="margin:12px 0 0">Login com Google em fase de testes: por enquanto só entram as contas liberadas como usuárias de teste. Jogo <b style="color:#fff">100% gratuito</b> nesta fase de construção; o RMT já aceita anúncios, e só o pagamento via Pix está em construção. Seu progresso fica salvo no servidor — ao abrir o jogo de novo, sua máfia volta do jeito que estava.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px">
       <button class="btn sec small" id="skipToIntroBtn" type="button">Ir pra intro →</button>
       <button class="btn sec small" id="skipToChooseBtn" type="button">Ir pros lutadores →</button>
@@ -1024,7 +1026,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     <div class="registry-head">
       <div style="display:flex;gap:12px;align-items:flex-start"><svg width="42" height="42" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated;margin-top:2px"><rect x="10" y="2" width="4" height="4" fill="#2dd4bf"/><rect x="6" y="6" width="12" height="4" fill="#2dd4bf"/><rect x="2" y="10" width="20" height="4" fill="#2dd4bf"/><rect x="6" y="14" width="12" height="4" fill="#2dd4bf"/><rect x="10" y="18" width="4" height="4" fill="#2dd4bf"/><rect x="11" y="11" width="2" height="2" fill="#04211d"/></svg><h1>RMT<br><span id="rmtSubtitle">MERCADO PIX — DINHEIRO REAL</span></h1></div>
       <div class="market-head-right">
-        <span class="market-gold" title="Seus anúncios ativos no RMT">📣 <span id="rmtMyCount">0</span>&nbsp;seus</span>
+        <span class="market-gold" title="Seus anúncios ativos no RMT">📣 <span id="rmtMyCount">0</span>&nbsp;anúncios seus</span>
         <button class="registry-close" id="rmtCloseBtn" type="button" aria-label="Fechar RMT e voltar pro jogo">✕</button>
       </div>
     </div>
@@ -1264,7 +1266,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <button class="btn sec small" id="navShopBtn" type="button" style="gap:7px"><svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none;image-rendering:pixelated"><rect x="13" y="1" width="7" height="4" fill="#000"/><rect x="14" y="2" width="5" height="2" fill="#f59e0b"/><rect x="10" y="4" width="9" height="4" fill="#000"/><rect x="11" y="5" width="7" height="2" fill="#f59e0b"/><rect x="7" y="7" width="10" height="4" fill="#000"/><rect x="8" y="8" width="8" height="2" fill="#f59e0b"/><rect x="9" y="10" width="6" height="4" fill="#000"/><rect x="10" y="11" width="4" height="2" fill="#f59e0b"/><rect x="7" y="13" width="6" height="4" fill="#000"/><rect x="8" y="14" width="4" height="2" fill="#f59e0b"/><rect x="5" y="16" width="6" height="7" fill="#000"/><rect x="6" y="17" width="4" height="5" fill="#f59e0b"/></svg>Shop</button>
       <button class="btn sec small" id="navBagBtn" type="button">🎒 Bolsa</button>
       <button class="btn sec small" id="navMapsBtn">Mapas</button>
-      <button class="btn sec small" id="soundMuteBtn" type="button" title="Ligar/desligar o som dos drops" aria-pressed="true">🔊 Som</button>
+      <button class="btn sec small" id="soundMuteBtn" type="button" title="Ligar/desligar o som dos drops" aria-pressed="false">🔊 Som</button>
     </div>
   </header>
 
@@ -1357,6 +1359,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           <input id="chatInput" type="text" maxlength="300" placeholder="Escreva uma mensagem…" aria-label="Escreva uma mensagem no chat">
           <button class="btn small" id="chatSendBtn" type="button">Enviar</button>
         </div>
+        <p class="chat-note">Só você vê o que escreve aqui — a mensagem aparece só pra você, nesta sessão.</p>
       </div>
     </aside>
 
@@ -1482,7 +1485,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
         </div>
         <div class="ficha-panel">
           <h3 class="ficha-panel-title">PVP</h3>
-          <div class="ficha-empty"></div>
+          <div class="ficha-empty">PVP em breve.</div>
         </div>
       </div>
     </div>
@@ -1496,7 +1499,10 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
      RMT: a compra/pagamento é a ação final bloqueada enquanto o
      sistema Pix está em construção. Nada é cobrado nem transferido. -->
 <dialog id="pixDialog">
-  <h3 class="pixelfont" style="font-size:13px;line-height:1.7;margin-top:0">⚠ SISTEMA PIX EM CONSTRUÇÃO</h3>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+    <h3 class="pixelfont" style="font-size:13px;line-height:1.7;margin-top:0">⚠ SISTEMA PIX EM CONSTRUÇÃO</h3>
+    <button class="maps-close" id="pixDialogXBtn" type="button" aria-label="Fechar aviso do Pix">✕</button>
+  </div>
   <p style="line-height:1.6;color:var(--muted)">Você tentou fechar negócio neste anúncio:</p>
   <div class="pixcode" id="pixDialogItem">—</div>
   <p style="font-size:13.5px;color:var(--muted);line-height:1.55">O <b style="color:#fff">pagamento via Pix ainda está em construção</b>, então a compra não é concluída: nenhum valor é cobrado, nenhum item ou membro troca de dono. Os anúncios continuam no ar — quando o Pix for ligado, a compra libera aqui mesmo.</p>
@@ -1563,9 +1569,11 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
 <div class="drop-flash hidden" id="dropFlash">
   <div class="inner">
+    <button class="maps-close drop-flash-close" id="dropFlashCloseBtn" type="button" aria-label="Fechar sem equipar">✕</button>
     <h2>✦ DROP LENDÁRIO ✦</h2>
     <p id="dropFlashText" style="font-size:17px;line-height:1.6"></p>
     <button class="btn" id="dropFlashBtn">Equipar em quem está em campo</button>
+    <button class="btn sec" id="dropFlashKeepBtn" type="button">Guardar na mochila</button>
   </div>
 </div>
 
@@ -1616,7 +1624,7 @@ function playDropSound(kind){
 }
 function refreshSoundMuteBtn(){
   var b = $("soundMuteBtn");
-  if(b){ b.textContent = SOUND_MUTED ? "🔇 Som" : "🔊 Som"; b.setAttribute("aria-pressed", String(!SOUND_MUTED)); }
+  if(b){ b.textContent = SOUND_MUTED ? "🔇 Som" : "🔊 Som"; b.setAttribute("aria-pressed", String(SOUND_MUTED)); }
 }
 function setSoundMuted(m){
   SOUND_MUTED = !!m;
@@ -2057,6 +2065,9 @@ var S = { name:"", fighter:null, map:MAPS[0], level:2, xp:0, hp:null, gold:0, ki
 var selectedFighter = null;
 
 function $(id){ return document.getElementById(id); }
+/* escapa texto antes de interpolar em innerHTML (ex.: nome do vendedor
+   no RMT, que vem de outro jogador e pode conter <, > ou aspas) */
+function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function show(id){ ["accountScreen","introScreen","chooseScreen","gameScreen","registryScreen","marketScreen","rmtScreen","shopScreen","boateScreen","postoScreen"].forEach(function(x){ var el=$(x); if(el) el.classList.toggle("hidden", x!==id); }); if(id==="chooseScreen"){ var dn=$("driverNameInput"); if(dn && S.name && S.name.trim().length>=2) dn.value = S.name; if(typeof refreshChooseGate==="function") refreshChooseGate(); } window.scrollTo(0,0); }
 function log(msg){
   var bar = $("logBar"); if(!bar) return;
@@ -2067,7 +2078,7 @@ function log(msg){
   bar.scrollTop = bar.scrollHeight;
 }
 /* chat do jogo (coluna da direita, embaixo): mensagens desta sessão,
-   com o nome do jogador — some tudo ao fechar a página */
+   com o nome do jogador — só o próprio jogador vê; some tudo ao fechar a página */
 function sendChat(){
   var inp = $("chatInput"); if(!inp) return;
   var txt = (inp.value || "").trim();
@@ -2098,7 +2109,7 @@ function fighterDamageForLevel(f, L){
   if(!f.stats || !f.stats.atk) return f.dmg || 0;
   var baseAtk = f.stats.atk;
   /* âncora: o nível em que o dano vale o dano-base — Nv. 2 pros iniciais,
-     Nv. 1 pros membros da máfia (é só a base da fórmula deles: os
+     Nv. 1 pros membros da máfia (é só a base de cálculo deles: os
      recrutas desta Boate entram no time no Nv. 10, já com
      o dano desse nível calculado a partir dessa base) */
   var anchor = f.anchor || 2;
@@ -2242,7 +2253,7 @@ function fighterHpForLevel(f, L){
   L = Math.max(1, Math.floor(L || 2));
   var base = f.stats.hp;
   /* âncora: o nível em que o HP máximo vale o HP-base — Nv. 2 pros
-     iniciais, Nv. 1 pros membros da máfia (base da fórmula deles:
+     iniciais, Nv. 1 pros membros da máfia (base de cálculo deles:
      na entrada, no Nv. 10, o HP máximo já é o do Nv. 10) */
   var anchor = f.anchor || 2;
   return base + (fighterHpBaseCalc(base, L) - fighterHpBaseCalc(base, anchor));
@@ -2251,7 +2262,7 @@ function fighterHpForLevel(f, L){
    A DEF de quem recebe o golpe vira redução em porcentagem do dano.
    A DEF cresce por nível no mesmo ritmo do HP e do dano (a partir da
    DEF base, âncora Nv. 2 pros iniciais e Nv. 1 pros recrutas — base
-   da fórmula deles, que na entrada já é calculada pro nível de
+   desse cálculo, que na entrada já é calculado pro nível de
    entrada), sem teto de nível — mas a REDUÇÃO tem teto: nunca passa
    de 60%, em qualquer mapa. E todo golpe, depois da redução, tira
    pelo menos 1 de HP: ninguém fica imortal só focando em DEF. */
@@ -2768,7 +2779,7 @@ function renderRmtBuyList(){
     var ico = (l.kind === "member" && l.img) ? "<img class='pixel' src='" + l.img + "' alt=''>" : "<span aria-hidden='true'>⚔️</span>";
     var tag = l.mine ? "<span class='rmt-tag gold'>SEU ANÚNCIO</span>" : "";
     d.innerHTML = "<div class='rmt-ico'>" + ico + "</div><div class='grow'><b>" + l.name + tag + "</b><small>" + rmtListingSmall(l) + "</small></div>" +
-      "<div><div class='rmt-price'>" + fmtBRL(l.price) + "<small>via Pix</small></div><div class='rmt-seller'>Vendedor: " + l.seller + "</div></div>";
+      "<div><div class='rmt-price'>" + fmtBRL(l.price) + "<small>via Pix</small></div><div class='rmt-seller'>Vendedor: " + escHtml(l.seller) + "</div></div>";
     var btn = document.createElement("button"); btn.type = "button";
     if(l.mine){
       btn.className = "btn small danger"; btn.textContent = "Cancelar anúncio";
@@ -2955,7 +2966,7 @@ function rmtCancelListing(listingId){
 /* ação final BLOQUEADA: comprar/pagar via Pix ainda está em construção */
 function openPixBlocked(l){
   var box = $("pixDialogItem");
-  if(box) box.innerHTML = "<b>" + l.name + "</b><br>" + rmtListingSmall(l) + "<br>Preço: <b>" + fmtBRL(l.price) + "</b> · Vendedor: " + l.seller;
+  if(box) box.innerHTML = "<b>" + l.name + "</b><br>" + rmtListingSmall(l) + "<br>Preço: <b>" + fmtBRL(l.price) + "</b> · Vendedor: " + escHtml(l.seller);
   var d = $("pixDialog");
   if(d && !d.open) d.showModal();
   log("⚠ <b>RMT:</b> compra de <b>" + l.name + "</b> por <b>" + fmtBRL(l.price) + "</b> bloqueada — o <b>sistema Pix ainda está em construção</b>. Nada foi cobrado nem transferido.");
@@ -3005,6 +3016,7 @@ $("rmtCatMembers").addEventListener("click", function(){ setRmtCat("members"); }
 $("rmtCatMine").addEventListener("click", function(){ setRmtCat("mine"); });
 $("rmtSearch").addEventListener("input", renderRmtBuyList);
 $("pixDialogCloseBtn").addEventListener("click", function(){ var d = $("pixDialog"); if(d && d.open) d.close(); });
+$("pixDialogXBtn").addEventListener("click", function(){ var d = $("pixDialog"); if(d && d.open) d.close(); });
 
 /* ================= SHOP — LOJA OFICIAL DOS DONOS PROS PLAYERS =================
    Menu "Shop" do menu de cima, no MESMO layout do Market/RMT:
@@ -3776,7 +3788,7 @@ $("postoShopBtn").addEventListener("click", function(){ setMarketMode("buy"); se
 /* ================= FICHA DO MEMBRO — janela ao clicar no cartão do Bestiário =================
    Layout das fotos: membro grande se movimentando em pixel art sob o holofote,
    STATS-BASE com radar triangular + barras — SÓ HP, ATK e DEF (sem SP.ATK,
-   SP.DEF, SPD nem qualquer outro). "PVP": só o título, o resto em branco
+   SP.DEF, SPD nem qualquer outro). "PVP": só o título e um "em breve"
    por enquanto. "Tipos em Batalha": mostra os selos de tipagem — os 4
    iniciais já têm tipos definidos.
    Stats definidos: Mancha Verde
@@ -4212,7 +4224,7 @@ function baleiaVitalsHTML(f){
    dos iniciais antigos e à dos membros da máfia: barrinhas de HP/XP,
    situação atual e a tabela de progressão por nível com XP, HP máximo,
    DANO e DEF, subindo sem teto. A diferença pros antigos é só a conta:
-   em vez de uma função por lutador, usa as fórmulas genéricas
+   em vez de uma função por lutador, usa o cálculo genérico de progressão
    (fighterHpForLevel / fighterDamageForLevel / fighterDefForLevel)
    com os stats-base e o dano-base de cada um, âncora no Nv. 2 — os
    mesmos números que valem em campo. */
@@ -4285,7 +4297,7 @@ function openFicha(f, idx){
   } else if(!f.isRecruit && FIGHTERS.some(function(x){ return x.id === f.id; })){
     /* um dos 4 novos iniciais (Lucas, Higor, Larissa, Tereza): ficha
        completa igual à dos iniciais antigos — HP/XP, situação atual e
-       progressão por nível sem teto, pelas fórmulas genéricas */
+       progressão por nível sem teto, pelo cálculo genérico de progressão */
     if(vitBox) vitBox.innerHTML = starterVitalsHTML(f);
     if(vitPanel) vitPanel.classList.remove("hidden");
   } else if(f.isRecruit){
@@ -4579,7 +4591,12 @@ function rollDrop(offlineLoot){
     var mapId = S.map.id, mapName = S.map.name;
     var dropCh = dropChanceNow(), ticketCh = ticketChanceNow();
     window.BTI.loot(mapId).then(function(res){
-      if(!res || res.error){ rollDropLocal(); return; }
+      if(!res || res.error){
+        /* Servidor barrou (ex.: mapa trancado por nível): sem sorteio
+           local — o bloqueio tem que valer, não dá pra contornar no cliente. */
+        if(res && res.blocked){ log("🔒 <b>Mapa bloqueado:</b> este mapa exige um nível de jogador maior — sem saque aqui."); return; }
+        rollDropLocal(); return;
+      }
       if(typeof res.sinceDrop === "number") S.sinceDrop = res.sinceDrop;
       if(res.ticket){
         playDropSound("ticket");
@@ -4672,6 +4689,15 @@ $("dropFlashBtn").addEventListener("click", function(){
   pendingDropItem = null;
   $("dropFlash").classList.add("hidden"); renderInventory(); renderBag(); updateHUD();
 });
+/* Fechar a janela do drop SEM equipar: o item já está na mochila
+   (caiu nela no saque) e fica lá — dá pra equipar depois, na Bolsa. */
+function closeDropFlash(){
+  pendingDropItem = null;
+  var df = $("dropFlash"); if(df) df.classList.add("hidden");
+  renderInventory(); renderBag(); updateHUD();
+}
+$("dropFlashKeepBtn").addEventListener("click", closeDropFlash);
+$("dropFlashCloseBtn").addEventListener("click", closeDropFlash);
 $("ticketFlashBtn").addEventListener("click", function(){
   $("ticketFlash").classList.add("hidden"); renderInventory(); updateHUD(); renderBoate();
 });
@@ -4854,9 +4880,9 @@ $("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e
    Verde e Mosqueteiro) e 2 ranged (Santo Paulo e Baleia). */
 /* Nível de entrada dos recrutas DESTA Boate: quem entra pra máfia
    por ela já entra no time no Nv. 10 — com o XP total desse nível e
-   o HP, o dano e a DEF calculados pra ele pelas mesmas fórmulas de
+   o HP, o dano e a DEF calculados pra ele pelo mesmo cálculo de
    progressão dos iniciais. Os stats-base de cada membro continuam
-   ancorados no Nv. 1 só como base da fórmula (âncora 1): é a
+   ancorados no Nv. 1 só como base do cálculo (âncora 1): é a
    progressão do Nv. 1 até o nível de entrada que gera os valores
    dele. Decisão do Lucas (2026-12-07): os novos recrutas da primeira
    Boate começam no Nv. 10, como era originalmente (a entrada no nível
@@ -4956,7 +4982,7 @@ function teamSize(){ return (S.fighter ? 1 : 0) + ((S.recruits && S.recruits.len
    entra é carregado — ninguém perde nível nem HP na troca.
    Os membros recrutados na Boate são JOGÁVEIS do mesmo jeito que os
    iniciais: entram no Nv. 10 (os
-   stats-base seguem ancorados no Nv. 1 nas fórmulas de HP, dano e
+   stats-base seguem ancorados no Nv. 1 no cálculo de HP, dano e
    DEF — a progressão até o nível de entrada é o que define os
    valores deles), têm ficha completa no Bestiário e golpe próprio
    no mapa (RECRUIT_FX).
@@ -5055,7 +5081,7 @@ function recruitAsFighter(r){
 function recruitEntryById(id){ return (S.recruits || []).filter(function(r){ return r.id === id; })[0] || null; }
 /* valores de ENTRADA de um recruta desta Boate: ele entra no nível do
    fundador (no mínimo Nv. 20), então HP máximo, dano e DEF de entrada
-   são os desse nível (pelas fórmulas de progressão, a partir dos
+   são os desse nível (pelo cálculo de progressão, a partir dos
    stats-base dele), e o XP total de entrada é o XP total desse nível.
    É isso que as vitrines da Boate, a janela da máfia e o painel de
    teste mostram — e é exatamente o que vale quando ele entra em campo
@@ -5297,7 +5323,7 @@ function recruitAttackFx(f, t){
 /* ficha dos membros da máfia — IGUAL à dos iniciais: barrinhas de
    HP/XP, situação atual e a tabela de progressão por nível com XP,
    HP máximo e DANO, subindo sem teto. A diferença: eles entram no
-   Nv. 10 (stats-base com âncora 1 na fórmula), e nível/
+   Nv. 10 (stats-base com âncora 1 no cálculo), e nível/
    HP/XP são os guardados do membro. */
 function memberProgressionHTML(f, lvl){
   var levels = [];
@@ -5408,7 +5434,7 @@ $("caravanaAcceptBtn").addEventListener("click", function(){
          ganha o estado próprio dele nesse nível, com 0 de XP
          dentro do nível (o XP total dele é o total do nível de
          entrada) e HP cheio — e o HP máximo, o dano e a DEF dele em
-         campo são os do nível de entrada, pelas fórmulas de
+         campo são os do nível de entrada, pelo cálculo de
          progressão. Pelo painel EQUIPE dá pra trocar pra ele e jogar
          com ele em campo, com o golpe próprio dele */
       if(!S.charState) S.charState = {};
@@ -6669,7 +6695,7 @@ function updateStageBanner(){
   bar.classList.toggle("boate", boate);
   bar.classList.toggle("hidden", !boate);
   bar.textContent = boate
-    ? "🪩 BOATE · Nv. 15: só inimigos aqui — o Segurança é Nv. 15 e bate devagar; sobreviva lá dentro por 12 min sem morrer, sem poção de vida e sem revive; ao sair, alguém que viu sua briga pode querer entrar pra máfia 🪩"
+    ? "🪩 BOATE · Segurança Nv. 15 · entrada Nv. 20: só inimigos aqui — o Segurança é Nv. 15 e bate devagar; sobreviva lá dentro por 12 min sem morrer, sem poção de vida e sem revive; ao sair, alguém que viu sua briga pode querer entrar pra máfia 🪩"
     : "";
 }
 /* ================= ANUNCIAR PRA VENDA DIRETO DA BOLSA =================
@@ -7264,7 +7290,7 @@ buildAutoPots();
 refreshAutoPanel();
 /* ============ FARM COM O NAVEGADOR MINIMIZADO / ABA OCULTA ============
    Decisão do Lucas (2026-12-07): trocar de aba ou minimizar o
-   navegador NÃO congela o mapa — é como no jogo de referência dele:
+   navegador NÃO congela o mapa — o mapa continua rodando por trás:
    ao voltar, é como se o boneco tivesse continuado fazendo a mesma
    coisa o tempo todo. O loop principal roda em requestAnimationFrame,
    que o navegador PAUSA com a aba oculta, então o farm continua por

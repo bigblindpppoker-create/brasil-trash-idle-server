@@ -306,6 +306,12 @@ const server = http.createServer(async (req, res) => {
       if (mapId === 'boate') return sendJson(res, 200, { drop: null, ticket: false, tickets: save.tickets || 0, sinceDrop: save.sinceDrop || 0 });
       const map = rules.MAPS.find(m => m.id === mapId);
       if (!map) return sendJson(res, 400, { error: 'mapa inválido' });
+      // Cadeado por nível (mesmo do cliente): mapa Nv. 10 só com
+      // jogador Nv. 10 — sem isso, um corpo forjado rolava loot de
+      // mapa trancado. O erro vem marcado (blocked) para o cliente
+      // NÃO cair no sorteio local de fallback.
+      const playerLevel = Number.isInteger(save.level) ? save.level : 0;
+      if (playerLevel < (map.level || 1)) return sendJson(res, 403, { error: 'mapa bloqueado: exige Nv. ' + (map.level || 1) + ' de jogador', blocked: true });
       const luvas = rules.buffActiveIn(save, 'luvas'); // NUNCA body.luvas
       // Pity: a chance do drop cresce com os saques sem drop (sinceDrop
       // do save do servidor) — ver dropChanceWithPity.
@@ -330,7 +336,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const save = await db.getSave(userId);
       if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
-      const count = Math.max(0, Math.min(10000, Math.floor(Number(body.count) || 0)));
+      const count = Math.max(0, Math.min(200, Math.floor(Number(body.count) || 0))); // teto 200 por chamada: o farm oculto envia ~42; acima disso é abuso/forjado
       if (!count) return sendJson(res, 200, { drops: [], tickets: 0, sinceDrop: save.sinceDrop || 0, ticketsTotal: save.tickets || 0 });
       // 'boate' explícito no corpo vale como Boate (ver /api/event/loot):
       // sem isso, o fallback para save.map rolava drop/ticket de farm
@@ -341,6 +347,11 @@ const server = http.createServer(async (req, res) => {
       if (mapId === 'boate') return sendJson(res, 200, { drops: [], tickets: 0, sinceDrop: save.sinceDrop || 0, ticketsTotal: save.tickets || 0 });
       const map = rules.MAPS.find(m => m.id === mapId);
       if (!map) return sendJson(res, 400, { error: 'mapa inválido' });
+      // Cadeado por nível (igual ao /api/event/loot): sem ele, um lote
+      // forjado rolava loot de mapa trancado. Na Boate o retorno acima
+      // já barrou antes; aqui só valem mapas de farm.
+      const playerLevel = Number.isInteger(save.level) ? save.level : 0;
+      if (playerLevel < (map.level || 1)) return sendJson(res, 403, { error: 'mapa bloqueado: exige Nv. ' + (map.level || 1) + ' de jogador', blocked: true });
       const luvas = rules.buffActiveIn(save, 'luvas');
       save.inventory = Array.isArray(save.inventory) ? save.inventory : [];
       save.tickets = Number.isInteger(save.tickets) ? save.tickets : 0;
