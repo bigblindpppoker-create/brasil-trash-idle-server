@@ -1,0 +1,25 @@
+# render.yaml — deploy do Brasil Trash Idle no Render (NÃO aplicado ainda:
+# nenhum deploy foi feito e nenhuma conta foi criada nesta etapa).
+# Para aplicar, Lucas precisa criar a conta no Render e conectar o
+# repositório com este código. Preços checados em 2026-12-06 (podem mudar):
+#  - web grátis dorme após 15 min sem uso; sempre ligada ~US$ 7/mês.
+#  - Postgres gratuito expira em 30 dias — para teste com amigos, usar
+#    o Postgres pago (~US$ 6/mês), senão o save some.
+services:
+  - type: web
+    name: brasil-trash-idle
+    env: node
+    plan: free
+    rootDir: server
+    buildCommand: "npm install --omit=dev || true"
+    startCommand: "node server.js"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GAME_DIR
+        value: /opt/render/project/src/game
+      # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI:
+      # preencher no painel do Render (secret), nunca neste arquivo.
+databases:
+  - name: brasil-trash-idle-db
+    plan: starter

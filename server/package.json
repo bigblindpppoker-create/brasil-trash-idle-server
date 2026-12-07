@@ -1,0 +1,1 @@
+{"description":"Servidor do Brasil Trash Idle — save por conta, login Google, validação no servidor. Zero dependências externas (Node 24+).","engines":{"node":">=24"},"main":"server.js","name":"brasil-trash-idle-server","scripts":{"start":"node server.js","test":"node test.js"},"version":"0.1.0"}
