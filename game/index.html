@@ -1135,7 +1135,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <div><b>🎟 Ticket da Boate: <span id="boateTicketCount">0</span></b><small>A entrada na Boate é <b style="color:#fff">só com ticket e Nv. 20 de jogador</b> (o cadeado da porta) — cada entrada usa 1 ticket. O ticket cai como <b style="color:#fff">drop de 1 em 800 (0,125%)</b> nos saques dos <b style="color:#fff">mapas Nv. 10</b>: Jardim Ângela, Brasilândia, Cidade Tiradentes e Favela do Moinho.</small></div>
     </div>
     <div class="boate-rules">
-      <p>💪 <b>Nível indicado: Nv. 20+.</b> O Segurança da Boate é <b>Nv. 15</b>, com HP 290, DEF 22 e dano de 1 a 2 por golpe — um muro lento que bate devagar, mas a visita dura 12 min sem poção nem revive, e o HP vai caindo golpe a golpe. 🔒 <b>A porta é bloqueada por nível:</b> o cadeado só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra e <b>nenhum ticket é gasto</b>. E atenção: ao clicar em entrar com ticket, aparece um <b>aviso</b> — você pode <b>perder o ticket</b> se cair lá dentro, e entrar é <b>por sua conta e risco</b>. Trate a Boate como destino de quem já farmou muito e subiu de nível.</p>
+      <p>💪 <b>Nível indicado: Nv. 20+.</b> O Segurança da Boate é <b>Nv. 15</b>, com HP 290 e DEF 22 — um muro lento que bate devagar, mas a visita dura 12 min sem poção nem revive. 🔒 <b>A porta é bloqueada por nível:</b> o cadeado só abre pra quem já é <b>Nv. 20 de jogador</b> — abaixo disso, nem com ticket entra e <b>nenhum ticket é gasto</b>. E atenção: ao clicar em entrar com ticket, aparece um <b>aviso</b> — você pode <b>perder o ticket</b> se cair lá dentro, e entrar é <b>por sua conta e risco</b>. Trate a Boate como destino de quem já farmou muito e subiu de nível.</p>
       <p>🎟 <b>Entrada só com ticket:</b> sem <b>Ticket da Boate</b> na mochila, a porta não abre. Farme nos <b>mapas Nv. 10</b> pra achar o ticket no saque (<b>1 em 800</b> por saque) — cada entrada na Boate <b>consome 1 ticket</b>.</p>
       <p>🪩 <b>Como funciona:</b> entre na Boate e <b>fique lá dentro por 12 minutos</b>, brigando e sobrevivendo <b>sem morrer</b> — esse é o tempo de permanência da Boate. Enquanto você estiver lá dentro, um <b>cronômetro no topo do mapa</b> mostra quanto tempo já ficou e quanto falta. Se morrer, a contagem <b>zera</b>.</p>
       <p>🚫 <b>Sem poção e sem revive:</b> lá dentro <b>não pode usar poção de vida</b> e <b>não pode usar reviver</b>. As automações de poção e de revive ficam pausadas enquanto você estiver na Boate — é só você, seu HP e a briga.</p>
@@ -1150,7 +1150,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <img class="pixel" src="assets/seguranca-boate-front.png" alt="Segurança da Boate — inimigo da Boate em pixel art, de terno preto, óculos escuros e cassetete na mão">
       <div>
         <h3>SEGURANÇA DA BOATE · Nv. 15</h3>
-        <p>HP 290 · ATK 3 · DEF 22 · +380 XP e +350 de ouro por abate. Ele é um muro lento: <b style="color:#fff">bate devagar (1 a 2 de dano por golpe, um golpe a cada ~7s)</b>, mas tem HP alto e a visita dura 12 min sem poção nem revive. Derrotar ele, por si só, não recruta ninguém: o que conta é sobreviver lá dentro.</p>
+        <p>HP 290 · ATK 3 · DEF 22 · +380 XP e +350 de ouro por abate. Ele é um muro lento: <b style="color:#fff">bate devagar (um golpe a cada ~7s)</b>, mas tem HP alto e a visita dura 12 min sem poção nem revive. Derrotar ele, por si só, não recruta ninguém: o que conta é sobreviver lá dentro.</p>
       </div>
     </div>
     <div class="boate-cand-head">
@@ -1388,7 +1388,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
   <div class="boate-warn-body">
     <p>🪩 O <b>indicado</b> é entrar na Boate no mínimo <b>Nv. 20+</b> — você está no <b>Nv. <span id="boateWarnLevel">20</span></b>.</p>
-    <p>🎟 Entrar <b>usa 1 Ticket da Boate</b>. Lá dentro o Segurança da Boate é <b>Nv. 15</b>, um muro lento com HP 290 e DEF 22: bate devagar (dano de <b>1 a 2</b> por golpe, um golpe a cada ~7s), mas a visita dura 12 min, <b>sem poção de vida e sem revive</b>.</p>
+    <p>🎟 Entrar <b>usa 1 Ticket da Boate</b>. Lá dentro o Segurança da Boate é <b>Nv. 15</b>, um muro lento com HP 290 e DEF 22: bate devagar (um golpe a cada ~7s), mas a visita dura 12 min, <b>sem poção de vida e sem revive</b>.</p>
     <p>☠ Se você <b>cair lá dentro</b>, a contagem dos 12 minutos zera e o <b>ticket está perdido</b> — sem reembolso.</p>
     <p><b>Entrar é por sua conta e risco.</b></p>
   </div>
@@ -1624,8 +1624,8 @@ var MAPS = [
      óculos escuros, regata, corrente, bermuda, chinelo e radinho).
      NIVELADOS: os 4 mapas têm a MESMA dificuldade e a MESMA recompensa
      — inimigo Nv. 1 com HP 11 · ATK 6 · DEF 5, +27 de XP e +42 de ouro
-     por abate. O dano do golpe dele (3 a 4) NÃO está escrito no mapa:
-     ele é calculado do ATK (ver enemyDmgRange — ATK 6 dá 3 a 4), então
+     por abate. O golpe dele NÃO está escrito no mapa:
+     ele é calculado do ATK, então
      o ATK da ficha é de verdade, não decorativo. O que muda de um mapa
      pro outro é só o território, o inimigo e o drop temático de cada um.
      Preço de referência dos drops (RMT): escala côncava pela utilidade
@@ -1655,14 +1655,13 @@ var MAPS = [
      Stats, XP, ouro, drops e chances NÃO mudaram: só nome, arte e tema.
      RECOMPENSA POR DIFICULDADE (calibrado em 2026-12-07, simulação
      Monte Carlo): o mapa mais difícil dá mais XP e ouro — Moinho
-     (dano 5-7, HP 27) 150 XP / 225 ouro; Brasilândia (dano 5-7, HP 25)
-     140 / 210; Vila (dano 4-6, HP 23) 130 / 195; Tiradentes (dano 3-4,
-     HP 25) 120 / 180. O dano do golpe de cada inimigo é calculado do
-     ATK dele (ver enemyDmgRange): Vila ATK 8 → 4-6, Brasilândia e
-     Moinho ATK 10 → 5-7, Tiradentes ATK 6 → 3-4. HP e ATK calibrados
+     (HP 27) 150 XP / 225 ouro; Brasilândia (HP 25)
+     140 / 210; Vila (HP 23) 130 / 195; Tiradentes
+     (HP 25) 120 / 180. O golpe de cada inimigo é calculado do
+     ATK dele: quanto maior o ATK, mais forte o golpe. HP e ATK calibrados
      juntos pra viagem Nv. 10→20 sem poção dar no máximo ~4 mortes
      pra qualquer fundador (antes: 14-77) — o inimigo é uma esponja de
-     HP e DEF, não um caminhão de dano. Drops com preço de referência
+     HP e DEF, pra viagem durar o tempo certo. Drops com preço de referência
      pela mesma escala côncava: +30 R$ 630 · +34 R$ 670 · +38 R$ 700 ·
      +42 R$ 720. */
   {id:"vila", name:"Jardim Ângela", bg:"assets/map-jardim-angela.webp", npc:"Ladrãozinho de Faca", npcImg:"assets/ladraozinho.png", npcFront:"assets/ladraozinho-front.png", npcBack:"assets/ladraozinho-back.png", npcSheet:"assets/sheet-npc-vila.png", npcSide:"right", npcHp:23, level:10, stats:{hp:23, atk:8, def:17}, types:["Humano"], xp:130, gold:195,
@@ -1687,12 +1686,12 @@ var MAPS = [
    mostrando qual personagem é — os 18 membros possíveis estão em
    CARAVANA_RECRUITS, cada um com sua chance por raridade.
    O SEGURANÇA (calibrado em 2026-12-07, simulação Monte Carlo — era
-   HP 42 / dano 12-15, impossível no Nv. 20 e one-shot no Nv. 23 ou
+   HP 42, impossível no Nv. 20 e one-shot no Nv. 23 ou
    com qualquer item +15): agora é um muro lento — HP 290, DEF 22,
-   ATK 3 (dano 1-2 por golpe, calculado do ATK como nos outros mapas)
+   ATK 3 (calculado do ATK como nos outros mapas)
    e golpe LENTO (npcAtkMs 7000: um golpe a cada ~7s, contra ~1s dos
-   inimigos comuns). No Nv. 20 o fundador solo leva ~1 de dano por
-   abate e sobrevive aos 12 min com os level-ups do meio do caminho
+   inimigos comuns). No Nv. 20 o fundador solo sobrevive aos 12 min
+   com os level-ups do meio do caminho
    enchendo o HP (simulação: 100% em condições ideais; na prática,
    viagem, 2º golpe eventual e roll ruim apertam a margem — é
    desafiador, não passeio). Com +15 ou no Nv. 23 ele ainda precisa
@@ -2037,12 +2036,11 @@ function applyDefReduction(rawDmg, defVal){
   var out = Math.round(raw * (1 - defReductionFrac(defVal)));
   return out < 1 ? 1 : out;
 }
-/* ===== DANO DO INIMIGO — calculado do ATK dele (não é decorativo) =====
-   O ATK que aparece na ficha do inimigo é a FONTE do dano do golpe
-   dele: a faixa é [piso(ATK/2) .. teto(ATK×2/3)]. ATK 6 (mapas Nv. 1)
-   dá 3-4; ATK 8 dá 4-6; ATK 10 dá 5-7; ATK 3 (Segurança) dá 1-2.
-   Os mapas NÃO guardam mais dmgMin/dmgMax — quem precisa do dano
-   (duelo ao vivo e farm minimizado) chama enemyDmgRange(S.map). */
+/* ===== GOLPE DO INIMIGO — calculado do ATK dele (não é decorativo) =====
+   O ATK que aparece na ficha do inimigo é a FONTE do golpe dele:
+   quanto maior o ATK, mais forte o golpe. Os mapas NÃO guardam mais
+   dmgMin/dmgMax — quem precisa do golpe (duelo ao vivo e farm
+   minimizado) chama enemyDmgRange(S.map). */
 function enemyDmgRange(map){
   var atk = (map && map.stats && map.stats.atk != null) ? map.stats.atk : 0;
   var mn = Math.max(1, Math.floor(atk / 2));
@@ -5418,9 +5416,8 @@ function loop(ts){
     if(npcs.indexOf(t) !== -1 && t.struckByPlayer && dist <= 66 && ts - (t.lastAtk || 0) > (S.map.npcAtkMs || 980) && !boateStayComplete()){
       t.lastAtk = ts; t.lungeStart = ts;
       if(dist > 0.001){ t.lungeDx = -dx / dist; t.lungeDy = -dy / dist; }
-      /* dano do golpe do duelista: faixa calculada do ATK do inimigo
-         (ver enemyDmgRange — a Nóinha, ATK 6, tira de 3 a 4 de HP por
-         golpe; o Segurança, ATK 3, tira 1 a 2). Esse dano bruto passa
+      /* golpe do duelista: calculado do ATK do inimigo
+         (ver enemyDmgRange). Esse golpe bruto passa
          pela DEFESA de quem está em campo: a DEF (que cresce por
          nível) vira redução em porcentagem, com teto de 60% — e o
          golpe sempre tira pelo menos 1 de HP, em qualquer mapa, pra
@@ -6385,7 +6382,7 @@ function updateStageBanner(){
   bar.classList.toggle("boate", boate);
   bar.classList.toggle("hidden", !boate);
   bar.textContent = boate
-    ? "🪩 BOATE · Nv. 15: só inimigos aqui — o Segurança é Nv. 15 e bate forte; sobreviva lá dentro por 12 min sem morrer, sem poção de vida e sem revive; ao sair, alguém que viu sua briga pode querer entrar pra máfia 🪩"
+    ? "🪩 BOATE · Nv. 15: só inimigos aqui — o Segurança é Nv. 15 e bate devagar; sobreviva lá dentro por 12 min sem morrer, sem poção de vida e sem revive; ao sair, alguém que viu sua briga pode querer entrar pra máfia 🪩"
     : "";
 }
 /* ================= ANUNCIAR PRA VENDA DIRETO DA BOLSA =================
@@ -6828,7 +6825,7 @@ function tryAutoRevive(){
     if((S.revives[nm] || 0) > 0){
       S.revives[nm] = S.revives[nm] - 1;
       S.hp = Math.max(1, Math.ceil(max * (REVIVES[nm].pct / 100)));
-      log("✚ <b>Revive automático: " + nm + "</b> (" + REVIVES[nm].heal + ") — seu " + S.fighter.name + " levantou com " + S.hp + " de HP." + (nm === "Glicose" && aguaHp <= maxHit ? " A Água só daria " + aguaHp + " de HP e o inimigo tira até " + maxHit + " por golpe — por isso a Glicose veio primeiro." : "") + " Restam " + S.revives[nm] + ".");
+      log("✚ <b>Revive automático: " + nm + "</b> (" + REVIVES[nm].heal + ") — seu " + S.fighter.name + " levantou com " + S.hp + " de HP." + (nm === "Glicose" && aguaHp <= maxHit ? " A Água só daria " + aguaHp + " de HP — por isso a Glicose veio primeiro." : "") + " Restam " + S.revives[nm] + ".");
       renderFighterMini(); updateHUD(); refreshAutoPanel();
       return true;
     }
@@ -7044,8 +7041,8 @@ function simulateAwayFarm(awayMs){
     if(cycleMs > timeLeft) break;
     /* dano sofrido no duelo: o inimigo só revida DEPOIS do primeiro golpe
        do lutador, a cada npcAtkMs do mapa (Segurança: 7s; demais: ~980ms),
-       até cair — faixa de dano do ATK dele contra a DEF de quem está em
-       campo (média da faixa, mesma redução do jogo) */
+       até cair — o golpe dele contra a DEF de quem está em
+       campo (mesma redução do jogo) */
     var npcAtkMs = map.npcAtkMs || 980;
     var enemyHits = hits > 1 ? Math.ceil((hits - 1) * atkMs / npcAtkMs) : 0;
     var rg = enemyDmgRange(map);

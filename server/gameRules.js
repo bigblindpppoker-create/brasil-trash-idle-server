@@ -62,16 +62,16 @@ function rollStats(base) {
 
 const MAPS = [
   // Nv. 1 — nivelados: mesma dificuldade e mesma recompensa nos 4.
-  // O dano do golpe do inimigo é calculado do ATK dele (enemyDmgRange):
-  // ATK 6 dá 3 a 4 por golpe. Os mapas não guardam mais dmgMin/dmgMax.
+  // O golpe do inimigo é calculado do ATK dele (enemyDmgRange).
+  // Os mapas não guardam mais dmgMin/dmgMax.
   { id: 'parque', name: 'Cracolândia', level: 1, xp: 27, gold: 42, npcHp: 11, npcAtk: 6, npcDef: 5, drop: { name: 'Soco Inglês', bonus: 15 } },
   { id: 'morumba', name: 'Capão Redondo', level: 1, xp: 27, gold: 42, npcHp: 11, npcAtk: 6, npcDef: 5, drop: { name: 'Canivete', bonus: 18 } },
   { id: 'itaquera', name: 'Paraisópolis', level: 1, xp: 27, gold: 42, npcHp: 11, npcAtk: 6, npcDef: 5, drop: { name: 'Taser', bonus: 22 } },
   { id: 'serra', name: 'Heliópolis', level: 1, xp: 27, gold: 42, npcHp: 11, npcAtk: 6, npcDef: 5, drop: { name: 'Cano de Ferro', bonus: 26 } },
   // Nv. 10 — recompensa por dificuldade (calibrado 2026-12-07): o mapa
-  // mais difícil dá mais XP/ouro. Moinho (ATK 10, dano 5-7, HP 27)
-  // 150/225; Brasilândia (ATK 10, 5-7, HP 25) 140/210; Vila (ATK 8,
-  // 4-6, HP 23) 130/195; Tiradentes (ATK 6, 3-4, HP 25) 120/180.
+  // mais difícil dá mais XP/ouro. Moinho (ATK 10, HP 27)
+  // 150/225; Brasilândia (ATK 10, HP 25) 140/210; Vila (ATK 8,
+  // HP 23) 130/195; Tiradentes (ATK 6, HP 25) 120/180.
   // Viagem Nv. 10→20 sem poção: no máximo ~4 mortes pra qualquer fundador.
   { id: 'vila', name: 'Jardim Ângela', level: 10, xp: 130, gold: 195, npcHp: 23, npcAtk: 8, npcDef: 17, drop: { name: 'Taco de Sinuca Rachado', bonus: 30 }, ticket: true },
   { id: 'botecos-morumba', name: 'Brasilândia', level: 10, xp: 140, gold: 210, npcHp: 25, npcAtk: 10, npcDef: 13, drop: { name: 'Espeto de Churrasco Enferrujado', bonus: 34 }, ticket: true },
@@ -80,7 +80,7 @@ const MAPS = [
 ];
 // NÃO existe mapa Nv. 15 — só depois do servidor, com 4 mapas (decisão do Lucas).
 // BOATE (calibrado 2026-12-07): o Segurança é um muro lento — HP 290,
-// DEF 22, ATK 3 (dano 1-2 por golpe, calculado do ATK) e golpe lento
+// DEF 22, ATK 3 (calculado do ATK) e golpe lento
 // (npcAtkMs 7000: um golpe a cada ~7s). No Nv. 20 o fundador solo
 // sobrevive aos 12 min com os level-ups do meio do caminho; com +15 ou
 // no Nv. 23 ainda precisa de 7-8 golpes por Segurança: sem one-shot.
@@ -90,9 +90,8 @@ const BOATE = {
   id: 'boate', level: 15, lockLevel: 20, stayMs: 12 * 60 * 1000,
   npcHp: 290, npcAtk: 3, npcDef: 22, npcAtkMs: 7000, xp: 380, gold: 350,
 };
-// Dano do golpe do inimigo, calculado do ATK dele (não é decorativo):
-// faixa [piso(ATK/2) .. teto(ATK×2/3)]. ATK 6 dá 3-4; ATK 8 dá 4-6;
-// ATK 10 dá 5-7; ATK 3 (Segurança) dá 1-2.
+// Golpe do inimigo, calculado do ATK dele (não é decorativo):
+// quanto maior o ATK, mais forte o golpe.
 function enemyDmgRange(map) {
   const atk = (map && map.npcAtk != null) ? map.npcAtk : ((map && map.stats && map.stats.atk) || 0);
   const mn = Math.max(1, Math.floor(atk / 2));
