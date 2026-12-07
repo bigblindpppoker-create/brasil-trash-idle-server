@@ -9,6 +9,17 @@
 // Rodar: node test-rmt-pix.js
 'use strict';
 const assert = require('assert');
+// Banco ISOLADO por execução: as envs precisam estar definidas ANTES
+// de carregar db.js/server.js, que leem DB_PATH no require. Antes, o
+// teste usava o brasil-trash-idle.db compartilhado e o painel "done"
+// acumulava as vendas das execuções anteriores (falhava a partir da
+// 2ª execução com done.length > 1).
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const TEST_DB = path.join(os.tmpdir(), `rmt-pix-test-${process.pid}.db`);
+process.env.DB_PATH = TEST_DB;
+process.env.DEV_LOGIN = '1';
 const rmtPix = require('./rmtPix');
 const db = require('./db');
 
@@ -29,7 +40,6 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
 
 (async () => {
   process.env.DEV_LOGIN = '1';
-  process.env.DB_PATH = ':memory:';
   delete process.env.PIX_ENABLED;
   delete process.env.PIX_KEY;
   delete process.env.RMT_OWNER_USER_ID;
@@ -102,5 +112,6 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   assert.strictEqual(t.b.done[0].payout_note, 'Pix feito no app do banco');
   console.log('API RMT Pix: compra bloqueada sem Pix, painel do dono e fluxo de repasse OK.');
   server.close();
+  try { fs.unlinkSync(TEST_DB); } catch {}
   console.log('TODOS OS TESTES DO RMT PIX PASSARAM.');
-})().catch(e => { console.error('FALHA:', e); process.exit(1); });
+})().catch(e => { console.error('FALHA:', e); try { fs.unlinkSync(TEST_DB); } catch {} process.exit(1); });

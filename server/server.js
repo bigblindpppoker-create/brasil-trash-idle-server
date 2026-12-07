@@ -159,9 +159,26 @@ const server = http.createServer(async (req, res) => {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       const body = await readBody(req);
+      const save = (await db.getSave(userId)) || {};
+      // Buffs do Shop NUNCA podem ser vendidos nem anunciados (decisão
+      // do Lucas, 2026-12-07): Aura e Luvas de Saque são buffs de tempo
+      // comprados na loja dos donos, não são itens nem personagens.
+      // Só drops de mapa (mochila, desequipados) e membros da equipe
+      // podem ser anunciados — e o servidor confere os dois.
+      const SHOP_BUFF_NAMES = ['aura', 'luvas de saque', 'luvas'];
+      const buffName = String(body.name || '').trim().toLowerCase();
+      if (SHOP_BUFF_NAMES.includes(buffName)) return sendJson(res, 400, { error: 'buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos nem anunciados' });
+      if (body.kind !== 'item' && body.kind !== 'member') return sendJson(res, 400, { error: 'só drops de mapa e membros da equipe podem ser anunciados — buffs do Shop não' });
+      if (body.kind === 'item') {
+        const realDrop = rules.MAPS.some(m => m.drop && m.drop.name.toLowerCase() === buffName);
+        if (!realDrop) return sendJson(res, 400, { error: 'só drops de mapa podem ser anunciados' });
+      }
+      if (body.kind === 'member') {
+        const inTeam = Array.isArray(save.recruits) && save.recruits.some(r => r && r.id === body.memberId);
+        if (!inTeam) return sendJson(res, 400, { error: 'só membros da sua equipe podem ser anunciados' });
+      }
       // Regra do Lucas: item só anuncia desequipado, na bolsa.
       // O cliente envia equipped=false; o servidor confere o save.
-      const save = (await db.getSave(userId)) || {};
       if (body.kind === 'item' && body.equipped) return sendJson(res, 400, { error: 'item equipado não pode ser anunciado — desequipe primeiro' });
       if (!body.pricePix || Number(body.pricePix) <= 0) return sendJson(res, 400, { error: 'preço em Pix obrigatório e maior que zero' });
       if (body.kind === 'member' && save.starterId === body.memberId) return sendJson(res, 400, { error: 'o fundador não pode ser anunciado' });

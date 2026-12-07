@@ -20,6 +20,12 @@ Servidor ao vivo local (porta 3101): jogo servido 200, assets 200,
 `/api/health` OK, save por conta funcionando, VIP enviado pelo cliente
 descartado pelo servidor.
 
+## Atualização 2026-12-07 — Aura 20min + buffs do Shop nunca vendáveis (Lucas aprovou)
+
+- **Aura no Shop: pacote único de 20min por R$ 5,00** (a Boate dura no máximo 20min). Os pacotes antigos da Aura (1h/2h/3h) foram removidos. Comprar de novo com a Aura ativa **soma +20min** no tempo restante (2 compras = 40min) — cada entrada na Boate usa o tempo que estiver ativo. As **Luvas de Saque NÃO mudam**: 1h R$ 10 / 2h R$ 18 / 3h R$ 25. O efeito da Aura continua o mesmo: só dobra a chance de recruta na saída vitoriosa da Boate (28,1% → 56,2%). Preço definido pelo Lucas: primeiro R$ 4, corrigido por ele para **R$ 5,00**. Implementado em `game/index.html` (catálogo `AURA_PACKAGES`, pacote em minutos via `optDurationMs`/`optDurationLabel`) e em `server/gameRules.js` (`SHOP_BUFFS`: Aura `{ '20min': 5 }`). Novo teste: `server/test-aura-20min.js` (compra 2x = 40min, expiração, recruta 2x, vitrine com 1 opção).
+- **Buffs do Shop NUNCA podem ser vendidos nem anunciados** (decisão do Lucas, 2026-12-07): Aura e Luvas de Saque são buffs de tempo da loja dos donos, não itens nem personagens. Só drops de mapa e membros da equipe podem ser anunciados, como já era. Achado na auditoria: na interface não havia caminho para anunciar um buff (só mochila e equipe têm botão Anunciar), mas o `POST /api/rmt/announce` do servidor aceitava qualquer `kind`/`name` — um cliente modificado poderia anunciar um buff. Bloqueado nos dois lados: servidor rejeita `kind: 'buff'`, nome "Aura"/"Luvas de Saque" (400), item que não seja um dos 8 drops reais de mapa (400) e membro fora da equipe (400); interface trava em `rmtCreateItemListing` (só drop real de mapa anuncia) e avisa na Bolsa e na aba Anunciar do RMT.
+- **Correção de teste pré-existente**: `test-rmt-pix.js` usava o `brasil-trash-idle.db` compartilhado (o `DB_PATH=':memory:'` era definido depois do require do `db.js`) e falhava a partir da 2ª execução porque o painel "done" acumulava vendas. Agora usa um banco temporário por execução e passa repetidas vezes.
+
 ## Atualização 2026-12-06 (v3 — pendências corrigidas, Lucas aprovou)
 
 - **Servidor Live no Render** (https://brasil-trash-idle-server.onrender.com), Google OAuth real funcionando, Lucas entrou no jogo e está no mapa. Banco brasil-trash-idle-db criado (Free, expira 5/jan/2027).
@@ -48,7 +54,8 @@ descartado pelo servidor.
 - Nenhum mapa Nv. 15 (só depois do servidor, com 4 mapas).
 - Nada que o Lucas não pediu.
 - Pix/RMT reais: compra continua bloqueada; só anúncio com preço em
-  Pix (validação de preço > 0 e item desequipado no servidor).
+  Pix (validação no servidor: preço > 0, item desequipado, só os 8
+  drops reais de mapa ou membro da equipe — buffs do Shop nunca).
 - Hidratação do save: feita na v3 (ver topo deste arquivo).
 
 ## Pendente — precisa do Lucas (nada disso foi feito sem ele)

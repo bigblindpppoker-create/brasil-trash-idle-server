@@ -84,7 +84,9 @@ const UNEQUIP_COST = 15000;
 const VIP_PRICE = 7.50;
 const SHOP_BUFFS = [
   { id: 'luvas', name: 'Luvas de Saque', prices: { '1h': 10, '2h': 18, '3h': 25 } },
-  { id: 'aura', name: 'Aura', prices: { '1h': 10, '2h': 18, '3h': 25 } },
+  // Aura: pacote ÚNICO de 20min por R$ 5,00 (a Boate dura no máximo 20min).
+  // Comprar de novo soma +20min — sem pacotes de 1h/2h/3h (decisão do Lucas, 2026-12-07).
+  { id: 'aura', name: 'Aura', prices: { '20min': 5 } },
 ];
 // Só Luvas e Aura existem. As categorias vazias criadas sem pedido foram removidas.
 

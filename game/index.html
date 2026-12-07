@@ -585,8 +585,9 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 /* ---------- Shop — loja oficial dos donos pros players: mesma
    estrutura de janela do Market/RMT (cabeçalho, categorias à esquerda,
    grade de cartões à direita), com o âmbar como cor de destaque.
-   Vende os buffs por dinheiro real (R$, via Pix): Luvas de Saque e
-   Aura, em pacotes de 1h, 2h e 3h — ver o catálogo BUFFS no JS. ---------- */
+   Vende os buffs por dinheiro real (R$, via Pix): Luvas de Saque, em
+   pacotes de 1h, 2h e 3h, e Aura, em pacote único de 20min — ver o
+   catálogo BUFFS no JS. ---------- */
 #shopScreen{justify-content:flex-start;padding:22px 14px 36px;background:#070807}
 .shop-panel{background:#1a140d;border-color:#b45309;box-shadow:0 0 0 4px #000,10px 10px 0 #000;max-width:1060px}
 .shop-panel .registry-head{box-shadow:0 4px 0 #b45309;align-items:center}
@@ -1055,7 +1056,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
         <div id="rmtSellView" class="hidden">
           <div class="market-cat-head">
-            <div><h2>Anunciar item dropado</h2><p>Escolhe um loot raro da sua mochila, define o preço em reais e anuncia. O item sai da mochila enquanto o anúncio estiver no ar — cancelar devolve ele.</p></div>
+            <div><h2>Anunciar item dropado</h2><p>Escolhe um loot raro da sua mochila, define o preço em reais e anuncia. O item sai da mochila enquanto o anúncio estiver no ar — cancelar devolve ele. Buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos nem anunciados.</p></div>
           </div>
           <div class="rmt-list" id="rmtSellItems" aria-label="Seus itens dropados pra anunciar"></div>
           <div class="market-cat-head" style="margin-top:14px">
@@ -1079,8 +1080,8 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
      do Market/RMT (cabeçalho, categorias à esquerda, grade de cartões
      à direita e painel de buffs ativos). Aqui quem vende é a própria
      máfia — diferente do RMT, que é só player pra player. Os buffs são
-     vendidos por dinheiro real (R$, via Pix): Luvas de Saque e Aura,
-     cada um em pacotes de 1h, 2h e 3h. Como o Pix ainda está em
+     vendidos por dinheiro real (R$, via Pix): Luvas de Saque, em
+     pacotes de 1h, 2h e 3h, e Aura, em pacote único de 20min. Como o Pix ainda está em
      construção, nesta fase de testes a ativação é grátis pela janela
      do Shop (igual ao VIP) — nenhum valor é cobrado. -->
 <section class="screen hidden" id="shopScreen">
@@ -1093,7 +1094,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       </div>
     </div>
 
-    <div class="shop-banner">⚡ <b>LOJA OFICIAL DOS DONOS:</b> aqui quem vende é a <b>própria máfia, pros players</b> — diferente do RMT, que é só player pra player. Os buffs são vendidos por <b>dinheiro real, via Pix</b>: <b>Luvas de Saque</b> (drops 2× mais fáceis fora da Boate — e com elas ativas <b>não pode entrar na Boate</b>) e <b>Aura</b> (chance de recruta 2× maior na Boate), em pacotes de <b>1h, 2h e 3h</b>. O <b>Pix ainda está em construção</b>: nesta fase de testes, <b>nenhum valor é cobrado</b> e a ativação é grátis pra testar — os preços em R$ já são os oficiais.</div>
+    <div class="shop-banner">⚡ <b>LOJA OFICIAL DOS DONOS:</b> aqui quem vende é a <b>própria máfia, pros players</b> — diferente do RMT, que é só player pra player. Os buffs são vendidos por <b>dinheiro real, via Pix</b>: <b>Luvas de Saque</b> (drops 2× mais fáceis fora da Boate — e com elas ativas <b>não pode entrar na Boate</b>), em pacotes de <b>1h, 2h e 3h</b>, e <b>Aura</b> (chance de recruta 2× maior na Boate), em pacote único de <b>20min por R$ 5,00</b>. O <b>Pix ainda está em construção</b>: nesta fase de testes, <b>nenhum valor é cobrado</b> e a ativação é grátis pra testar — os preços em R$ já são os oficiais.</div>
 
     <div class="market-body">
       <aside class="market-cats" aria-label="Categorias de buffs do Shop">
@@ -1423,7 +1424,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
   <p class="bag-gold">🪙 Seu ouro: <b id="bagGoldVal">0</b></p>
   <p class="bag-note">Item equipado vale <b>só pro personagem</b> que está com ele. Pra tirar de um personagem e passar pra outro, <b>desequipar custa 15.000 de ouro</b> — o item volta pra mochila.</p>
-  <p class="bag-note">📣 <b>Anunciar pra venda (RMT · Pix):</b> só dá pra anunciar o que está <b>na mochila, desequipado</b> — item <b>equipado num personagem NÃO pode</b> ser anunciado: desequipa ele primeiro pra ele voltar pra mochila. Personagem da equipe também dá pra anunciar, desde que <b>não esteja em campo</b>. Em cada anúncio, <b>você digita o valor em Pix (R$)</b> que quer por ele. Anunciou, o item/personagem sai da bolsa enquanto o anúncio estiver no ar — cancelar o anúncio no menu <b>RMT · Pix</b> devolve ele.</p>
+  <p class="bag-note">📣 <b>Anunciar pra venda (RMT · Pix):</b> só dá pra anunciar o que está <b>na mochila, desequipado</b> — item <b>equipado num personagem NÃO pode</b> ser anunciado: desequipa ele primeiro pra ele voltar pra mochila. Personagem da equipe também dá pra anunciar, desde que <b>não esteja em campo</b>. Em cada anúncio, <b>você digita o valor em Pix (R$)</b> que quer por ele. Anunciou, o item/personagem sai da bolsa enquanto o anúncio estiver no ar — cancelar o anúncio no menu <b>RMT · Pix</b> devolve ele. <b>Buffs do Shop (Aura e Luvas de Saque) NÃO podem ser vendidos nem anunciados.</b></p>
   <h4 class="bag-section">⚔ EQUIPADOS — NÃO DÁ PRA ANUNCIAR</h4>
   <div id="bagEquipped"></div>
   <h4 class="bag-section">🎒 NA MOCHILA — LOOT RARO</h4>
@@ -1515,7 +1516,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
      (R$, via Pix), mas o pagamento via Pix ainda está em construção:
      nada é cobrado. Igual à janela do VIP, nesta fase de testes o
      player ativa o buff de graça pra testar, pelo tempo do pacote
-     escolhido (1h, 2h ou 3h). Preenchida por openShopPix(). -->
+     escolhido (Luvas: 1h, 2h ou 3h; Aura: só 20min). Preenchida por openShopPix(). -->
 <dialog id="shopPixDialog">
   <h3 class="pixelfont" style="font-size:13px;line-height:1.7;margin-top:0">SHOP — BUFF VIA PIX</h3>
   <p style="line-height:1.6;color:var(--muted)">Você escolheu este buff da loja oficial:</p>
@@ -2551,6 +2552,13 @@ function rmtAfterChange(){
 }
 function rmtCreateItemListing(invIdx, priceInput){
   var it = S.inventory[invIdx]; if(!it) return;
+  /* Buffs do Shop NUNCA podem ser vendidos (decisão do Lucas, 2026-12-07):
+     Aura e Luvas de Saque são buffs de tempo da loja dos donos — só os
+     drops de mapa (os 8 da mochila) e membros da equipe podem ser
+     anunciados. Trava aqui também, pra nenhum caminho da interface
+     anunciar um buff nem por engano. */
+  var isRealDrop = (typeof MAPS !== "undefined") && MAPS.some(function(m){ return m.drop && m.drop.name === it.name; });
+  if(!isRealDrop){ toast("Só drops de mapa podem ser anunciados — buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos."); return; }
   var price = rmtReadPrice(priceInput);
   var note = $("rmtSellNote");
   if(!price){ if(note) note.textContent = "Define um preço válido em reais pra anunciar " + it.name + "."; toast("Preço inválido — digita um valor em reais maior que zero."); return; }
@@ -2639,9 +2647,11 @@ $("pixDialogCloseBtn").addEventListener("click", function(){ var d = $("pixDialo
    - AURA ("aura"): a chance de recruta na saída vitoriosa da Boate
      DOBRA (rollCaravanaOnExit usa recruitChanceMult()). Na Boate o
      único drop são os membros da equipe — não cai item nenhum lá.
-   - Os dois com os mesmos pacotes: 1h por R$ 10, 2h por R$ 18 e
-     3h por R$ 25. Comprar de novo com o buff ativo SOMA o tempo
-     novo no tempo que ainda resta.
+     Pacote ÚNICO de 20min por R$ 5,00 (a Boate dura no máximo
+     20min): comprar de novo com a Aura ativa SOMA +20min no tempo
+     que ainda resta, pra entrar em outra Boate.
+   - Luvas com os pacotes 1h por R$ 10, 2h por R$ 18 e 3h por R$ 25.
+     Comprar de novo com o buff ativo SOMA o tempo novo no tempo que ainda resta.
    - S.buffs: quantas ativações de cada buff já foram feitas (por id).
    - S.activeBuffs: os buffs valendo agora, { id, expiresAt } —
      o tempo é real (relógio), anda em qualquer tela; vencido, sai
@@ -2651,6 +2661,12 @@ var BUFF_CATEGORIES = [
   { id:"drops",     title:"Drops",          desc:"Buffs que cortam a dificuldade dos drops pela metade." }
 ];
 var BUFF_PACKAGES = [ { hours:1, price:10 }, { hours:2, price:18 }, { hours:3, price:25 } ];
+/* Aura: pacote único de 20min por R$ 5,00 (a Boate dura no máximo 20min).
+   Comprar de novo soma +20min — não há pacotes de 1h/2h/3h pra Aura. */
+var AURA_PACKAGES = [ { minutes:20, price:5 } ];
+/* duração de um pacote, em ms e em texto ("20min" ou "2h") */
+function optDurationMs(o){ return o.minutes ? o.minutes * 60000 : (o.hours || 0) * 3600000; }
+function optDurationLabel(o){ return o.minutes ? (o.minutes + "min") : ((o.hours || 0) + "h"); }
 var BUFFS = [
   { id:"luvas", name:"Luvas de Saque", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Luva de saque verde em pixel art, com punho dourado"><rect x="6" y="2" width="4" height="8" fill="#000"/><rect x="10" y="1" width="4" height="9" fill="#000"/><rect x="14" y="2" width="4" height="8" fill="#000"/><rect x="18" y="4" width="4" height="6" fill="#000"/><rect x="7" y="3" width="2" height="6" fill="#22c55e"/><rect x="11" y="2" width="2" height="7" fill="#22c55e"/><rect x="15" y="3" width="2" height="6" fill="#22c55e"/><rect x="19" y="5" width="2" height="4" fill="#22c55e"/><rect x="7" y="3" width="1" height="3" fill="#86efac"/><rect x="11" y="2" width="1" height="3" fill="#86efac"/><rect x="2" y="10" width="4" height="5" fill="#000"/><rect x="3" y="11" width="2" height="3" fill="#22c55e"/><rect x="5" y="9" width="17" height="8" fill="#000"/><rect x="6" y="10" width="15" height="6" fill="#22c55e"/><rect x="6" y="10" width="15" height="2" fill="#16a34a"/><rect x="8" y="13" width="2" height="2" fill="#86efac"/><rect x="5" y="17" width="17" height="5" fill="#000"/><rect x="6" y="18" width="15" height="3" fill="#f5c542"/><rect x="8" y="19" width="1" height="1" fill="#000"/><rect x="12" y="19" width="1" height="1" fill="#000"/><rect x="16" y="19" width="1" height="1" fill="#000"/><rect x="19" y="19" width="1" height="1" fill="#000"/></svg>',
@@ -2661,9 +2677,9 @@ var BUFFS = [
   { id:"aura", name:"Aura", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Aura brilhante em pixel art, esfera roxa e azul com halo dourado e faíscas"><rect x="9" y="1" width="6" height="2" fill="#000"/><rect x="10" y="1" width="4" height="1" fill="#f5c542"/><rect x="7" y="2" width="2" height="1" fill="#f5c542"/><rect x="15" y="2" width="2" height="1" fill="#f5c542"/><rect x="2" y="5" width="1" height="3" fill="#f0abfc"/><rect x="1" y="6" width="3" height="1" fill="#f0abfc"/><rect x="21" y="6" width="1" height="3" fill="#f0abfc"/><rect x="20" y="7" width="3" height="1" fill="#f0abfc"/><rect x="9" y="6" width="6" height="2" fill="#000"/><rect x="7" y="8" width="10" height="7" fill="#000"/><rect x="9" y="15" width="6" height="2" fill="#000"/><rect x="8" y="8" width="8" height="3" fill="#a855f7"/><rect x="8" y="11" width="8" height="4" fill="#38bdf8"/><rect x="9" y="9" width="3" height="3" fill="#e9d5ff"/><rect x="10" y="10" width="1" height="1" fill="#fff"/><rect x="3" y="14" width="1" height="3" fill="#f0abfc"/><rect x="2" y="15" width="3" height="1" fill="#f0abfc"/><rect x="20" y="15" width="1" height="3" fill="#f0abfc"/><rect x="19" y="16" width="3" height="1" fill="#f0abfc"/><rect x="8" y="19" width="2" height="2" fill="#a855f7"/><rect x="14" y="20" width="2" height="2" fill="#38bdf8"/><rect x="11" y="21" width="2" height="1" fill="#e9d5ff"/></svg>',
     effect:"Chance de recruta 2× maior na Boate",
-    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 3% → 6%). Na Boate o único drop são os membros da equipe.",
+    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 3% → 6%). Na Boate o único drop são os membros da equipe. Pacote único de 20min — cobre uma Boate inteira; compre de novo pra outra Boate, cada compra soma +20min.",
     warn:"✨ Só vale na Boate: na chance de recruta da saída vitoriosa.",
-    options:BUFF_PACKAGES }
+    options:AURA_PACKAGES }
 ];
 var shopCat = "all";
 function shopBuffById(id){ for(var i = 0; i < BUFFS.length; i++){ if(BUFFS[i].id === id) return BUFFS[i]; } return null; }
@@ -2777,11 +2793,11 @@ function renderShop(){
     (b.options || []).forEach(function(o){
       var row = document.createElement("div"); row.className = "buff-opt";
       var save = o.hours === 2 ? "economiza R$ 2" : (o.hours === 3 ? "economiza R$ 5" : "");
-      row.innerHTML = "<span class='dur'>" + o.hours + "h</span>" + (save ? "<span class='save'>" + save + "</span>" : "") +
+      row.innerHTML = "<span class='dur'>" + optDurationLabel(o) + "</span>" + (save ? "<span class='save'>" + save + "</span>" : "") +
         "<span class='pr'>" + fmtBRL(o.price) + "<small>via Pix</small></span>";
       var btn = document.createElement("button"); btn.className = "btn"; btn.type = "button"; btn.textContent = "Comprar";
-      btn.setAttribute("aria-label", "Comprar " + b.name + " por " + o.hours + " hora(s), por " + fmtBRL(o.price) + " via Pix");
-      btn.addEventListener("click", function(){ openShopPix(b.id, o.hours, o.price); });
+      btn.setAttribute("aria-label", "Comprar " + b.name + " por " + optDurationLabel(o) + ", por " + fmtBRL(o.price) + " via Pix");
+      btn.addEventListener("click", function(){ openShopPix(b.id, o); });
       row.appendChild(btn);
       opts.appendChild(row);
     });
@@ -2793,12 +2809,12 @@ function renderShop(){
    o Pix ainda está em construção — clicar em Comprar abre a janela
    do Shop avisando que nada é cobrado e oferecendo a ativação grátis
    de teste (o mesmo combinado do VIP nesta fase). */
-var pendingShopBuff = null; /* { id, hours, price } aguardando confirmação na janela */
-function openShopPix(id, hours, price){
-  var b = shopBuffById(id); if(!b) return;
-  pendingShopBuff = { id:id, hours:hours, price:price };
+var pendingShopBuff = null; /* { id, opt:{hours|minutes, price} } aguardando confirmação na janela */
+function openShopPix(id, opt){
+  var b = shopBuffById(id); if(!b || !opt) return;
+  pendingShopBuff = { id:id, opt:opt };
   var box = $("shopPixItem");
-  if(box) box.innerHTML = b.name + " — pacote de " + hours + "h<br>Preço oficial: " + fmtBRL(price) + " via Pix — hoje: R$ 0,00 (testes)";
+  if(box) box.innerHTML = b.name + " — pacote de " + optDurationLabel(opt) + "<br>Preço oficial: " + fmtBRL(opt.price) + " via Pix — hoje: R$ 0,00 (testes)";
   var d = $("shopPixDialog"); if(d && !d.open) d.showModal();
 }
 function activateShopBuff(){
@@ -2809,7 +2825,7 @@ function activateShopBuff(){
   if(!S.buffs) S.buffs = {};
   S.buffs[p.id] = (S.buffs[p.id] || 0) + 1;
   if(!S.activeBuffs) S.activeBuffs = [];
-  var addMs = p.hours * 3600000, now = Date.now(), extended = false;
+  var addMs = optDurationMs(p.opt), now = Date.now(), extended = false;
   for(var i = 0; i < S.activeBuffs.length; i++){
     if(S.activeBuffs[i].id === p.id && S.activeBuffs[i].expiresAt > now){
       S.activeBuffs[i].expiresAt += addMs; extended = true; break;
@@ -2817,9 +2833,9 @@ function activateShopBuff(){
   }
   if(!extended) S.activeBuffs.push({ id:p.id, expiresAt: now + addMs });
   var note = $("shopNote");
-  if(note) note.textContent = "Buff ativado: " + b.name + " por " + p.hours + "h (pacote de " + fmtBRL(p.price) + " — grátis nos testes, Pix em construção). Resta " + fmtBuffTime(buffRemainingMs(p.id)) + ".";
-  log("⚡ <b>Shop:</b> buff <b>" + b.name + "</b> ativado por <b>" + p.hours + "h</b> (" + b.effect + ") — pacote de <b>" + fmtBRL(p.price) + "</b>, ativado <b>grátis nos testes</b> porque o Pix ainda está em construção.");
-  toast("⚡ Buff ativado: " + b.name + " por " + p.hours + "h!");
+  if(note) note.textContent = "Buff ativado: " + b.name + " por " + optDurationLabel(p.opt) + " (pacote de " + fmtBRL(p.opt.price) + " — grátis nos testes, Pix em construção). Resta " + fmtBuffTime(buffRemainingMs(p.id)) + ".";
+  log("⚡ <b>Shop:</b> buff <b>" + b.name + "</b> ativado por <b>" + optDurationLabel(p.opt) + "</b> (" + b.effect + ") — pacote de <b>" + fmtBRL(p.opt.price) + "</b>, ativado <b>grátis nos testes</b> porque o Pix ainda está em construção.");
+  toast("⚡ Buff ativado: " + b.name + " por " + optDurationLabel(p.opt) + "!");
   renderShop();
   renderDropInfo();
   updateHUD();
@@ -6824,7 +6840,7 @@ document.addEventListener("visibilitychange", function(){
    Antes, Shop, RMT, Boate, Bestiários, Market, Mapas e Posto só montavam
    o conteúdo na hora de abrir a tela: no carregamento da página a vitrine
    do Shop ficava com os contadores em 0 e a grade vazia (os buffs Luvas de
-   Saque e Aura, com os pacotes de 1h/2h/3h, só apareciam depois do clique).
+   Saque e Aura, com os pacotes de 1h/2h/3h (Luvas) e de 20min (Aura), só apareciam depois do clique).
    Agora tudo já nasce montado — abrir cada tela só mostra o que já está
    pronto, e os contadores/grades conferem desde o primeiro carregamento. */
 renderShop();
