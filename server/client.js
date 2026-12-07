@@ -11,6 +11,11 @@
 //  5. AUTO-ENTRADA: com sessão válida E save com fundador, pula a
 //     tela de login e entra direto no jogo (o callback do Google
 //     voltava para a tela de login e exigia clicar "Ir pra intro").
+//  6. ESCOLHA DO FUNDADOR APÓS O LOGIN: com sessão válida MAS SEM
+//     save com fundador, vai direto para a tela de escolha do
+//     fundador (chooseScreen) — sem passar pela tela de login
+//     "Entrar pra máfia". Sem sessão (401 no /api/save), fica na
+//     tela de login normalmente.
 // O jogo em si (combate, mapas, Boate, Posto, Market, RMT, Shop) não
 // muda: o cliente continua jogando, o servidor valida e guarda.
 (function () {
@@ -53,8 +58,15 @@
     } catch (e) { /* cai para o fetch normal */ }
     saveNow();
   }
+  // Distingue os 3 casos do /api/save — é o que decide para onde ir:
+  //   { ok: true, save: {...} }  = sessão válida, com save
+  //   { ok: true, save: null }   = sessão válida, sem save (novo jogador)
+  //   { ok: false }              = sem sessão (401) — fica no login
   function loadSave() {
-    return api('/api/save').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return api('/api/save').then(function (r) {
+      if (!r.ok) return { ok: false, save: null };
+      return r.json().then(function (d) { return { ok: true, save: d && d.save ? d.save : null }; });
+    }).catch(function () { return { ok: false, save: null }; });
   }
 
   // --- Hidratação: reconstrói S a partir do save do servidor ---
@@ -185,8 +197,10 @@
         window.location.href = '/api/auth/google';
       }, true);
     }
-    // Carrega o save do servidor e, se houver fundador, entra direto
-    // no jogo — sem passar pela tela de login de novo.
+    // Carrega o save do servidor e decide a tela inicial:
+    //   save com fundador -> entra direto no jogo;
+    //   sessão válida sem fundador -> direto para a escolha do fundador;
+    //   sem sessão -> fica na tela de login ("Entrar pra máfia").
     loadSave().then(function (data) {
       hydrating = false;
       var save = data && data.save;
@@ -198,6 +212,9 @@
         }
       }
       if (save) window.__serverSave = save;
+      if (data && data.ok && typeof window.show === 'function') {
+        window.show('chooseScreen');
+      }
     }).catch(function () { hydrating = false; });
     setInterval(saveNow, 30000);
     document.addEventListener('visibilitychange', function () {

@@ -35,7 +35,7 @@ Conta no Render criada pelo Lucas em 2026-12-06; nada foi cobrado até aqui.
   remove os botões de teste do DOM, troca o botão Google simulado
   pelo login real, salva/carrega o progresso em `/api/save`, **hidrata
   o save no boot e entra direto no jogo** com sessão + fundador.
-- `server/test.js` — testes das regras + da API; `test-hydration.js` — hidratação/auto-entrada; `test-pg-mem.js` — caminho Postgres (emulador); `test-pg.js` — Postgres real (precisa de DATABASE_URL). Rode `npm test` em `server/`.
+- `server/test.js` — testes das regras + da API; `test-hydration.js` — hidratação/auto-entrada; `test-choose-after-login.js` — decisão de tela inicial (com fundador / logado sem save / sem sessão); `test-pg-mem.js` — caminho Postgres (emulador); `test-pg.js` — Postgres real (precisa de DATABASE_URL). Rode `npm test` em `server/`.
 - `game/` — cópia do jogo servida pelo servidor (com fontes locais em `assets/fonts/` e sem os botões Início/Intro/Lutadores no menu de cima). O artefato estático `ultimate-fight-torcidas-idle-2` **não foi alterado**.
 
 ## Como rodar localmente (teste, sem gastar nada)
