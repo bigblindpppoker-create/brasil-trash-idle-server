@@ -1144,9 +1144,9 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     <div class="boate-rules">
       <p>💪 O Segurança da Boate é <b>Nv. 15</b> — um muro lento que bate devagar (um golpe a cada ~7s). <b>Fique lá dentro por 12 minutos sem morrer:</b> um <b>cronômetro no topo do mapa</b> mostra quanto falta. Se morrer, a contagem <b>zera</b>.</p>
       <p>🚫 <b>Sem poção e sem revive:</b> lá dentro <b>não pode usar poção de vida</b> e <b>não pode usar reviver</b>. As automações de poção e de revive ficam pausadas enquanto você estiver na Boate — é só você, seu HP e a briga.</p>
-      <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 5%</b> cada · <b>Incomuns 3%</b> cada · <b>Raros 2%</b> cada · <b>Ultra Raros 0,5%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. Um por saída, e quem já entrou pra equipe não aparece de novo. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma. Os recrutas entram no <b>Nv. 10</b> e, daí pra frente, sobem de nível lutando, igual aos iniciais — <b>só quem está em campo ganha XP</b>, quem está no banco não upa junto.</p>
+      <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 3%</b> cada · <b>Incomuns 1,5%</b> cada · <b>Raros 0,8%</b> cada · <b>Ultra Raros 0,2%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. Um por saída, e quem já entrou pra equipe não aparece de novo. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma. Os recrutas entram no <b>Nv. 10</b> e, daí pra frente, sobem de nível lutando, igual aos iniciais — <b>só quem está em campo ganha XP</b>, quem está no banco não upa junto.</p>
       <p>👥 <b>Equipe de até 5:</b> quem entrar pra máfia ocupa um slot da equipe e fica <b>jogável</b>: no mapa fica sempre só 1 dos 5, e no painel EQUIPE (na esquerda do mapa) você troca quem está em campo pelo botão “Ir pra campo” — quem entra luta com os stats, o dano e o golpe próprio dele. Equipe cheia (5/5), não cabe mais ninguém.</p>
-      <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b>. ✨ Com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 5% → 10%). 🧤 As <b>Luvas de Saque</b> <b>não travam a Boate</b> e coexistem com a Aura, mas o efeito delas <b>não vale lá dentro</b>.</p>
+      <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b>. ✨ Com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 3% → 6%). 🧤 As <b>Luvas de Saque</b> <b>não travam a Boate</b> e coexistem com a Aura, mas o efeito delas <b>não vale lá dentro</b>.</p>
     </div>
     <div class="boate-enemy">
       <img class="pixel" src="assets/seguranca-boate-front.png" alt="Segurança da Boate — inimigo da Boate em pixel art, de terno preto, óculos escuros e cassetete na mão">
@@ -1157,7 +1157,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     </div>
     <div class="boate-cand-head">
       <h3 class="ficha-panel-title" style="margin:0">👀 QUEM PODE QUERER ENTRAR PRA MÁFIA</h3>
-      <span class="boate-cand-total">Chance total por saída vitoriosa: <b>51,5%</b></span>
+      <span class="boate-cand-total">Chance total por saída vitoriosa: <b>28,1%</b></span>
     </div>
     <p class="boate-cand-note">Melee bate de perto; ranged ataca de longe. Os stats de cada cartão já são os de <b style="color:#fff">entrada no Nv. 10</b>.</p>
     <div id="boateCandidates" aria-label="Membros que podem entrar pra máfia ao vencer a Boate"></div>
@@ -3070,7 +3070,7 @@ var BUFFS = [
   { id:"aura", name:"Aura", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Aura brilhante em pixel art, esfera roxa e azul com halo dourado e faíscas"><rect x="9" y="1" width="6" height="2" fill="#000"/><rect x="10" y="1" width="4" height="1" fill="#f5c542"/><rect x="7" y="2" width="2" height="1" fill="#f5c542"/><rect x="15" y="2" width="2" height="1" fill="#f5c542"/><rect x="2" y="5" width="1" height="3" fill="#f0abfc"/><rect x="1" y="6" width="3" height="1" fill="#f0abfc"/><rect x="21" y="6" width="1" height="3" fill="#f0abfc"/><rect x="20" y="7" width="3" height="1" fill="#f0abfc"/><rect x="9" y="6" width="6" height="2" fill="#000"/><rect x="7" y="8" width="10" height="7" fill="#000"/><rect x="9" y="15" width="6" height="2" fill="#000"/><rect x="8" y="8" width="8" height="3" fill="#a855f7"/><rect x="8" y="11" width="8" height="4" fill="#38bdf8"/><rect x="9" y="9" width="3" height="3" fill="#e9d5ff"/><rect x="10" y="10" width="1" height="1" fill="#fff"/><rect x="3" y="14" width="1" height="3" fill="#f0abfc"/><rect x="2" y="15" width="3" height="1" fill="#f0abfc"/><rect x="20" y="15" width="1" height="3" fill="#f0abfc"/><rect x="19" y="16" width="3" height="1" fill="#f0abfc"/><rect x="8" y="19" width="2" height="2" fill="#a855f7"/><rect x="14" y="20" width="2" height="2" fill="#38bdf8"/><rect x="11" y="21" width="2" height="1" fill="#e9d5ff"/></svg>',
     effect:"Chance de recruta 2× maior na Boate",
-    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 5% → 10%). Pacote único de 20min — cobre uma Boate inteira (12min); compre de novo pra outra Boate, cada compra soma +20min.",
+    desc:"Dobra a chance de um membro querer entrar pra máfia na saída vitoriosa da Boate (ex.: Comum 3% → 6%). Pacote único de 20min — cobre uma Boate inteira (12min); compre de novo pra outra Boate, cada compra soma +20min.",
     warn:"✨ Só vale na Boate: na chance de recruta da saída vitoriosa.",
     options:AURA_PACKAGES }
 ];
@@ -4858,25 +4858,26 @@ $("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e
    (assets/recruit-*.png), estilo de luta (melee de perto ou ranged de
    longe), arma, stats e chance própria de aparecer numa saída
    vitoriosa da Boate:
-   - COMUM: 5% cada (6 membros)
-   - INCOMUM: 3% cada (5 membros)
-   - RARO: 2% cada (2 membros)
-   - ULTRA RARO: 0,5% cada (5 membros — A Macaca e os 4 veteranos que eram
+   - COMUM: 3% cada (6 membros)
+   - INCOMUM: 1,5% cada (5 membros)
+   - RARO: 0,8% cada (2 membros)
+   - ULTRA RARO: 0,2% cada (5 membros — A Macaca e os 4 veteranos que eram
    iniciais: Mancha Verde, Santo Paulo, Mosqueteiro e Baleia, com a arte
    refeita no mesmo estilo simples dos demais membros da máfia.
    Eles NÃO são mais iniciais — os fundadores agora são Lucas, Higor,
    Larissa e Tereza; na Boate, os veteranos valem como membros separados
    da máfia, e é só por ela que entram no time)
    A rolagem é um sorteio único por saída: a chance total de alguém
-   aparecer é a soma das chances de quem ainda não entrou (51,5% com
+   aparecer é a soma das chances de quem ainda não entrou (28,1% com
    a lista cheia; com a AURA do Shop ativa na saída, todas as chances
-   DOBRAM — total de 103%, limitado a 95% no sorteio). Caindo no
+   DOBRAM — total de 56,2% no sorteio). Caindo no
    sorteio, o membro é sorteado na proporção da chance dele.
    PITY DE RECRUTA: se 5 saídas vitoriosas seguidas passarem sem
    ninguém aparecer, a próxima saída vitoriosa GARANTE um recruta
    (ver rollCaravanaOnExit e S.recruitPity). Com as chances novas e o
-   pity, a coleção completa dos 18 tem mediana de ~70 saídas (antes:
-   ~1.020). Com os 4 ex-iniciais, entram mais 2 melee (Mancha
+   pity, a coleção completa dos 18 tem mediana de ~73 saídas sem Aura
+   (~62 com Aura — Monte Carlo 2026-12-07, 2.000 coleções). Com os
+   4 ex-iniciais, entram mais 2 melee (Mancha
    Verde e Mosqueteiro) e 2 ranged (Santo Paulo e Baleia). */
 /* Nível de entrada dos recrutas DESTA Boate: quem entra pra máfia
    por ela já entra no time no Nv. 10 — com o XP total desse nível e
@@ -4892,13 +4893,13 @@ $("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e
 var RECRUIT_ENTRY_LEVEL = 10;
 function recruitEntryLevel(){ return RECRUIT_ENTRY_LEVEL; }
 var CARAVANA_RARITIES = {
-  comum:   { label:"COMUM",     chance:0.05,  chanceLabel:"5%" },
-  incomum: { label:"INCOMUM",   chance:0.03,  chanceLabel:"3%" },
-  raro:    { label:"RARO",      chance:0.02,  chanceLabel:"2%" },
-  ultra:   { label:"ULTRA RARO", chance:0.005, chanceLabel:"0,5%" }
+  comum:   { label:"COMUM",     chance:0.03,  chanceLabel:"3%" },
+  incomum: { label:"INCOMUM",   chance:0.015, chanceLabel:"1,5%" },
+  raro:    { label:"RARO",      chance:0.008, chanceLabel:"0,8%" },
+  ultra:   { label:"ULTRA RARO", chance:0.002, chanceLabel:"0,2%" }
 };
 var CARAVANA_RECRUITS = [
-  /* ----- COMUNS — 5% cada ----- */
+  /* ----- COMUNS — 3% cada ----- */
   {id:"daniel", name:"Daniel", role:"Açougueiro", rarity:"comum", img:"assets/recruit-daniel.png", sheet:"assets/sheet-daniel.png",
    combat:"melee", weapon:"Cutelo ensanguentado", dmg:9, range:56, atkMs:850, stats:{hp:34, atk:26, def:18}, types:["Lutador"],
    desc:"Saiu do açougue direto pra pista, avental ainda pingando. Não discute: resolve no cutelo."},
@@ -4917,7 +4918,7 @@ var CARAVANA_RECRUITS = [
   {id:"wesley", name:"Wesley", role:"Pedreiro", rarity:"comum", img:"assets/recruit-wesley.png", sheet:"assets/sheet-wesley.png",
    combat:"melee", weapon:"Marreta de obra", dmg:9, range:56, atkMs:900, stats:{hp:35, atk:25, def:20}, types:["Lutador"],
    desc:"Construiu metade do bairro e derruba o resto na marretada. Carrega um tijolo na outra mão, só de reserva."},
-  /* ----- INCOMUNS — 3% cada ----- */
+  /* ----- INCOMUNS — 1,5% cada ----- */
   {id:"juca", name:"Juca", role:"Bombeiro", rarity:"incomum", img:"assets/recruit-juca.png", sheet:"assets/sheet-juca.png",
    combat:"ranged", weapon:"Jato da mangueira", dmg:11, range:118, atkMs:1000, stats:{hp:44, atk:30, def:28}, types:["Água"],
    desc:"Apagou tanto incêndio que agora procura briga pra acender de novo. O jato da mangueira dele derruba gente a metros de distância."},
@@ -4933,19 +4934,19 @@ var CARAVANA_RECRUITS = [
   {id:"charles", name:"Charles", role:"Crossfiteiro", rarity:"incomum", img:"assets/recruit-charles.png", sheet:"assets/sheet-charles.png",
    combat:"melee", weapon:"Kettlebell de 32 kg", dmg:12, range:56, atkMs:850, stats:{hp:46, atk:35, def:27}, types:["Lutador"],
    desc:"Veia saltada, faixa na testa e um kettlebell que ele chama de 'aquecimento'. Cada golpe é um WOD completo na cara do adversário."},
-  /* ----- RAROS — 2% cada ----- */
+  /* ----- RAROS — 0,8% cada ----- */
   {id:"jorge", name:"Jorge", role:"Segurança", rarity:"raro", img:"assets/recruit-jorge.png", sheet:"assets/sheet-jorge.png",
    combat:"melee", weapon:"Cassetete", dmg:16, range:56, atkMs:850, stats:{hp:58, atk:42, def:40}, types:["Duelista"],
    desc:"Terno preto, fone no ouvido e cassetete que já expulsou meio mundo da porta. Viu sua briga de camarote — e respeitou."},
   {id:"richard", name:"Richard", role:"Roqueiro", rarity:"raro", img:"assets/recruit-richard.png", sheet:"assets/sheet-richard.png",
    combat:"melee", weapon:"Guitarra na cabeça", dmg:17, range:64, atkMs:900, stats:{hp:52, atk:46, def:34}, types:["Som"],
    desc:"Moicano vermelho, maquiagem borrada e uma guitarra que nunca tocou uma nota: só serve pra rachar crânio no solo final."},
-  /* ----- ULTRA RAROS — 0,5% cada ----- */
+  /* ----- ULTRA RAROS — 0,2% cada ----- */
   {id:"macaca", name:"A Macaca", role:"Macaca da Ponte Preta", rarity:"ultra", img:"assets/recruit-macaca.png", sheet:"assets/sheet-macaca.png",
    combat:"ranged", weapon:"Bananas arremessadas", dmg:22, range:124, atkMs:950, stats:{hp:70, atk:58, def:48}, types:["Animal"],
    desc:"A lenda de Campinas saiu das ruas direto pra máfia: presas de fora e uma chuva de bananas que derruba qualquer um. Se ela apareceu, a máfia virou mito."},
   /* Os 4 veteranos que eram os iniciais estão na plateia da Boate como
-     ULTRA RAROS (0,5% cada, igual à Macaca) — com a arte refeita no
+     ULTRA RAROS (0,2% cada, igual à Macaca) — com a arte refeita no
      MESMO estilo simples dos demais membros da máfia
      (assets/recruit-ultra-*.png). Ids próprios ("ultra-...") pra não
      colidir com ninguém: eles NÃO são mais iniciais (os fundadores
@@ -5465,9 +5466,9 @@ $("caravanaDeclineBtn").addEventListener("click", function(){
    permanência cumprida — e NÃO rola chance da máfia.
    Com os 12 min cumpridos, rola o sorteio da máfia: um sorteio
    único contra a soma das chances dos membros que ainda não estão
-   na equipe (Comum 5% · Incomum 3% · Raro 2% · Ultra 0,5% cada;
-   total 51,5% com a lista cheia — com a AURA do Shop ativa na
-   saída, todas as chances DOBRAM: total de 103%, limitado a 95% no
+   na equipe (Comum 3% · Incomum 1,5% · Raro 0,8% · Ultra 0,2% cada;
+   total 28,1% com a lista cheia — com a AURA do Shop ativa na
+   saída, todas as chances DOBRAM: total de 56,2% no
    sorteio). Caindo no sorteio, o membro é escolhido na proporção
    da chance dele e a janela abre. PITY DE RECRUTA: se 5 saídas
    vitoriosas seguidas passarem sem ninguém aparecer, a próxima

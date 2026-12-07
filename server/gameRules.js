@@ -98,10 +98,11 @@ function enemyDmgRange(map) {
   const mx = Math.max(mn, Math.ceil(atk * 2 / 3));
   return { min: mn, max: mx };
 }
-// Recrutas: 6 comuns 5%, 5 incomuns 3%, 2 raros 2%, 5 ultra-raros 0,5%.
-// Total por saída vitoriosa: 51,5% (103% com Aura, limitado a 95%).
-const RECRUIT_CHANCES = { comum: 0.05, incomum: 0.03, raro: 0.02, ultra: 0.005 };
-const RECRUIT_TOTAL = 6 * 0.05 + 5 * 0.03 + 2 * 0.02 + 5 * 0.005; // 0,515
+// Recrutas: 6 comuns 3%, 5 incomuns 1,5%, 2 raros 0,8%, 5 ultra-raros 0,2%.
+// Total por saída vitoriosa: 28,1% (56,2% com Aura) — valores confirmados
+// pelo Lucas em 2026-12-07 (a rodada de lançamento tinha inflado para 51,5%).
+const RECRUIT_CHANCES = { comum: 0.03, incomum: 0.015, raro: 0.008, ultra: 0.002 };
+const RECRUIT_TOTAL = 6 * 0.03 + 5 * 0.015 + 2 * 0.008 + 5 * 0.002; // 0,281
 const RECRUIT_PITY_EXITS = 5; // pity de recruta: 5 saídas vitoriosas sem recruta -> a próxima garante um
 
 // Catálogo dos 18 recrutas da Boate, igual ao CARAVANA_RECRUITS do
@@ -113,10 +114,10 @@ const RECRUIT_PITY_EXITS = 5; // pity de recruta: 5 saídas vitoriosas sem recru
 // (2026-12-07): Baleia DEF 49 (era 65) e Santo atkMs 950 no cliente
 // (o servidor não usa atkMs).
 const CARAVANA_RARITIES = {
-  comum: { label: 'COMUM', chance: 0.05, chanceLabel: '5%' },
-  incomum: { label: 'INCOMUM', chance: 0.03, chanceLabel: '3%' },
-  raro: { label: 'RARO', chance: 0.02, chanceLabel: '2%' },
-  ultra: { label: 'ULTRA RARO', chance: 0.005, chanceLabel: '0,5%' },
+  comum: { label: 'COMUM', chance: 0.03, chanceLabel: '3%' },
+  incomum: { label: 'INCOMUM', chance: 0.015, chanceLabel: '1,5%' },
+  raro: { label: 'RARO', chance: 0.008, chanceLabel: '0,8%' },
+  ultra: { label: 'ULTRA RARO', chance: 0.002, chanceLabel: '0,2%' },
 };
 const CARAVANA_RECRUITS = [
   { id: 'daniel', name: 'Daniel', rarity: 'comum', dmg: 9, anchor: 1, stats: { hp: 34, atk: 26, def: 18 } },
@@ -418,8 +419,9 @@ function canEnterBoate(level, tickets) {
 }
 // Sorteio de recruta na saída vitoriosa da Boate — mesma conta do jogo
 // (rollCaravanaOnExit): só quem ainda não está na equipe entra no pool;
-// com Aura ativa, TODAS as chances dobram (51,5% -> 103%); o total é
-// limitado a 95%, como no cliente. PITY: recruitPity conta as saídas
+// com Aura ativa, TODAS as chances dobram (28,1% -> 56,2%). O teto de
+// 95% no total nunca dispara com essas chances (é só segurança, como
+// no cliente). PITY: recruitPity conta as saídas
 // vitoriosas seguidas sem recruta — com 4, a próxima saída é GARANTIDA
 // (a 5ª sem recruta). O retorno traz o contador atualizado (0 quando
 // alguém aparece, +1 quando ninguém aparece): quem chama deve guardar
