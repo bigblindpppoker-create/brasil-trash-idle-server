@@ -62,6 +62,7 @@ delete process.env.RMT_OWNER_USER_ID;
   // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): para
   // anunciar precisa de máfia Nv. 35+ e equipe fechada com 5.
   // Fundador Nv. 35 (601.800 XP) + 4 recrutas Nv. 10 = máfia 35.
+  // Membro ainda precisa de 6 no total — o 6º (Juca) vai na bolsa.
   // Mantém os recrutas/itens que o save já tinha (só completa a equipe).
   const fullTeam = (s) => {
     s.level = 35; s.xp = 0;
@@ -75,6 +76,11 @@ delete process.env.RMT_OWNER_USER_ID;
       }
       if (!s.charState[id]) s.charState[id] = { level: 10, xp: 0 };
     });
+    if (!(s.reserve || []).some(r => r && r.id === 'juca')) {
+      s.reserve = s.reserve || [];
+      s.reserve.push({ id: 'juca', name: 'Juca', level: 10 });
+    }
+    if (!s.charState.juca) s.charState.juca = { level: 10, xp: 0 };
     return s;
   };
 

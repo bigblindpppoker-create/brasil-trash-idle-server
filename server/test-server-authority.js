@@ -296,16 +296,21 @@ function baseSave(over = {}) {
     level: 35, xp: 0,
     inventory: [{ name: 'Cano de Ferro', bonus: 26 }, { name: 'Soco Inglês', bonus: 15 }],
     recruits: [{ id: 'daniel', level: 10 }, { id: 'paulao', level: 10 }, { id: 'ana', level: 10 }, { id: 'roberto', level: 10 }],
+    // 6º na bolsa (Juca): sem ele, anunciar membro é barrado pela
+    // trava de 6 no total (decisão do Lucas, 2026-12-08).
+    reserve: [{ id: 'juca', level: 10 }],
     charState: {
       higor: { level: 35, xp: 0, hp: null, rolledStats: { hp: 40, atk: 58, def: 39 } },
       daniel: { level: 10, xp: 0, hp: null, rolledStats: { hp: 36, atk: 28, def: 20 } },
       paulao: { level: 10, xp: 0, hp: null },
       ana: { level: 10, xp: 0, hp: null },
       roberto: { level: 10, xp: 0, hp: null },
+      juca: { level: 10, xp: 0, hp: null },
     },
   });
   // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): máfia
-  // Nv. 35+ e equipe fechada com 5 — fundador Nv. 35 + 4 recrutas Nv. 10.
+  // Nv. 35+ e equipe fechada com 5 — fundador Nv. 35 + 4 recrutas
+  // Nv. 10 — e 6 personagens no total pra anunciar membro.
   await saveAs(seller.cookie, sellerSave);
   await saveAs(buyer.cookie, baseSave({ starterId: 'lucas', fighter: { id: 'lucas' }, level: 2, xp: 0, charState: { lucas: { level: 2, xp: 0, hp: null, rolledStats: { hp: 50, atk: 52, def: 54 } } } }));
   // Preço NaN e acima do teto.
@@ -340,12 +345,14 @@ function baseSave(over = {}) {
   await saveAs(seller.cookie, baseSave({
     level: 10, xp: 0, fighter: { id: 'daniel' },
     recruits: [{ id: 'daniel', level: 10 }, { id: 'paulao', level: 10 }, { id: 'ana', level: 10 }, { id: 'roberto', level: 10 }],
+    reserve: [{ id: 'juca', level: 10 }],
     charState: {
       higor: { level: 35, xp: 0, hp: null, rolledStats: { hp: 40, atk: 58, def: 39 } },
       daniel: { level: 10, xp: 0, hp: null, rolledStats: { hp: 36, atk: 28, def: 20 } },
       paulao: { level: 10, xp: 0, hp: null },
       ana: { level: 10, xp: 0, hp: null },
       roberto: { level: 10, xp: 0, hp: null },
+      juca: { level: 10, xp: 0, hp: null },
     },
   }));
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'member', name: 'Daniel', memberId: 'daniel', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });

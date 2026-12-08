@@ -138,9 +138,31 @@
       var changed = false;
       arr(save.recruits).forEach(function (r) {
         if (!r || !r.id) return;
-        if (!arr(window.S.recruits).some(function (x) { return x && x.id === r.id; })) {
-          if (!Array.isArray(window.S.recruits)) window.S.recruits = [];
-          window.S.recruits.push({ id: r.id, name: r.name, level: r.level });
+        var inTeam = arr(window.S.recruits).some(function (x) { return x && x.id === r.id; });
+        var inReserve = arr(window.S.reserve).some(function (x) { return x && x.id === r.id; });
+        if (!inTeam && !inReserve) {
+          // Equipe cheia: o entregue vai pra bolsa, não pro 6º slot.
+          var teamSize = (window.S.fighter ? 1 : 0) + arr(window.S.recruits).length;
+          if (teamSize < 5) {
+            if (!Array.isArray(window.S.recruits)) window.S.recruits = [];
+            window.S.recruits.push({ id: r.id, name: r.name, level: r.level });
+          } else {
+            if (!Array.isArray(window.S.reserve)) window.S.reserve = [];
+            window.S.reserve.push({ id: r.id, name: r.name, level: r.level });
+          }
+          if (save.charState && save.charState[r.id]) {
+            if (!window.S.charState) window.S.charState = {};
+            window.S.charState[r.id] = save.charState[r.id];
+          }
+          changed = true;
+        }
+      });
+      arr(save.reserve).forEach(function (r) {
+        if (!r || !r.id) return;
+        if (!arr(window.S.reserve).some(function (x) { return x && x.id === r.id; }) &&
+            !arr(window.S.recruits).some(function (x) { return x && x.id === r.id; })) {
+          if (!Array.isArray(window.S.reserve)) window.S.reserve = [];
+          window.S.reserve.push({ id: r.id, name: r.name, level: r.level });
           if (save.charState && save.charState[r.id]) {
             if (!window.S.charState) window.S.charState = {};
             window.S.charState[r.id] = save.charState[r.id];
@@ -356,7 +378,8 @@
       });
     },
     // Aceitar o recruta pendente: o servidor o põe na equipe com os
-    // stats sorteados dele. Recusar dispensa sem entrar.
+    // stats sorteados dele — ou na BOLSA, se a equipe já estava cheia
+    // (5/5). Recusar dispensa sem entrar.
     acceptRecruit: function () {
       return btiPost('/api/event/boate-recruit-accept', {}).then(function (res) {
         var d = res.data || {};
@@ -365,13 +388,18 @@
           // servidor já guardou esse nível no save; aqui só espelha.
           var entryLevel = (typeof window.recruitEntryLevel === 'function') ? window.recruitEntryLevel() : 10;
           var cat = (typeof window.recruitById === 'function') ? window.recruitById(d.recruit.id) : null;
-          if (!Array.isArray(window.S.recruits)) window.S.recruits = [];
           var entry = { id: d.recruit.id, name: d.recruit.name, level: entryLevel };
           if (cat) {
             entry.role = cat.role; entry.rarity = cat.rarity; entry.combat = cat.combat;
             entry.weapon = cat.weapon; entry.img = cat.img; entry.dmg = cat.dmg;
           }
-          window.S.recruits.push(entry);
+          if (d.toReserve) {
+            if (!Array.isArray(window.S.reserve)) window.S.reserve = [];
+            if (!window.S.reserve.some(function (x) { return x && x.id === entry.id; })) window.S.reserve.push(entry);
+          } else {
+            if (!Array.isArray(window.S.recruits)) window.S.recruits = [];
+            window.S.recruits.push(entry);
+          }
           if (!window.S.charState) window.S.charState = {};
           window.S.charState[d.recruit.id] = { level: entryLevel, xp: 0, hp: null, rolledStats: d.recruit.rolledStats, baseStats: d.recruit.baseStats };
           window.__pendingRecruit = null;
@@ -424,8 +452,9 @@
             for (var i = 0; i < window.S.inventory.length; i++) if (window.S.inventory[i] && window.S.inventory[i].name === name) { idx = i; break; }
             if (idx >= 0) window.S.inventory.splice(idx, 1);
           }
-          if (kind === 'member' && Array.isArray(window.S.recruits)) {
-            window.S.recruits = window.S.recruits.filter(function (r) { return r && r.id !== memberId; });
+          if (kind === 'member') {
+            if (Array.isArray(window.S.recruits)) window.S.recruits = window.S.recruits.filter(function (r) { return r && r.id !== memberId; });
+            if (Array.isArray(window.S.reserve)) window.S.reserve = window.S.reserve.filter(function (r) { return r && r.id !== memberId; });
             if (window.S.charState) delete window.S.charState[memberId];
           }
         }
@@ -539,6 +568,19 @@
 
     // Recrutas da equipe: só entradas com id conhecido.
     S.recruits = arr(save.recruits).filter(function (r) {
+      return r && typeof r.id === 'string' && knownRecruit(r.id);
+    }).map(function (r) {
+      var clean = { id: r.id };
+      if (typeof r.name === 'string') clean.name = r.name;
+      if (r.level != null) clean.level = int(r.level, 10);
+      if (r.hpPct != null) clean.hpPct = num(r.hpPct, 100);
+      if (r.stats && typeof r.stats === 'object') clean.stats = r.stats;
+      return clean;
+    });
+
+    // Bolsa de personagens: recrutas que entraram com a equipe cheia
+    // (5/5) — ficam guardados pra vender, sem ocupar slot da equipe.
+    S.reserve = arr(save.reserve).filter(function (r) {
       return r && typeof r.id === 'string' && knownRecruit(r.id);
     }).map(function (r) {
       var clean = { id: r.id };

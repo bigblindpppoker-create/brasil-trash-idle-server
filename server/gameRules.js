@@ -337,6 +337,22 @@ function validateSave(save, now) {
       });
     }
   }
+  // Reserva (bolsa de personagens): recrutas que entraram com a equipe
+  // cheia (5/5) e ficaram guardados na bolsa — não ocupam slot da
+  // equipe na esquerda e não entram em campo. Só os 18 reais, sem
+  // repetir e sem repetir alguém que já está na equipe.
+  if (save.reserve !== undefined) {
+    if (!Array.isArray(save.reserve)) errors.push('reserve inválido');
+    else {
+      if (save.reserve.length > CARAVANA_RECRUITS.length) errors.push('reserve demais');
+      save.reserve.forEach(r => {
+        if (!r || typeof r.id !== 'string' || !RECRUIT_BY_ID[r.id]) { errors.push('reserva desconhecida: ' + (r && r.id)); return; }
+        if (ownedRecruitIds.has(r.id)) errors.push('personagem duplicado (equipe e bolsa): ' + r.id);
+        ownedRecruitIds.add(r.id);
+        if (r.level !== undefined && (!isInt(r.level) || r.level < BOATE_RECRUIT_LEVEL || r.level > MAX_LEVEL)) errors.push('nível de reserva inválido: ' + r.id);
+      });
+    }
+  }
   // charState: só fundadores/recrutas conhecidos; sorteio ±6 por stat;
   // nível/XP coerentes; HP dentro do máximo do nível (com os stats sorteados).
   const cs = save.charState;
@@ -466,26 +482,32 @@ function mafiaLevelFromTotalXp(totalXp) {
   return L;
 }
 function mafiaLevel(save) { return mafiaLevelFromTotalXp(mafiaTotalXp(save)); }
+// Total de personagens do jogador: fundador + equipe + bolsa.
+// A equipe trava em 5 (fundador + 4) — quem entra com a equipe cheia
+// vai pra bolsa (save.reserve) e não ocupa slot na esquerda.
+function totalOwned(save) {
+  if (!save || typeof save !== 'object') return 0;
+  const recruits = Array.isArray(save.recruits) ? save.recruits.length : 0;
+  const reserve = Array.isArray(save.reserve) ? save.reserve.length : 0;
+  // Equipe = fundador (sempre 1 num save com fundador) + recrutas.
+  return 1 + recruits + reserve;
+}
 // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): para anunciar
-// (item ou membro) precisa (a) nível da máfia 35 ou mais e (b) equipe
-// fechada com 5 bonecos (fundador + 4). E (c) o que vai ser vendido é
-// um EXTRA: item sai da mochila (a equipe continua com 5 depois da
-// venda); membro é um membro DO BANCO da equipe de 5 (nunca o fundador
-// nem quem está em campo — regras que já existiam). Depois de anunciar
-// um membro a equipe fica com 4 e pode ser completada de novo na Boate.
-// NOTA DE LEITURA: a rigor, "sobrar 5 depois da venda" para um membro
-// exigiria um 6º membro na reserva — mas a equipe trava em 5 (a Boate
-// não dá o 6º e a entrega RMT também não), então isso mataria a venda
-// de membros, que o Lucas testou ao vivo (Paulão). Se ele quiser mesmo
-// 5 restantes depois de vender um membro, falta criar uma vaga de
-// reserva — decisão dele, não tomada aqui.
+// precisa (a) nível da máfia 35 ou mais e (b) equipe fechada com 5
+// bonecos (fundador + 4). Para anunciar um MEMBRO, precisa ainda (c)
+// ter pelo menos 6 personagens no total — equipe de 5 + 1 na bolsa:
+// depois de vender o 6º, sobram 5; pra vender de novo precisa ganhar
+// +1 na Boate. Para anunciar um ITEM, basta (a) e (b): o item sai da
+// mochila e não tira boneco nenhum. A compra não tem essa regra.
 function canAnnounceRmt(save, kind) {
   const ml = mafiaLevel(save);
   const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
+  const owned = totalOwned(save);
   const missing = [];
   if (ml < MAFIA_LEVEL_ANNOUNCE_MIN) missing.push('nível da máfia ' + ml + ' (precisa do Nv. ' + MAFIA_LEVEL_ANNOUNCE_MIN + ')');
   if (teamSize < 5) missing.push('equipe incompleta (' + teamSize + '/5)');
-  return { ok: missing.length === 0, mafiaLevel: ml, mafiaTotalXp: mafiaTotalXp(save), teamSize, missing };
+  if (kind === 'member' && owned < 6) missing.push('só ' + owned + ' personagens no total (precisa de 6: equipe 5 + 1 na bolsa)');
+  return { ok: missing.length === 0, mafiaLevel: ml, mafiaTotalXp: mafiaTotalXp(save), teamSize, totalOwned: owned, missing };
 }
 
 // Sorteios autoritativos (o servidor rola; o cliente só mostra o resultado).
@@ -547,6 +569,6 @@ module.exports = {
   UNEQUIP_COST, DEATH_GOLD_LOSS_PCT, VIP_PRICE, VIP_TRIAL_MS, RMT_PRICE_CAP,
   SHOP_BUFFS, SHOP_BUFF_IDS, shopBuffDurationsMs, vipActive, vipPaidOrTrial, VIP_FREE_FOR_ALL, buffActiveIn, pruneBuffs,
   validateSave, postoHealCost,
-  MAFIA_LEVEL_ANNOUNCE_MIN, mafiaTotalXp, mafiaLevelFromTotalXp, mafiaLevel, canAnnounceRmt,
+  MAFIA_LEVEL_ANNOUNCE_MIN, mafiaTotalXp, mafiaLevelFromTotalXp, mafiaLevel, canAnnounceRmt, totalOwned,
   rollDrop, rollRecruit, canEnterBoate,
 };

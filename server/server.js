@@ -144,8 +144,15 @@ async function restoreReservedToSeller(listing, payload) {
     save.inventory = Array.isArray(save.inventory) ? save.inventory : [];
     save.inventory.push({ name: payload.item.name, bonus: payload.item.bonus });
   } else if (payload.member) {
-    save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
-    if (!save.recruits.some(r => r && r.id === payload.member.recruit.id)) save.recruits.push(payload.member.recruit);
+    // Devolve ao lugar com vaga: equipe se tiver slot, senão a bolsa.
+    const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
+    if (teamSize < 5) {
+      save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
+      if (!save.recruits.some(r => r && r.id === payload.member.recruit.id)) save.recruits.push(payload.member.recruit);
+    } else {
+      save.reserve = Array.isArray(save.reserve) ? save.reserve : [];
+      if (!save.reserve.some(r => r && r.id === payload.member.recruit.id)) save.reserve.push(payload.member.recruit);
+    }
     save.charState = (save.charState && typeof save.charState === 'object') ? save.charState : {};
     save.charState[payload.member.recruit.id] = payload.member.charState;
   }
@@ -177,8 +184,21 @@ function applyRmtDelivered(save) {
   for (const entry of save.rmtDelivered) {
     if (!entry || typeof entry !== 'object') continue;
     if (entry.kind === 'member' && entry.recruit && entry.recruit.id) {
-      save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
-      if (!save.recruits.some(r => r && r.id === entry.recruit.id)) { save.recruits.push(entry.recruit); changed = true; }
+      // Entrega vai pra equipe se tiver slot, senão pra bolsa — nunca
+      // se perde por equipe cheia (a bolsa é onde fica o 6º em diante).
+      const inTeam = (save.recruits || []).some(r => r && r.id === entry.recruit.id);
+      const inReserve = (save.reserve || []).some(r => r && r.id === entry.recruit.id);
+      if (!inTeam && !inReserve) {
+        const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
+        if (teamSize < 5) {
+          save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
+          save.recruits.push(entry.recruit);
+        } else {
+          save.reserve = Array.isArray(save.reserve) ? save.reserve : [];
+          save.reserve.push(entry.recruit);
+        }
+        changed = true;
+      }
       if (entry.charState) {
         save.charState = (save.charState && typeof save.charState === 'object') ? save.charState : {};
         if (!save.charState[entry.recruit.id]) { save.charState[entry.recruit.id] = entry.charState; changed = true; }
@@ -237,6 +257,10 @@ async function stripReservedFromSave(userId, save) {
         const i = save.recruits.findIndex(r => r && r.id === mid);
         if (i >= 0) save.recruits.splice(i, 1);
       }
+      if (Array.isArray(save.reserve)) {
+        const i = save.reserve.findIndex(r => r && r.id === mid);
+        if (i >= 0) save.reserve.splice(i, 1);
+      }
       if (save.charState) delete save.charState[mid];
       if (save.fighter && save.fighter.id === mid) save.fighter = { id: save.starterId || 'lucas' };
     }
@@ -273,13 +297,21 @@ async function deliverReservedToBuyer(sale, payload) {
     if (!buyerSave.inventory.some(i => i && i.name === payload.item.name && i.bonus === payload.item.bonus)) buyerSave.inventory.push({ name: payload.item.name, bonus: payload.item.bonus });
   } else if (payload.member) {
     const mid = payload.member.recruit.id;
-    buyerSave.recruits = Array.isArray(buyerSave.recruits) ? buyerSave.recruits : [];
     // Já tem o membro (reentrega): não duplica, só garante o registro
     // durável da entrega — sem isso, um save velho do cliente apagaria
     // o membro de novo na próxima sincronização.
-    if (!buyerSave.recruits.some(r => r && r.id === mid)) {
-      if (buyerSave.recruits.length >= 4) return { error: 'equipe do comprador cheia (5/5)' };
-      buyerSave.recruits.push(payload.member.recruit);
+    const inTeam = (buyerSave.recruits || []).some(r => r && r.id === mid);
+    const inReserve = (buyerSave.reserve || []).some(r => r && r.id === mid);
+    if (!inTeam && !inReserve) {
+      // Equipe cheia não barra a entrega: o membro vai pra bolsa.
+      const teamSize = 1 + (Array.isArray(buyerSave.recruits) ? buyerSave.recruits.length : 0);
+      if (teamSize < 5) {
+        buyerSave.recruits = Array.isArray(buyerSave.recruits) ? buyerSave.recruits : [];
+        buyerSave.recruits.push(payload.member.recruit);
+      } else {
+        buyerSave.reserve = Array.isArray(buyerSave.reserve) ? buyerSave.reserve : [];
+        buyerSave.reserve.push(payload.member.recruit);
+      }
     }
     buyerSave.charState = (buyerSave.charState && typeof buyerSave.charState === 'object') ? buyerSave.charState : {};
     if (!buyerSave.charState[mid] && payload.member.charState) buyerSave.charState[mid] = payload.member.charState;
@@ -388,6 +420,10 @@ const server = http.createServer(async (req, res) => {
           // sendBeacon de fechar a aba) NÃO pode apagar um membro/item
           // já entregue — a lista do servidor é preservada e reaplicada.
           rmtDelivered: Array.isArray(prev.rmtDelivered) ? prev.rmtDelivered : [],
+          // Bolsa de personagens também é verdade do servidor: o
+          // cliente manda a dele, mas se vier sem (save velho), a do
+          // servidor vale — senão um save antigo apagaria o 6º boneco.
+          reserve: Array.isArray(body.save.reserve) ? body.save.reserve : (Array.isArray(prev.reserve) ? prev.reserve : []),
           // Recruta pendente da Boate também é verdade do servidor: o
           // cliente não pode se inventar um pendente (só o sorteio do
           // servidor cria; só aceitar/recusar limpa).
@@ -654,9 +690,11 @@ const server = http.createServer(async (req, res) => {
       }
       const stayedMs = Number(body.stayedMs) || 0;
       if (stayedMs < rules.BOATE.stayMs) return sendJson(res, 200, { recruit: null, reason: 'tempo incompleto — fique os 12 min' });
-      const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
-      if (teamSize >= 5) return sendJson(res, 200, { recruit: null, reason: 'equipe cheia (5/5)' });
-      const ownedIds = (save.recruits || []).map(r => r && r.id).filter(Boolean);
+      // O sorteio rola mesmo com a equipe cheia (5/5): quem aparecer
+      // vai pra bolsa se não couber na equipe (decisão do Lucas,
+      // 2026-12-08 — é assim que o player ganha o 6º pra vender).
+      const ownedIds = (save.recruits || []).map(r => r && r.id).filter(Boolean)
+        .concat((save.reserve || []).map(r => r && r.id).filter(Boolean));
       const aura = rules.buffActiveIn(save, 'aura'); // NUNCA flag do cliente
       // Pity de recruta: save.recruitPity conta as saídas vitoriosas
       // seguidas sem recruta — a 5ª é garantida. O contador volta no
@@ -688,20 +726,28 @@ const server = http.createServer(async (req, res) => {
       const pending = save.pendingRecruit;
       if (!pending || !pending.id || !rules.RECRUIT_BY_ID[pending.id]) return sendJson(res, 400, { error: 'nenhum recruta pendente para aceitar' });
       const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
-      if (teamSize >= 5) return sendJson(res, 400, { error: 'equipe cheia (5/5)' });
-      if ((save.recruits || []).some(r => r && r.id === pending.id)) return sendJson(res, 400, { error: 'este membro já está na sua equipe' });
+      if ((save.recruits || []).some(r => r && r.id === pending.id) || (save.reserve || []).some(r => r && r.id === pending.id)) return sendJson(res, 400, { error: 'este membro já está na sua máfia' });
       // Recruta entra no Nv. 10 (ver recruitEntryLevel) — decisão do
       // Lucas, 2026-12-07: os novos recrutas da primeira Boate
       // começam no Nv. 10, como era originalmente.
+      // Com a equipe cheia (5/5), ele vai pra BOLSA (save.reserve) —
+      // decisão do Lucas, 2026-12-08: é o 6º personagem, que fica
+      // guardado pra vender no RMT (não ocupa slot na esquerda).
       const entryLevel = rules.recruitEntryLevel();
-      save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
-      save.recruits.push({ id: pending.id, name: pending.name, level: entryLevel });
+      const toReserve = teamSize >= 5;
+      if (toReserve) {
+        save.reserve = Array.isArray(save.reserve) ? save.reserve : [];
+        save.reserve.push({ id: pending.id, name: pending.name, level: entryLevel });
+      } else {
+        save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
+        save.recruits.push({ id: pending.id, name: pending.name, level: entryLevel });
+      }
       save.charState = (save.charState && typeof save.charState === 'object') ? save.charState : {};
       save.charState[pending.id] = { level: entryLevel, xp: 0, hp: null, rolledStats: pending.rolledStats, baseStats: pending.baseStats };
       save.pendingRecruit = null;
       await db.putSave(userId, save);
-      await db.logEvent(userId, 'boate-recruit-accept', { recruit: pending.id });
-      return sendJson(res, 200, { ok: true, recruit: { id: pending.id, name: pending.name, rarity: pending.rarity, rolledStats: pending.rolledStats, baseStats: pending.baseStats } });
+      await db.logEvent(userId, 'boate-recruit-accept', { recruit: pending.id, toReserve });
+      return sendJson(res, 200, { ok: true, toReserve, recruit: { id: pending.id, name: pending.name, rarity: pending.rarity, rolledStats: pending.rolledStats, baseStats: pending.baseStats } });
     }
     if (url.pathname === '/api/event/boate-recruit-decline' && req.method === 'POST') {
       const userId = await authedUserId(req);
@@ -782,9 +828,10 @@ const server = http.createServer(async (req, res) => {
       if (SHOP_BUFF_NAMES.includes(buffName)) return sendJson(res, 400, { error: 'buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos nem anunciados' });
       if (body.kind !== 'item' && body.kind !== 'member') return sendJson(res, 400, { error: 'só drops de mapa e membros da equipe podem ser anunciados — buffs do Shop não' });
       // REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): para anunciar
-      // precisa (a) nível da máfia 35+, (b) equipe fechada com 5 e (c) o
-      // que vai ser vendido é um EXTRA — depois da venda a equipe
-      // continua com 5. A compra não tem essa regra: qualquer um compra.
+      // precisa (a) nível da máfia 35+ e (b) equipe fechada com 5.
+      // Membro ainda precisa (c) de 6 personagens no total (equipe 5 +
+      // 1 na bolsa) — depois da venda sobram 5. Item só precisa de
+      // (a) e (b). A compra não tem essa regra: qualquer um compra.
       // Checado ANTES de validar preço/chave e de reservar, para um
       // anúncio recusado não tirar nada do save do vendedor.
       const gate = rules.canAnnounceRmt(save, body.kind);
@@ -817,13 +864,16 @@ const server = http.createServer(async (req, res) => {
         if (equipped.some(i => i && i.name === dropName)) return sendJson(res, 400, { error: 'item equipado não pode ser anunciado — desequipe primeiro' });
         payload = { item: { name: dropName, bonus: rules.DROP_BY_NAME[dropName] } };
       } else {
+        // Membro pode estar na equipe ou na bolsa (reserve) — os dois
+        // valem pra anunciar; o fundador nunca, nem quem está em campo.
         const inTeam = Array.isArray(save.recruits) && save.recruits.some(r => r && r.id === body.memberId);
-        if (!inTeam) return sendJson(res, 400, { error: 'só membros da sua equipe podem ser anunciados' });
+        const inReserve = Array.isArray(save.reserve) && save.reserve.some(r => r && r.id === body.memberId);
+        if (!inTeam && !inReserve) return sendJson(res, 400, { error: 'só membros da sua equipe ou da bolsa podem ser anunciados' });
         if (save.starterId === body.memberId) return sendJson(res, 400, { error: 'o fundador não pode ser anunciado' });
         // M12: membro em campo não pode ser anunciado.
         if (save.fighter && save.fighter.id === body.memberId) return sendJson(res, 400, { error: 'o membro em campo não pode ser anunciado — troque de personagem primeiro' });
-        const rIdx = save.recruits.findIndex(r => r && r.id === body.memberId);
-        const recruit = save.recruits[rIdx];
+        const rIdx = inTeam ? save.recruits.findIndex(r => r && r.id === body.memberId) : save.reserve.findIndex(r => r && r.id === body.memberId);
+        const recruit = inTeam ? save.recruits[rIdx] : save.reserve[rIdx];
         const charState = (save.charState && save.charState[body.memberId]) || null;
         payload = { member: { recruit, charState } };
       }
@@ -843,7 +893,10 @@ const server = http.createServer(async (req, res) => {
         const inv = Array.isArray(save.inventory) ? save.inventory : [];
         inv.splice(inv.findIndex(i => i && i.name === payload.item.name), 1);
       } else {
-        save.recruits.splice(save.recruits.findIndex(r => r && r.id === body.memberId), 1);
+        // Tira o membro de onde ele estava: equipe ou bolsa.
+        const ti = (save.recruits || []).findIndex(r => r && r.id === body.memberId);
+        if (ti >= 0) save.recruits.splice(ti, 1);
+        else if (Array.isArray(save.reserve)) save.reserve.splice(save.reserve.findIndex(r => r && r.id === body.memberId), 1);
         if (save.charState) delete save.charState[body.memberId];
       }
       await db.putSave(userId, save);
@@ -935,12 +988,11 @@ const server = http.createServer(async (req, res) => {
       listing = await db.getListingById(body.listingId);
       if (!listing || listing.status !== 'open') return sendJson(res, 409, { error: 'anúncio não está mais disponível — outra compra já reservou este item/personagem' });
       if (listing.user_id === userId) return sendJson(res, 400, { error: 'você não pode comprar o próprio anúncio' });
-      // O comprador precisa ter save (é para onde vai a entrega) e,
-      // se for membro, vaga na equipe — senão a venda ficaria paga
-      // sem conseguir entregar.
+      // O comprador precisa ter save (é para onde vai a entrega); se
+      // for membro e a equipe estiver cheia, a entrega vai pra bolsa
+      // dele (não barra a compra).
       const buyerSave = await db.getSave(userId);
       if (!buyerSave) return sendJson(res, 400, { error: 'crie seu fundador antes de comprar' });
-      if (listing.kind === 'member' && Array.isArray(buyerSave.recruits) && buyerSave.recruits.length >= 4) return sendJson(res, 400, { error: 'sua equipe está cheia (5/5) — libere um espaço antes de comprar um membro' });
       // Teto de compras aguardando pagamento (anti-trava de reserva).
       if ((await db.countBuyerActiveSales(userId)) >= rmtPix.MAX_ACTIVE_UNPAID_PER_BUYER) return sendJson(res, 400, { error: 'você já tem 3 compras aguardando pagamento — pague ou cancele uma antes de comprar outra' });
       // Reserva ATÔMICA (open -> reserved num só UPDATE com condição):

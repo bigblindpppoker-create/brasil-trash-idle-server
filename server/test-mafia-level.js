@@ -4,18 +4,17 @@
 //   (xpTotalForLevel(nível) + XP dentro do nível de cada um — só quem
 //   já foi a campo acumula XP além do nível de entrada).
 //   Para ANUNCIAR no RMT precisa: (a) máfia Nv. 35+, (b) equipe
-//   fechada com 5 bonecos (fundador + 4) e (c) o que vai ser vendido
-//   é um EXTRA — item sai da mochila (a equipe continua com 5);
-//   membro sai do banco da equipe de 5 (a equipe fica com 4 e pode
-//   ser completada de novo na Boate). A rigor, "sobrar 5 depois da
-//   venda" para um membro exigiria um 6º membro na reserva — mas a
-//   equipe trava em 5, então isso mataria a venda de membros (que o
-//   Lucas testou ao vivo com o Paulão). Se ele quiser mesmo 5
-//   restantes depois de vender um membro, falta criar uma vaga de
-//   reserva — decisão dele, não tomada aqui.
-//   A compra não tem essa regra.
+//   fechada com 5 bonecos (fundador + 4). Para anunciar um MEMBRO
+//   precisa ainda (c) de 6 personagens no total — equipe 5 + 1 na
+//   bolsa (save.reserve): depois de vender o 6º, sobram 5; pra vender
+//   de novo precisa ganhar +1 na Boate. Item só precisa de (a) e (b).
+//   A bolsa é onde fica quem entra com a equipe cheia (5/5) — na
+//   Boate, na entrega do RMT ou no cancelamento — sem ocupar slot na
+//   esquerda. A compra não tem essa regra.
 // Casos: máfia Nv. 34 não anuncia; Nv. 35 com equipe completa + extra
-// anuncia; sem extra não anuncia; equipe incompleta não anuncia.
+// anuncia item; membro com 5 no total não anuncia; com 6 anuncia;
+// Boate com equipe cheia manda o recruta pra bolsa; entrega com
+// equipe cheia vai pra bolsa.
 // Rodar: node test-mafia-level.js
 'use strict';
 const assert = require('assert');
@@ -85,7 +84,21 @@ const saveFull35 = JSON.parse(JSON.stringify(saveLvl22));
 saveFull35.level = 35; saveFull35.charState.lucas = { level: 35, xp: 0 };
 assert.strictEqual(rules.mafiaLevel(saveFull35), 35, 'fundador Nv. 35 + 4 recrutas Nv. 10 é máfia Nv. 35');
 assert.strictEqual(rules.canAnnounceRmt(saveFull35, 'item').ok, true, 'item: máfia 35 + equipe 5 anuncia');
-assert.strictEqual(rules.canAnnounceRmt(saveFull35, 'member').ok, true, 'membro do banco: máfia 35 + equipe 5 anuncia (a equipe fica com 4)');
+assert.strictEqual(rules.canAnnounceRmt(saveFull35, 'member').ok, false, 'membro: só 5 no total não anuncia — falta o 6º na bolsa');
+assert.ok(rules.canAnnounceRmt(saveFull35, 'member').missing.join(' ').includes('6'), 'gate explica que precisa de 6 no total');
+
+// Com o 6º na bolsa, membro anuncia — e depois da venda sobram 5.
+const saveFull35Plus1 = JSON.parse(JSON.stringify(saveFull35));
+saveFull35Plus1.reserve = [{ id: 'juca', name: 'Juca', level: 10 }];
+saveFull35Plus1.charState.juca = { level: 10, xp: 0 };
+assert.strictEqual(rules.totalOwned(saveFull35Plus1), 6, '6 personagens no total (equipe 5 + 1 na bolsa)');
+assert.strictEqual(rules.canAnnounceRmt(saveFull35Plus1, 'member').ok, true, 'membro: máfia 35 + 6 no total anuncia');
+assert.strictEqual(rules.canAnnounceRmt(saveFull35Plus1, 'item').ok, true, 'item: máfia 35 + equipe 5 anuncia (com bolsa ou sem)');
+
+// Validação da bolsa: desconhecido e duplicado com a equipe são rejeitados.
+assert.ok(rules.validateSave(Object.assign({}, saveFull35Plus1, { reserve: [{ id: 'zelador', level: 10 }] })).length > 0, 'reserva desconhecida rejeitada');
+assert.ok(rules.validateSave(Object.assign({}, saveFull35Plus1, { reserve: [{ id: 'daniel', level: 10 }] })).length > 0, 'mesmo personagem na equipe e na bolsa rejeitado');
+assert.strictEqual(rules.validateSave(Object.assign({}, saveFull35Plus1, { gold: 0, tickets: 0 })).length, 0, 'save com bolsa válida passa');
 
 const saveIncomplete = JSON.parse(JSON.stringify(saveFull35));
 saveIncomplete.recruits = saveIncomplete.recruits.slice(0, 2);
@@ -127,7 +140,9 @@ ctx.S = JSON.parse(JSON.stringify(saveFull35));
 ctx.S.fighter = { id: 'lucas' };
 assert.strictEqual(clientMafiaLevel(), 35, 'cliente: máfia Nv. 35');
 assert.strictEqual(clientGate('item').length, 0, 'cliente: item com máfia 35 + equipe 5 passa');
-assert.strictEqual(clientGate('member').length, 0, 'cliente: membro do banco com máfia 35 + equipe 5 passa');
+assert.ok(clientGate('member').join(' ').includes('6'), 'cliente: membro com só 5 no total é barrado (falta o 6º)');
+ctx.S.reserve = [{ id: 'juca', name: 'Juca', level: 10 }];
+assert.strictEqual(clientGate('member').length, 0, 'cliente: membro com 6 no total (1 na bolsa) passa');
 
 // ---- 4. Painel do jogador mostra o nível da máfia ----
 assert(html.includes('Nível da Máfia'), 'painel do jogador deveria mostrar o nível da máfia');
@@ -192,11 +207,28 @@ assert(html.includes('mafiaLevel()'), 'updateHUD deveria usar mafiaLevel()');
   assert.strictEqual(t.s, 200, 'máfia Nv. 35 + equipe 5 + item extra deveria anunciar: ' + JSON.stringify(t));
   assert.ok(t.b.id, 'anúncio criado com id');
 
-  // C. Mesmo vendedor (máfia 35, equipe 5): membro do banco anuncia —
-  // a equipe fica com 4 depois (pode ser completada de novo na Boate).
+  // C. Mesmo vendedor (máfia 35, equipe 5, só 5 no total): membro
+  // NÃO anuncia — falta o 6º na bolsa.
   t = await announce(seller35.cookie, 'member', 'Daniel', 'daniel');
-  assert.strictEqual(t.s, 200, 'membro do banco com máfia 35 + equipe 5 deveria anunciar: ' + JSON.stringify(t));
-  assert.ok(t.b.id, 'anúncio de membro criado com id');
+  assert.strictEqual(t.s, 403, 'membro com só 5 no total deveria ser barrado: ' + JSON.stringify(t));
+  assert.ok(String(t.b.error).includes('6'), 'resposta explica que precisa de 6: ' + JSON.stringify(t.b));
+  // O bloqueio não tirou o membro da equipe dele.
+  assert.strictEqual((await db.getSave(await db.userIdForToken(seller35.cookie.split('=')[1]))).recruits.length, 4, 'anúncio barrado não tira o membro da equipe');
+
+  // C2. Com o 6º na bolsa, o mesmo vendedor anuncia o membro da bolsa.
+  const seller6 = await login('Vendedor6');
+  const save6 = fullTeam(35);
+  save6.reserve = [{ id: 'juca', name: 'Juca', level: 10 }];
+  save6.charState.juca = { level: 10, xp: 0 };
+  t = await call(seller6.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: save6 }) });
+  assert.strictEqual(t.s, 200, JSON.stringify(t));
+  t = await announce(seller6.cookie, 'member', 'Juca', 'juca');
+  assert.strictEqual(t.s, 200, 'membro da bolsa com máfia 35 + 6 no total deveria anunciar: ' + JSON.stringify(t));
+  assert.ok(t.b.id, 'anúncio de membro da bolsa criado com id');
+  const listingJuca = t.b.id;
+  const save6After = await db.getSave(await db.userIdForToken(seller6.cookie.split('=')[1]));
+  assert.strictEqual((save6After.reserve || []).length, 0, 'anunciar tira o membro da bolsa');
+  assert.strictEqual(save6After.recruits.length, 4, 'anunciar da bolsa não mexe na equipe (continua 5)');
 
   // D. Equipe incompleta (fundador Nv. 35, só 2 recrutas): não anuncia.
   const sellerInc = await login('VendedorInc');
@@ -222,6 +254,45 @@ assert(html.includes('mafiaLevel()'), 'updateHUD deveria usar mafiaLevel()');
   // continua na mochila dele.
   const after = await db.getSave(await db.userIdForToken(seller34.cookie.split('=')[1]));
   assert.ok((after.inventory || []).some(i => i && i.name === 'Soco Inglês'), 'anúncio barrado não pode tirar o item da mochila');
+
+  // G. Boate com equipe cheia: aceitar o recruta pendente manda ele
+  // pra BOLSA (não barra, não ocupa slot na esquerda).
+  const boateiro = await login('Boateiro');
+  const boateiroId = await db.userIdForToken(boateiro.cookie.split('=')[1]);
+  const saveBoate = fullTeam(35);
+  saveBoate.pendingRecruit = { id: 'juca', name: 'Juca', rarity: 'incomum', rolledStats: { hp: 50, atk: 50, def: 50 }, baseStats: { hp: 50, atk: 50, def: 50 } };
+  await db.putSave(boateiroId, saveBoate);
+  t = await call(boateiro.cookie, '/api/event/boate-recruit-accept', { method: 'POST', body: JSON.stringify({}) });
+  assert.strictEqual(t.s, 200, 'aceitar com equipe cheia deveria ir pra bolsa: ' + JSON.stringify(t));
+  assert.strictEqual(t.b.toReserve, true, 'resposta marca que foi pra bolsa');
+  const saveBoateAfter = await db.getSave(boateiroId);
+  assert.strictEqual(saveBoateAfter.recruits.length, 4, 'equipe continua 5 (não ganha 6º slot)');
+  assert.strictEqual((saveBoateAfter.reserve || []).length, 1, 'recruta foi pra bolsa');
+  assert.strictEqual(saveBoateAfter.reserve[0].id, 'juca', 'é o Juca na bolsa');
+  assert.ok(saveBoateAfter.charState.juca, 'charState do Juca guardado');
+
+  // H. Entrega com equipe cheia: o comprador compra o Juca do
+  // vendedor (C2) e, ao entregar, ele vai pra BOLSA do comprador.
+  const buyerFull = await login('CompradorCheio');
+  const buyerFullId = await db.userIdForToken(buyerFull.cookie.split('=')[1]);
+  const saveBuyer = fullTeam(35);
+  t = await call(buyerFull.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: saveBuyer }) });
+  assert.strictEqual(t.s, 200, JSON.stringify(t));
+  t = await call(buyerFull.cookie, '/api/rmt/buy', { method: 'POST', body: JSON.stringify({ listingId: listingJuca }) });
+  assert.strictEqual(t.s, 200, 'comprar membro com equipe cheia não deveria barrar (vai pra bolsa): ' + JSON.stringify(t));
+  const saleId = t.b.saleId;
+  assert.ok(saleId, 'venda criada com saleId');
+  // O dono (vendedor) marca pago e entregue.
+  process.env.RMT_OWNER_USER_ID = await db.userIdForToken(seller6.cookie.split('=')[1]);
+  t = await call(seller6.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: JSON.stringify({ paidAmount: 100, paymentRef: 'E2E-TESTE-123456' }) });
+  assert.strictEqual(t.s, 200, 'marcar pago: ' + JSON.stringify(t));
+  t = await call(seller6.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: JSON.stringify({}) });
+  assert.strictEqual(t.s, 200, 'marcar entregue: ' + JSON.stringify(t));
+  const buyerAfter = await db.getSave(buyerFullId);
+  assert.strictEqual(buyerAfter.recruits.length, 4, 'equipe do comprador continua 5');
+  assert.strictEqual((buyerAfter.reserve || []).length, 1, 'Juca entregue foi pra bolsa do comprador');
+  assert.strictEqual(buyerAfter.reserve[0].id, 'juca', 'é o Juca na bolsa do comprador');
+  delete process.env.RMT_OWNER_USER_ID;
 
   server.close();
   console.log('test-mafia-level: OK');

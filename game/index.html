@@ -1178,7 +1178,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <p>💪 O Segurança da Boate é <b>Nv. 15</b> — um muro lento que bate devagar (um golpe a cada ~7s). <b>Fique lá dentro por 12 minutos sem morrer:</b> um <b>cronômetro no topo do mapa</b> mostra quanto falta. Se morrer, a contagem <b>zera</b>.</p>
       <p>🚫 <b>Sem poção e sem revive:</b> lá dentro <b>não pode usar poção de vida</b> e <b>não pode usar reviver</b>. As automações de poção e de revive ficam pausadas enquanto você estiver na Boate — é só você, seu HP e a briga.</p>
       <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 3%</b> cada · <b>Incomuns 1,5%</b> cada · <b>Raros 0,8%</b> cada · <b>Ultra Raros 0,2%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. Um por saída, e quem já entrou pra equipe não aparece de novo. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma. Os recrutas entram no <b>Nv. 10</b> e, daí pra frente, sobem de nível lutando, igual aos iniciais — <b>só quem está em campo ganha XP</b>, quem está no banco não upa junto.</p>
-      <p>👥 <b>Equipe de até 5:</b> quem entrar pra máfia ocupa um slot da equipe e fica <b>jogável</b>: no mapa fica sempre só 1 dos 5, e no painel EQUIPE (na esquerda do mapa) você troca quem está em campo pelo botão “Ir pra campo” — quem entra luta com os stats, o dano e o golpe próprio dele. Equipe cheia (5/5), não cabe mais ninguém.</p>
+      <p>👥 <b>Equipe de até 5:</b> quem entrar pra máfia ocupa um slot da equipe e fica <b>jogável</b>: no mapa fica sempre só 1 dos 5, e no painel EQUIPE (na esquerda do mapa) você troca quem está em campo pelo botão “Ir pra campo” — quem entra luta com os stats, o dano e o golpe próprio dele. Equipe cheia (5/5), quem aparecer vai pra <b>bolsa</b>, guardado pra vender no RMT.</p>
       <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b>. ✨ Com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 3% → 6%). 🧤 As <b>Luvas de Saque</b> <b>não entram na Boate</b>: se estiverem ativas e você entrar, você <b>perde as Luvas na hora</b> — todo o tempo que restava some no instante em que a Boate começa. O jogo avisa antes e só entra se você confirmar.</p>
     </div>
     <div class="boate-enemy">
@@ -2131,7 +2131,7 @@ function isPlayerDead(){ return !!(S.fighter && S.hp != null && S.hp <= 0); }
 
 /* ================= ESTADO (sessão) ================= */
 var S = { name:"", fighter:null, map:MAPS[0], level:2, xp:0, hp:null, gold:0, kills:0, vip:false, tickets:0,
-          equipped:[], inventory:[], potions:{}, revives:{}, recruits:[], rmtListings:[], buffs:{}, activeBuffs:[], bags:0, sinceDrop:0, startedAt:Date.now(),
+          equipped:[], inventory:[], potions:{}, revives:{}, recruits:[], reserve:[], rmtListings:[], buffs:{}, activeBuffs:[], bags:0, sinceDrop:0, startedAt:Date.now(),
           autoPotions:true, potionThreshold:70, autoLoot:false, autoRevive:false, recruitPity:0,
           starterId:null, charState:{} }; /* starterId: o lutador inicial escolhido; charState: nível/XP/HP guardados de CADA membro da equipe, pra troca de personagem manter o progresso de cada um; recruitPity: saídas vitoriosas da Boate seguidas sem recruta — a cada 5, a próxima saída garante um recruta (ver rollCaravanaOnExit) */
 var selectedFighter = null;
@@ -2374,10 +2374,11 @@ function totalXpAccumulated(){ return xpTotalForLevel(S.level) + S.xp; }
    nível. Só quem já foi a campo acumula XP além do nível de entrada
    (fundador Nv. 2, recruta Nv. 10), então o total é o farm da equipe
    inteira. O nível é o maior L com xpTotalForLevel(L) <= total.
-   Para ANUNCIAR no RMT precisa: máfia Nv. 35+, equipe fechada com 5
-   e o que vai ser vendido é um EXTRA — item sai da mochila (a equipe
-   continua com 5); membro sai do banco (a equipe fica com 4 e pode
-   ser completada de novo na Boate). A compra não tem essa regra. */
+   Para ANUNCIAR no RMT precisa: máfia Nv. 35+ e equipe fechada com 5.
+   Membro ainda precisa de 6 personagens no total (equipe 5 + 1 na
+   bolsa): depois de vender o 6º, sobram 5; pra vender de novo precisa
+   ganhar +1 na Boate. Item só precisa de máfia 35+ e equipe 5.
+   A compra não tem essa regra. */
 function memberTotalXp(id){
   var lvl = memberLevel(id);
   var xp = (S.fighter && S.fighter.id === id) ? (S.xp || 0) : ((S.charState && S.charState[id] && S.charState[id].xp) || 0);
@@ -2386,10 +2387,13 @@ function memberTotalXp(id){
 function mafiaTotalXp(){ var t = 0; teamMemberIds().forEach(function(id){ t += memberTotalXp(id); }); return t; }
 function mafiaLevelFromTotalXp(total){ var L = 1; while(L < 1000 && xpTotalForLevel(L + 1) <= (total || 0)) L++; return L; }
 function mafiaLevel(){ return mafiaLevelFromTotalXp(mafiaTotalXp()); }
+/* total de personagens do jogador: equipe (fundador + recrutas) + bolsa */
+function totalOwned(){ return teamSize() + ((S.reserve || []).length); }
 function rmtAnnounceGate(kind){
   var ml = mafiaLevel(), ts = teamSize(), missing = [];
   if(ml < 35) missing.push("nível da máfia " + ml + " (precisa do Nv. 35)");
   if(ts < 5) missing.push("equipe incompleta (" + ts + "/5)");
+  if(kind === "member" && totalOwned() < 6) missing.push("só " + totalOwned() + " personagens no total (precisa de 6: equipe 5 + 1 na bolsa)");
   return missing;
 }
 /* HP máximo do lutador por nível: no Nv. 2 é o stat-base de HP dele e, daí
@@ -2989,13 +2993,14 @@ function renderRmtBuyList(){
   if(note) note.textContent = list.length ? (list.length + (list.length === 1 ? " anúncio no ar." : " anúncios no ar.") + " Comprar abre o pagamento via Pix (QR + copia-e-cola).") : "";
 }
 function renderRmtSellView(){
-  /* REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): máfia Nv. 35+,
-     equipe fechada com 5 e o que vai ser vendido é um extra — mostra
-     aqui o que falta, pra ninguém clicar à toa. */
+  /* REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): máfia Nv. 35+ e
+     equipe fechada com 5; membro ainda precisa de 6 personagens no
+     total (equipe 5 + 1 na bolsa) — depois da venda sobram 5. Item
+     só precisa de máfia 35+ e equipe 5. Mostra aqui o que falta. */
   var sn = $("rmtSellNote");
   if(sn){
-    var ml = mafiaLevel(), ts = teamSize();
-    sn.textContent = "Para anunciar no RMT precisa: máfia Nv. 35+ e equipe fechada com 5. Item sai da mochila (a equipe continua com 5); membro sai do banco e a equipe fica com 4. Você está na máfia Nv. " + ml + ", equipe " + ts + "/5.";
+    var ml = mafiaLevel(), ts = teamSize(), to = totalOwned();
+    sn.textContent = "Para anunciar no RMT precisa: máfia Nv. 35+ e equipe fechada com 5. Membro precisa de 6 personagens no total (equipe 5 + 1 na bolsa) — depois da venda sobram 5. Item sai da mochila. Você está na máfia Nv. " + ml + ", equipe " + ts + "/5, " + to + " personagens no total.";
   }
   var itemsBox = $("rmtSellItems"), memBox = $("rmtSellMembers");
   if(!itemsBox || !memBox) return;
@@ -3015,7 +3020,9 @@ function renderRmtSellView(){
     btn.addEventListener("click", function(){ rmtCreateItemListing(idx, inp, keyInp); });
     d.appendChild(inp); d.appendChild(keyInp); d.appendChild(btn); itemsBox.appendChild(d);
   });
-  var recruits = S.recruits || [];
+  /* Membros: equipe + bolsa (quem está na bolsa também pode ser
+     anunciado — é o 6º em diante, guardado pra vender). */
+  var recruits = (S.recruits || []).concat((S.reserve || []).map(function(r){ var c = {}; for(var k in r) c[k] = r[k]; c.inReserve = true; return c; }));
   if(!recruits.length){
     memBox.innerHTML = "<div class='rmt-empty'><h2>NENHUM MEMBRO NO BANCO</h2><p>Sua equipe não tem membro sobrando pra anunciar. Recruta na <b style='color:#fff'>Boate</b>: sobrevive 12 minutos lá dentro e sai vivo pra alguém querer entrar pra máfia.</p></div>";
   }
@@ -3027,7 +3034,7 @@ function renderRmtSellView(){
     var d = document.createElement("div"); d.className = "rmt-row";
     var sellImg = r.img || rmtMemberImg({ kind:"member", memberId:r.id, name:r.name });
     var ico = sellImg ? "<img class='pixel' src='" + sellImg + "' alt=''>" : "<span aria-hidden='true'>🥊</span>";
-    d.innerHTML = "<div class='rmt-ico'>" + ico + "</div><div class='grow'><b>" + r.name + "</b><small>" + rmtListingSmall(fake) + (inField ? " · ⚠ ESTÁ EM CAMPO" : "") + "</small></div>";
+    d.innerHTML = "<div class='rmt-ico'>" + ico + "</div><div class='grow'><b>" + r.name + "</b><small>" + rmtListingSmall(fake) + (r.inReserve ? " · 🎒 NA BOLSA" : "") + (inField ? " · ⚠ ESTÁ EM CAMPO" : "") + "</small></div>";
     var inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.className = "rmt-price-input";
     inp.value = (RMT_MEMBER_SUGGEST[r.rarity] || 100).toFixed(2).replace(".", ",");
     inp.setAttribute("aria-label", "Preço em reais pra anunciar " + r.name);
@@ -3115,12 +3122,11 @@ function rmtCreateItemListing(invIdx, priceInput, pixKeyInput){
   rmtAfterChange();
 }
 function rmtCreateMemberListing(recruitId, priceInput, pixKeyInput){
-  var entry = recruitEntryById(recruitId); if(!entry) return;
+  var entry = ownedRecruitById(recruitId); if(!entry) return;
   if(S.fighter && S.fighter.id === recruitId){ toast(entry.name + " está em campo — coloca outro em campo antes de anunciar ele."); return; }
-  /* REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): máfia Nv. 35+ e
-     equipe fechada com 5 — o membro anunciado sai do banco (nunca o
-     fundador nem quem está em campo) e a equipe fica com 4, podendo
-     ser completada de novo na Boate. O servidor barra de novo. */
+  /* REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): máfia Nv. 35+,
+     equipe fechada com 5 e 6 personagens no total (equipe 5 + 1 na
+     bolsa) — depois da venda sobram 5. O servidor barra de novo. */
   var gateMissing = rmtAnnounceGate("member");
   if(gateMissing.length){
     var gm = "Para anunciar no RMT precisa: " + gateMissing.join("; ") + ".";
@@ -3140,6 +3146,9 @@ function rmtCreateMemberListing(recruitId, priceInput, pixKeyInput){
     window.BTI.announce("member", entry.name, recruitId, price, pixKey).then(function(res){
       if(!res || res.error){ toast("Não deu pra anunciar: " + ((res && res.error) || "tente de novo.")); return; }
       rmtSavePixKey(pixKey);
+      /* o servidor tirou o membro da equipe ou da bolsa — espelha aqui */
+      if(S.recruits) S.recruits = S.recruits.filter(function(r){ return r && r.id !== recruitId; });
+      if(S.reserve) S.reserve = S.reserve.filter(function(r){ return r && r.id !== recruitId; });
       var es = recruitEntryStats(entryCopy);
       S.rmtListings.push({ id: res.id, kind:"member", name:entryCopy.name, role:entryCopy.role, rarity:entryCopy.rarity, img:entryCopy.img || rmtMemberImg({ kind:"member", memberId:recruitId, name:entryCopy.name }), combat:entryCopy.combat, weapon:entryCopy.weapon,
         level:(es ? es.level : entryCopy.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entryCopy.dmg), def:(es ? es.def : null),
@@ -3153,6 +3162,7 @@ function rmtCreateMemberListing(recruitId, priceInput, pixKeyInput){
   }
   var es = recruitEntryStats(entry);
   S.recruits = (S.recruits || []).filter(function(r){ return r.id !== recruitId; });
+  S.reserve = (S.reserve || []).filter(function(r){ return r.id !== recruitId; });
   S.rmtListings.push({ id:"my-" + Date.now() + "-" + (++rmtSeq), kind:"member", name:entry.name, role:entry.role, rarity:entry.rarity, img:entry.img || rmtMemberImg({ kind:"member", memberId:entry.id, name:entry.name }), combat:entry.combat, weapon:entry.weapon,
     level:(es ? es.level : entry.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entry.dmg), def:(es ? es.def : null),
     price:price, seller:(S.name && S.name.trim()) || "Você", mine:true, entry:entry });
@@ -3171,8 +3181,12 @@ function rmtCancelListing(listingId){
     window.BTI.cancelListing(l.id).then(function(res){
       if(!res || res.error){ toast("Não deu pra cancelar: " + ((res && res.error) || "tente de novo.")); return; }
       if(l.kind === "member"){
-        S.recruits.push(l.entry);
-        log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua equipe. Equipe agora: <b>" + teamSize() + "/5</b>.");
+        // Volta pra equipe se tiver slot, senão pra bolsa (de onde
+        // pode ter saído — a bolsa não ocupa slot na esquerda).
+        var backToTeam = teamSize() < 5;
+        if(backToTeam) S.recruits.push(l.entry);
+        else { if(!S.reserve) S.reserve = []; S.reserve.push(l.entry); }
+        log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua " + (backToTeam ? "equipe" : "bolsa") + ". Equipe agora: <b>" + teamSize() + "/5</b>.");
       } else {
         S.inventory.push(l.item);
         log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua mochila.");
@@ -3184,9 +3198,10 @@ function rmtCancelListing(listingId){
     return;
   }
   if(l.kind === "member"){
-    if(teamSize() >= 5){ toast("Sua equipe já está cheia (5/5) — o anúncio de " + l.name + " continua no ar até liberar um slot."); return; }
-    S.recruits.push(l.entry);
-    log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua equipe. Equipe agora: <b>" + teamSize() + "/5</b>.");
+    var backToTeam2 = teamSize() < 5;
+    if(backToTeam2) S.recruits.push(l.entry);
+    else { if(!S.reserve) S.reserve = []; S.reserve.push(l.entry); }
+    log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua " + (backToTeam2 ? "equipe" : "bolsa") + ". Equipe agora: <b>" + teamSize() + "/5</b>.");
   } else {
     S.inventory.push(l.item);
     log("↩ <b>RMT:</b> anúncio cancelado — <b>" + l.name + "</b> voltou pra sua mochila.");
@@ -5511,7 +5526,7 @@ var CARAVANA_RECRUITS = [
    desc:"A baleia macabra, no traço da máfia: olho azul costurado, bandeira listrada na nadadeira e a tromba d'água sempre carregada. Quando ela cospe, a pista inteira sai do caminho."}
 ];
 function recruitById(id){ for(var i=0;i<CARAVANA_RECRUITS.length;i++){ if(CARAVANA_RECRUITS[i].id === id) return CARAVANA_RECRUITS[i]; } return null; }
-function recruitAlreadyIn(id){ return (S.recruits || []).some(function(r){ return r.id === id || r.name === (recruitById(id) || {}).name; }); }
+function recruitAlreadyIn(id){ return (S.recruits || []).some(function(r){ return r.id === id || r.name === (recruitById(id) || {}).name; }) || (S.reserve || []).some(function(r){ return r.id === id || r.name === (recruitById(id) || {}).name; }); }
 /* personagem jogável já possuído? fundador em campo, fundador fora de
    campo (S.starterId / charState — o fundador continua sendo do player
    mesmo quando outro membro está em campo), ou recruta na equipe */
@@ -5631,6 +5646,8 @@ function recruitAsFighter(r){
   });
 }
 function recruitEntryById(id){ return (S.recruits || []).filter(function(r){ return r.id === id; })[0] || null; }
+/* recruta possuído, esteja ele na equipe ou na bolsa */
+function ownedRecruitById(id){ return recruitEntryById(id) || (S.reserve || []).filter(function(r){ return r.id === id; })[0] || null; }
 /* valores de ENTRADA de um recruta desta Boate: ele entra no nível do
    fundador (no mínimo Nv. 20), então HP máximo, dano e DEF de entrada
    são os desse nível (pelo cálculo de progressão, a partir dos
@@ -5647,7 +5664,7 @@ function recruitEntryStats(c){
 function fieldObjForMember(id){
   if(!id) return null;
   for(var i = 0; i < FIGHTERS.length; i++) if(FIGHTERS[i].id === id) return withRolledStats(FIGHTERS[i]);
-  var r = recruitEntryById(id), m = recruitById(id);
+  var r = ownedRecruitById(id), m = recruitById(id);
   if(r || m) return recruitAsFighter(r || m);
   return null;
 }
@@ -5665,7 +5682,7 @@ function teamMemberIds(){
 function memberState(id){
   if(!S.charState) S.charState = {};
   if(!S.charState[id]){
-    var r = recruitEntryById(id);
+    var r = ownedRecruitById(id);
     var hp = null;
     /* Reserva NÃO recupera vida: se o registro do membro se perdeu mas
        o recruta ainda guarda o % de HP que tinha (r.hpPct, espelhado
@@ -5756,7 +5773,7 @@ function memberLevel(id){
   if(S.fighter && S.fighter.id === id) return S.level;
   var st = S.charState && S.charState[id];
   if(st && st.level) return st.level;
-  var r = recruitEntryById(id);
+  var r = ownedRecruitById(id);
   if(r) return r.level || recruitEntryLevel();
   var m = recruitById(id);
   if(m) return recruitEntryLevel();
@@ -6003,8 +6020,18 @@ $("caravanaAcceptBtn").addEventListener("click", function(){
   if(ch){
     if(!S.recruits) S.recruits = [];
     if(teamSize() >= 5){
-      log("👥 <b>Equipe cheia (5/5)</b> — " + ch.name + " queria entrar pra máfia, mas não cabe mais ninguém.");
-      toast("Equipe cheia (5/5) — não cabe mais ninguém.");
+      /* Equipe cheia (5/5): o recruta vai pra BOLSA (S.reserve) —
+         decisão do Lucas, 2026-12-08: é o 6º personagem, guardado
+         pra vender no RMT, sem ocupar slot na esquerda. */
+      if(!S.reserve) S.reserve = [];
+      var chRolledB = ensureRolledStats(ch.id, ch.stats);
+      var entryLvlB = recruitEntryLevel();
+      S.reserve.push({ id:ch.id || "", name:ch.name, role:ch.role || "", rarity:ch.rarity || "", combat:ch.combat || "", weapon:ch.weapon || "", img:ch.img || "", level:entryLvlB, stats:chRolledB || ch.stats || null, dmg:ch.dmg || 0 });
+      if(!S.charState) S.charState = {};
+      if(!S.charState[ch.id]) S.charState[ch.id] = { level:entryLvlB, xp:0, hp:null };
+      log("🤝 <b>PRA MÁFIA!</b> " + ch.name + " entrou pra sua máfia e foi pra <b>bolsa</b> (equipe já estava cheia 5/5) — ele fica guardado pra vender no RMT. 🎲 <b>Stats sorteados dele:</b> " + rollTextFor(ch.id) + ".");
+      toast(ch.name + " entrou pra sua máfia e foi pra bolsa!");
+      renderFighterMini();
     } else {
       /* NOVO MEMBRO NA EQUIPE: os stats dele são SORTEADOS agora (±6 em
          HP, ATK e DEF sobre a base) e ficam guardados no registro dele —
@@ -6055,14 +6082,10 @@ $("caravanaDeclineBtn").addEventListener("click", function(){
    vitoriosas seguidas passarem sem ninguém aparecer, a próxima
    saída vitoriosa GARANTE um recruta (S.recruitPity conta as
    saídas sem recruta e zera quando alguém aparece). Equipe
-   cheia (5/5): ninguém aparece. */
+   cheia (5/5): quem aparecer vai pra BOLSA, guardado pra vender. */
 var RECRUIT_PITY_EXITS = 5;
 function rollCaravanaOnExit(stayedMs){
   if(stayedMs < BOATE_STAY_MS) return false;
-  if(teamSize() >= 5){
-    showBoateNoRecruitWindow("Você cumpriu os 12 min na Boate, mas sua <b>equipe já está cheia (5/5)</b> — ninguém novo cabe na máfia. Libere um slot pra tentar de novo.");
-    return false;
-  }
   var pool = CARAVANA_RECRUITS.filter(function(c){ return !recruitAlreadyIn(c.id); });
   if(!pool.length){
     showBoateNoRecruitWindow("Você cumpriu os 12 min na Boate — e <b>todo mundo que podia aparecer já está na sua máfia</b>. Lenda!");
@@ -7423,8 +7446,8 @@ function announceItemFromBag(invIdx, priceInput, pixKeyInput){
 }
 function announceMemberFromBag(recruitId, priceInput, pixKeyInput){
   var note = $("bagSellNote");
-  var entry = recruitEntryById(recruitId);
-  if(!entry){ toast("Esse personagem não está na sua equipe."); renderBag(); return; }
+  var entry = ownedRecruitById(recruitId);
+  if(!entry){ toast("Esse personagem não está na sua equipe nem na bolsa."); renderBag(); return; }
   if(S.fighter && S.fighter.id === recruitId){ if(note) note.textContent = entry.name + " está em campo — coloca outro personagem em campo antes de anunciar ele."; toast(entry.name + " está em campo — troca ele antes de anunciar."); return; }
   var price = rmtReadPrice(priceInput);
   if(!price){ if(note) note.textContent = "Digita o valor em Pix (R$) que você quer por " + entry.name + " — tem que ser maior que zero."; toast("Preço inválido — digita o valor em Pix (R$) maior que zero pra anunciar " + entry.name + "."); return; }
@@ -7533,9 +7556,11 @@ function renderBag(){
   /* PERSONAGENS da equipe na Bolsa: recruta fora de campo pode ser
      anunciado pra venda (preço em Pix digitado pelo player); quem está
      em campo fica com o botão desligado até trocar; o fundador da
-     máfia é escolha permanente e nunca pode ser anunciado */
+     máfia é escolha permanente e nunca pode ser anunciado.
+     Depois da equipe, os da BOLSA (reserve): guardados pra vender. */
   if(charBox){
     var charIds = teamMemberIds();
+    var reserveIds = (S.reserve || []).map(function(r){ return r && r.id; }).filter(Boolean);
     if(!charIds.length) charBox.innerHTML = "<p class='empty'>Nenhum personagem ainda.</p>";
     charIds.forEach(function(id){
       var o = fieldObjForMember(id); if(!o) return;
@@ -7563,6 +7588,17 @@ function renderBag(){
         ab.setAttribute("aria-label", "Anunciar " + o.name + " — bloqueado: " + (entry ? "está em campo" : "fundador da máfia, escolha permanente"));
         d.appendChild(ab);
       }
+      charBox.appendChild(d);
+    });
+    reserveIds.forEach(function(id){
+      var o = fieldObjForMember(id); if(!o) return;
+      var entry = ownedRecruitById(id); if(!entry) return;
+      var d = document.createElement("div"); d.className = "inv-item";
+      var es = recruitEntryStats(entry);
+      var fake = { kind:"member", name:o.name, role:entry.role, rarity:entry.rarity, combat:entry.combat, weapon:entry.weapon,
+        level:(es ? es.level : entry.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entry.dmg), def:(es ? es.def : null) };
+      d.innerHTML = "<img class='bag-char-img pixel' src='" + o.img + "' alt=''><div class='grow'><b>" + o.name + "</b><small>" + rmtListingSmall(fake) + " · 🎒 NA BOLSA — guardado pra vender, não ocupa slot da equipe</small></div>";
+      d.appendChild(bagSellControls((RMT_MEMBER_SUGGEST[entry.rarity] || 100).toFixed(2).replace(".", ","), entry.name, function(inp, keyInp){ announceMemberFromBag(id, inp, keyInp); }));
       charBox.appendChild(d);
     });
   }
