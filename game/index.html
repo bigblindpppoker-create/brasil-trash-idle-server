@@ -3879,44 +3879,12 @@ function fichaDefNoteHTML(defVal, lvl){
    — mostra base → sorteado, com o +/− de cada stat (HP, ATK e DEF) */
 function fichaRollHTML(f){
   if(!f || !f.roll || !f.baseStats || !f.stats) return "";
-  var st = S.charState && S.charState[f.id];
-  var rerolled = !!(st && st.rerolled);
-  var btn = rerolled
-    ? '<p class="roll-note" style="margin-top:6px">🎲 Você já <b>rerolou os stats dele uma vez</b> — o sorteio atual é o definitivo.</p>'
-    : '<button class="btn small" id="fichaRerollBtn" type="button" style="margin-top:8px">🎲 Rerolar os stats — 5.000 de ouro (1 vez por personagem)</button><p class="roll-note" style="margin-top:6px">Não gostou do sorteio? Dá pra rolar <b>uma vez só</b> de novo, por 5.000 de ouro — os stats rolam ±6 sobre a base outra vez e o novo sorteio vira o definitivo.</p>';
   return '<p class="roll-note">🎲 <b>STATS SORTEADOS DESTE PERSONAGEM</b><br>' +
     'Ao entrar pra equipe, os stats dele rolaram <b>±6</b> sobre a base — cada personagem é único:<br>' +
     'HP ' + f.baseStats.hp + ' → <b>' + f.stats.hp + '</b> (' + fmtDelta(f.roll.hp) + ') · ' +
     'ATK ' + f.baseStats.atk + ' → <b>' + f.stats.atk + '</b> (' + fmtDelta(f.roll.atk) + ') · ' +
-    'DEF ' + f.baseStats.def + ' → <b>' + f.stats.def + '</b> (' + fmtDelta(f.roll.def) + ')</p>' + btn;
+    'DEF ' + f.baseStats.def + ' → <b>' + f.stats.def + '</b> (' + fmtDelta(f.roll.def) + ')</p>';
 }
-/* REROLL dos stats sorteados: 1 vez por personagem, por 5.000 de ouro.
-   Ninguém nasce permanentemente pior sem saber: quem rolou mal pode
-   tentar a sorte de novo uma vez. O novo sorteio substitui o antigo
-   (base → sorteado de novo, ±6) e vira o definitivo (S.charState[id]
-   .rerolled). O HP atual não passa do novo máximo. */
-var REROLL_COST = 5000;
-function rerollRolledStats(id){
-  if(!id) return;
-  var st = S.charState && S.charState[id];
-  if(!st || !st.rolledStats){ toast("Esse personagem ainda não tem stats sorteados pra rerolar."); return; }
-  if(st.rerolled){ toast("Você já rerolou os stats dele uma vez — o sorteio atual é o definitivo."); return; }
-  if((S.gold || 0) < REROLL_COST){ toast("Rerolar custa " + REROLL_COST.toLocaleString("pt-BR") + " de ouro — você tem " + (S.gold || 0) + "."); return; }
-  var base = catalogStatsFor(id) || st.baseStats;
-  if(!base){ toast("Não achei os stats-base dele pra rerolar."); return; }
-  S.gold -= REROLL_COST;
-  delete st.rolledStats; delete st.baseStats; delete st.roll;
-  ensureRolledStats(id, base);
-  st.rerolled = true;
-  if(S.fighter && S.fighter.id === id && S.hp != null && S.hp > playerMaxHp()) S.hp = playerMaxHp();
-  var nm = (fieldObjForMember(id) || {}).name || id;
-  log("🎲 <b>REROLL!</b> Os stats de <b>" + nm + "</b> foram sorteados de novo (±6 sobre a base): " + rollTextFor(id) + " — custou <b>" + REROLL_COST.toLocaleString("pt-BR") + " de ouro</b>. Era a única rerolagem dele.");
-  toast("Stats rerolados! " + rollTextFor(id));
-  renderFighterMini(); updateHUD();
-  var o = fieldObjForMember(id);
-  if(o) openFicha(o, lastFichaIdx);
-}
-var lastFichaIdx = 0; /* índice da última ficha aberta (pra reabrir depois do reroll com o mesmo número) */
 function fichaRadarSVG(st){
   var cx = 110, cy = 106, R = 68;
   var angs = [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]; /* HP no topo, ATK dir., DEF esq. */
@@ -4368,15 +4336,12 @@ function openFicha(f, idx){
   $("fichaTypes").innerHTML = fichaTypesHTML(f);
   var fichaLvl = fighterDisplayLevel(f);
   var fichaEffDef = f.stats ? fighterDefForLevel(f, fichaLvl) : null;
-  lastFichaIdx = idx;
   $("fichaBars").innerHTML =
     fichaStatRow("HP", f.stats ? f.stats.hp : null) +
     fichaStatRow("ATK", f.stats ? f.stats.atk : null) +
     fichaDefRow(fichaEffDef, fichaLvl) +
     (fichaEffDef != null ? fichaDefNoteHTML(fichaEffDef, fichaLvl) : "") +
     fichaRollHTML(f);
-  var rb = $("fichaRerollBtn");
-  if(rb) rb.addEventListener("click", function(){ rerollRolledStats(f.id); });
   var d = $("fichaDialog");
   if(!d.open) d.showModal();
   startFichaAnim(f);
@@ -5184,10 +5149,7 @@ function memberState(id){
    Os stats sorteados são os que valem de verdade: HP máximo, dano (via
    ATK) e DEF em campo são calculados a partir deles, e a ficha mostra
    base → sorteado com o +/− de cada stat. Recomeçar o jogo (save novo)
-   limpa os sorteios junto com o resto. Mínimo de 1 em qualquer stat.
-   REROLL: quem não gostou do sorteio pode rolar de novo UMA vez por
-   personagem, por 5.000 de ouro, direto na ficha (ver rerollRolledStats
-   e S.charState[id].rerolled) — o novo sorteio vira o definitivo. */
+   limpa os sorteios junto com o resto. Mínimo de 1 em qualquer stat. */
 var STAT_ROLL_RANGE = 6;
 function rollStatDelta(){ return Math.floor(Math.random() * (STAT_ROLL_RANGE * 2 + 1)) - STAT_ROLL_RANGE; }
 function catalogStatsFor(id){
@@ -5281,6 +5243,11 @@ function saveFieldState(){
      stats sorteados guardados nele (rolledStats/baseStats/roll) sobrevivem
      a toda troca de personagem */
   var fst = S.charState[S.fighter.id] || {};
+  /* Trava de segurança: o HP em campo nunca passa do máximo do lutador
+     — sem ela, um HP velho acima do máximo novo faz o servidor rejeitar
+     o save ("hp inválido"). */
+  var mxHp = playerMaxHp();
+  if(S.hp != null && mxHp && S.hp > mxHp) S.hp = mxHp;
   fst.level = S.level; fst.xp = S.xp; fst.hp = S.hp;
   S.charState[S.fighter.id] = fst;
   var r = recruitEntryById(S.fighter.id);

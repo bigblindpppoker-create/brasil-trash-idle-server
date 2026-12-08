@@ -189,7 +189,6 @@ const POSTO_HEAL_COST = 250;
 const POSTO_HEAL_FREE_UNTIL = 15;
 const UNEQUIP_COST = 15000;
 const DEATH_GOLD_LOSS_PCT = 0.05;    // morte tem custo: perde 5% do ouro (sem perder XP)
-const REROLL_COST = 5000;            // 1 reroll dos stats sorteados por personagem, em ouro
 const VIP_PRICE = 7.50;
 const SHOP_BUFFS = [
   { id: 'luvas', name: 'Luvas de Saque', prices: { '1h': 10, '2h': 18, '3h': 25 } },
@@ -466,7 +465,7 @@ module.exports = {
   POTION_NAMES, REVIVE_NAMES, DROP_BY_NAME, catalogStatsFor, catalogFighterFor,
   DROP_CHANCE, DROP_PITY_STEP, DROP_PITY_CAP, dropChanceWithPity,
   TICKET_CHANCE, POSTO_HEAL_COST, POSTO_HEAL_FREE_UNTIL,
-  UNEQUIP_COST, DEATH_GOLD_LOSS_PCT, REROLL_COST, VIP_PRICE, VIP_TRIAL_MS, RMT_PRICE_CAP,
+  UNEQUIP_COST, DEATH_GOLD_LOSS_PCT, VIP_PRICE, VIP_TRIAL_MS, RMT_PRICE_CAP,
   SHOP_BUFFS, SHOP_BUFF_IDS, vipActive, vipPaidOrTrial, VIP_FREE_FOR_ALL, buffActiveIn, pruneBuffs,
   validateSave, postoHealCost,
   rollDrop, rollRecruit, canEnterBoate,
