@@ -168,6 +168,22 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.ok(html.includes('Marcar como entregue'), 'botão Marcar como entregue');
   assert.ok(html.includes('Fila de repasse'), 'botão Fila de repasse');
   assert.ok(html.includes('Marcar repasse como feito'), 'botão Marcar repasse como feito');
+  // 3b. Miniatura gigante no painel do dono (caso real do Paulão,
+  //     2026-12-08): a imagem do membro (480x640) aparecia ENORME
+  //     porque só existia a regra ".rmt-row .rmt-ico" — o painel do
+  //     dono usa ".owner-sale". Tem que ter a mesma trava de tamanho.
+  assert.ok(/\.owner-sale \.rmt-ico\{[^}]*width:52px;[^}]*height:52px/.test(html), 'painel do dono limita a miniatura a 52px');
+  assert.ok(/\.owner-sale \.rmt-ico img\{[^}]*width:48px;[^}]*height:48px/.test(html), 'imagem da miniatura no painel do dono é 48px');
+  // 3c. Atualização automática depois da ação (caso real, 2026-12-08):
+  //     na reentrega o status NÃO muda (continua ENTREGUE), então sem
+  //     aviso a tela ficava idêntica e parecia que nada aconteceu.
+  //     Agora há aviso "enviado para <comprador>", atualização
+  //     otimista do status/botões na hora e recarregamento do servidor.
+  assert.ok(html.includes('__ownerSalesNotice'), 'aviso de envio do painel do dono');
+  assert.ok(html.includes('owner-sale-sent'), 'banner verde de envio no painel');
+  assert.ok(html.includes('enviado para'), 'aviso "enviado para o comprador"');
+  assert.ok(html.includes('sale.status = d.status'), 'atualização otimista do status no cache');
+  assert.ok(html.includes('renderOwnerSalesPanel();\n          loadOwnerSalesPanel();'), 'redesenha na hora e recarrega do servidor após a ação');
   const client = fs.readFileSync(path.join(__dirname, 'client.js'), 'utf8');
   assert.ok(client.includes("listRmtSales"), 'BTI.listRmtSales');
   assert.ok(client.includes("rmtSaleAction"), 'BTI.rmtSaleAction');

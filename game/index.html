@@ -599,6 +599,16 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .owner-sale .sale-status.cancelado{background:#7f1d1d;color:#fecaca}
 .owner-sale .sale-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .owner-sale .sale-actions .btn{white-space:nowrap}
+/* Miniatura da venda: MESMO tamanho das miniaturas dos anúncios
+   (52px, imagem 48px). Antes só existia a regra ".rmt-row .rmt-ico",
+   e o painel do dono usa ".owner-sale" — sem limite a imagem do
+   membro (ex.: recruit-paulao.png, 480x640) aparecia GIGANTE,
+   ocupando o painel inteiro (caso real do Paulão, 2026-12-08). */
+.owner-sale .rmt-ico{font-size:30px;line-height:1;flex:none;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#0a0a0a;border:2px solid #000;border-radius:4px;overflow:hidden}
+.owner-sale .rmt-ico img{width:48px;height:48px;image-rendering:pixelated;object-fit:contain}
+/* Aviso de envio: aparece no topo do painel logo depois de marcar
+   como entregue / reentregar, sem precisar fechar e abrir o RMT. */
+.owner-sale-sent{background:#14532d;border:2px solid #22c55e;color:#dcfce7;font-size:13.5px;font-weight:700;line-height:1.5;border-radius:5px;padding:8px 10px;margin:0 0 10px}
 .rmt-empty h2{font-family:"Press Start 2P",monospace;font-size:12px;line-height:1.7;color:#fff;margin:0 0 10px;text-shadow:2px 2px 0 #000}
 .rmt-empty p{color:#b9cdc4;font-size:14.5px;line-height:1.6;margin:0 auto;max-width:480px}
 @media (max-width:700px){ .rmt-row{flex-wrap:wrap} .rmt-row .rmt-price{text-align:left} }
@@ -3399,6 +3409,7 @@ function loadOwnerVipPanel(){
    banco e marcou como feito. */
 var __ownerSalesCache = null; /* vendas carregadas do servidor */
 var __ownerSalesLoading = false;
+var __ownerSalesNotice = null; /* aviso de envio ("X enviado para Y") — mostrado no topo do painel até a próxima ação/fechar o RMT */
 var RMT_SALE_STATUS_LABEL = {
   aguardando_pagamento: "AGUARDANDO PAGAMENTO",
   pago: "PAGO",
@@ -3413,6 +3424,9 @@ function renderOwnerSalesPanel(){
   box.hidden = false;
   var html = "<h2>💰 VENDAS / REPASSES (DONO)</h2>" +
     "<p class='owner-sales-note'>Confere o Pix no app do banco e marca cada passo. <b>Marcar como entregue</b> envia o item/membro para o comprador; <b>Marcar repasse como feito</b> é depois de você fazer o Pix de 90% ao vendedor no app do banco.</p>";
+  if(__ownerSalesNotice){
+    html += "<p class='owner-sale-sent' role='status'>✅ " + escHtml(__ownerSalesNotice) + "</p>";
+  }
   if(!__ownerSalesCache.length){
     html += "<p class='owner-sales-note'>Nenhuma venda ainda. Quando alguém comprar um anúncio, a venda aparece aqui.</p>";
   }
@@ -3469,9 +3483,26 @@ function renderOwnerSalesPanel(){
       btn.disabled = true;
       window.BTI.rmtSaleAction(saleId, action).then(function(d){
         if(d && d.ok){
-          toast("Venda atualizada: " + (RMT_SALE_STATUS_LABEL[d.status] || d.status) + ".");
-          log("💰 <b>Dono (RMT):</b> venda de <b>" + escHtml(sale ? sale.name : "") + "</b> marcada como <b>" + (RMT_SALE_STATUS_LABEL[d.status] || d.status) + "</b>.");
-          __ownerSalesCache = null; loadOwnerSalesPanel();
+          var buyerName = sale ? (sale.buyerName || "o comprador") : "o comprador";
+          var sent = (action === "mark-delivered" || action === "redeliver" || d.redelivered);
+          if(sent){
+            /* Envio: o status NÃO muda na reentrega (continua ENTREGUE),
+               então sem aviso a tela ficava idêntica e parecia que nada
+               tinha acontecido — caso real do Paulão, 2026-12-08. */
+            __ownerSalesNotice = (sale ? sale.name : "Item/membro") + " enviado para " + buyerName + " — confira na conta dele(a).";
+            toast("✅ " + __ownerSalesNotice);
+            log("💰 <b>Dono (RMT):</b> <b>" + escHtml(sale ? sale.name : "") + "</b> enviado para <b>" + escHtml(buyerName) + "</b>.");
+          } else {
+            __ownerSalesNotice = null;
+            toast("Venda atualizada: " + (RMT_SALE_STATUS_LABEL[d.status] || d.status) + ".");
+            log("💰 <b>Dono (RMT):</b> venda de <b>" + escHtml(sale ? sale.name : "") + "</b> marcada como <b>" + (RMT_SALE_STATUS_LABEL[d.status] || d.status) + "</b>.");
+          }
+          /* Atualiza NA HORA, sem esperar o servidor: aplica o novo
+             status no cache e redesenha (status + botões + aviso).
+             Depois recarrega do servidor para confirmar. */
+          if(sale && d.status) sale.status = d.status;
+          renderOwnerSalesPanel();
+          loadOwnerSalesPanel();
         } else {
           toast("Não foi marcar: " + ((d && d.error) || "erro no servidor"));
           btn.disabled = false;
@@ -3481,18 +3512,22 @@ function renderOwnerSalesPanel(){
   });
 }
 function loadOwnerSalesPanel(){
-  /* Só no servidor (window.BTI) e só se quem logou for o dono. */
+  /* Só no servidor (window.BTI) e só se quem logou for o dono.
+     A trava __ownerSalesLoading é solta em TODOS os caminhos (done):
+     se ela ficasse presa, o painel nunca mais recarregaria depois
+     de uma ação — e a tela do dono ficava congelada no estado antigo. */
   if(!window.BTI || typeof window.BTI.ownerStatus !== "function") return;
   if(__ownerSalesLoading) return;
   __ownerSalesLoading = true;
+  var done = function(){ __ownerSalesLoading = false; };
   window.BTI.ownerStatus().then(function(st){
-    if(!st || !st.isOwner){ __ownerSalesLoading = false; return; }
-    if(typeof window.BTI.listRmtSales !== "function"){ __ownerSalesLoading = false; return; }
+    if(!st || !st.isOwner){ done(); return; }
+    if(typeof window.BTI.listRmtSales !== "function"){ done(); return; }
     return window.BTI.listRmtSales().then(function(d){
-      __ownerSalesLoading = false;
+      done();
       if(d && d.ok && Array.isArray(d.sales)){ __ownerSalesCache = d.sales; renderOwnerSalesPanel(); }
-    });
-  }).catch(function(){ __ownerSalesLoading = false; });
+    }, function(){ done(); });
+  }).catch(function(){ done(); });
 }
 
 function renderShop(){
