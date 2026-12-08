@@ -206,9 +206,20 @@ function baseSave(over = {}) {
   // ============ 5. Boate: entrar, sair, aceitar/recusar (G4) ============
   await saveAs(bruno.cookie, baseSave({ level: 20, xp: 0, tickets: 1, map: { id: 'parque' } }));
   // O corpo é ignorado: mesmo mandando level 99, vale o save (Nv. 20, 1 ticket).
+  // Luvas na Boate (decisão do Lucas, 2026-12-08): o Bruno ganhou Luvas
+  // no item 4 e elas ainda estão ativas — sem confirmar a perda, 403 e
+  // nenhum ticket é gasto; confirmando, entra e PERDE as Luvas na hora.
   t = await call(bruno.cookie, '/api/event/boate-enter', { method: 'POST', body: JSON.stringify({ level: 99, tickets: 99 }) });
+  assert.strictEqual(t.s, 403, 'de Luvas sem confirmar a perda, não entra: ' + JSON.stringify(t.b));
+  assert.strictEqual(t.b.luvasActive, true, 'resposta sinaliza Luvas ativas');
+  sv = await getSave(bruno.cookie);
+  assert.strictEqual(sv.tickets, 1, 'nenhum ticket gasto na barragem das Luvas');
+  t = await call(bruno.cookie, '/api/event/boate-enter', { method: 'POST', body: JSON.stringify({ level: 99, tickets: 99, forfeitGloves: true }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   assert.strictEqual(t.b.tickets, 0, 'entrada consome 1 ticket no servidor');
+  assert.strictEqual(t.b.glovesForfeited, true, 'entrada confirmada perde as Luvas');
+  sv = await getSave(bruno.cookie);
+  assert.ok(!sv.activeBuffs.some(b => b.id === 'luvas'), 'Luvas sumiram do save ao entrar na Boate');
   t = await call(bruno.cookie, '/api/event/boate-enter', { method: 'POST', body: JSON.stringify({}) });
   assert.strictEqual(t.s, 403, 'sem ticket, não entra');
   // Saída antes dos 12 min: sem recruta, sem pendente.

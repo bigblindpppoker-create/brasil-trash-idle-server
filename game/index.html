@@ -1183,7 +1183,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       <p>🚫 <b>Sem poção e sem revive:</b> lá dentro <b>não pode usar poção de vida</b> e <b>não pode usar reviver</b>. As automações de poção e de revive ficam pausadas enquanto você estiver na Boate — é só você, seu HP e a briga.</p>
       <p>👀 <b>Na saída:</b> se você cumprir os <b>12 minutos</b> lá dentro e sobreviver, ao sair rola a chance de <b>alguém que viu sua briga querer entrar pra sua máfia</b> — são <b>18 membros possíveis</b>, listados aqui embaixo com a chance de cada um: <b>Comuns 3%</b> cada · <b>Incomuns 1,5%</b> cada · <b>Raros 0,8%</b> cada · <b>Ultra Raros 0,2%</b> cada — nos Ultra Raros estão <b>A Macaca, Mancha Verde, Santo Paulo, Mosqueteiro e Baleia</b>. Um por saída, e quem já entrou pra equipe não aparece de novo. E tem garantia: se <b>5 saídas vitoriosas</b> passarem sem ninguém aparecer, a <b>próxima garante um recruta</b>. Quando alguém aparece, abre uma <b>janela</b> mostrando quem é. Sair antes dos 12 min zera a contagem e não rola chance nenhuma. Os recrutas entram no <b>Nv. 10</b> e, daí pra frente, sobem de nível lutando, igual aos iniciais — <b>só quem está em campo ganha XP</b>, quem está no banco não upa junto.</p>
       <p>👥 <b>Equipe de até 5:</b> quem entrar pra máfia ocupa um slot da equipe e fica <b>jogável</b>: no mapa fica sempre só 1 dos 5, e no painel EQUIPE (na esquerda do mapa) você troca quem está em campo pelo botão “Ir pra campo” — quem entra luta com os stats, o dano e o golpe próprio dele. Equipe cheia (5/5), não cabe mais ninguém.</p>
-      <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b>. ✨ Com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 3% → 6%). 🧤 As <b>Luvas de Saque</b> <b>não travam a Boate</b> e coexistem com a Aura, mas o efeito delas <b>não vale lá dentro</b>.</p>
+      <p>🎒 Na Boate <b>não cai item nenhum</b> no saque: o <b>único drop da Boate são os membros da equipe</b>. ✨ Com a <b>Aura</b> ativa, a <b>chance de recruta da saída vitoriosa dobra</b> (ex.: Comum 3% → 6%). 🧤 As <b>Luvas de Saque</b> <b>não entram na Boate</b>: se estiverem ativas e você entrar, você <b>perde as Luvas na hora</b> — todo o tempo que restava some no instante em que a Boate começa. O jogo avisa antes e só entra se você confirmar.</p>
     </div>
     <div class="boate-enemy">
       <img class="pixel" src="assets/seguranca-boate-front.png" alt="Segurança da Boate — inimigo da Boate em pixel art, de terno preto, óculos escuros e cassetete na mão">
@@ -1424,7 +1424,9 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
      ticket (depois de passar pelo cadeado Nv. 20): reforça que o indicado
      é entrar no mínimo Nv. 20+, que o ticket é gasto na entrada e que, se
      cair lá dentro, o ticket se perde — entrar é por conta e risco do
-     player. O ticket só é gasto ao confirmar; cancelar não gasta nada. -->
+     player. Se as Luvas de Saque estiverem ativas, avisa que entrar
+     PERDE as Luvas na hora (decisão do Lucas, 2026-12-08). O ticket só
+     é gasto ao confirmar; cancelar não gasta nada e mantém as Luvas. -->
 <dialog id="boateWarnDialog" aria-label="Aviso antes de entrar na Boate">
   <div class="maps-head">
     <h3 class="maps-title" style="color:#fca5a5">⚠ AVISO — BOATE</h3>
@@ -1432,6 +1434,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
   <div class="boate-warn-body">
     <p>🪩 O <b>indicado</b> é entrar na Boate no mínimo <b>Nv. 20+</b> — você está no <b>Nv. <span id="boateWarnLevel">20</span></b>.</p>
+    <p id="boateGlovesWarn" class="hidden">🧤 <b>Você está de Luvas de Saque!</b> As Luvas <b>não entram na Boate</b> — se você confirmar a entrada, você <b>perde as Luvas instantaneamente</b> quando a Boate começar (todo o tempo que restava some). Se cancelar, <b>não entra, não gasta ticket e fica com as Luvas</b>.</p>
     <p>🎟 Entrar <b>usa 1 Ticket da Boate</b>.</p>
     <p>☠ Se você <b>cair lá dentro</b>, a contagem dos 12 minutos zera e o <b>ticket está perdido</b> — sem reembolso.</p>
     <p><b>Entrar é por sua conta e risco.</b></p>
@@ -3249,9 +3252,9 @@ $("pixCopyBtn").addEventListener("click", function(){
    - LUVAS DE SAQUE ("luvas"): corta a dificuldade dos drops FORA da
      Boate pela metade — drop equipável de 1 em 24.000 pra 1 em
      12.000 por saque e Ticket da Boate de 1 em 1.200 pra 1 em 600.
-     As Luvas NÃO travam a Boate: comprar Luvas não bloqueia a entrada
-     (Aura e Luvas coexistem) — o efeito só não vale lá dentro
-     (dropChanceNow/ticketChanceNow conferem o mapa).
+     As Luvas NÃO entram na Boate (decisão do Lucas, 2026-12-08):
+     entrar na Boate com elas ativas PERDE as Luvas na hora — o jogo
+     avisa antes e só entra se o player confirmar.
    - AURA ("aura"): a chance de recruta na saída vitoriosa da Boate
      DOBRA (rollCaravanaOnExit usa recruitChanceMult()). Na Boate o
      único drop são os membros da equipe — não cai item nenhum lá.
@@ -3280,7 +3283,7 @@ var BUFFS = [
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Luva de saque verde em pixel art, com punho dourado"><rect x="6" y="2" width="4" height="8" fill="#000"/><rect x="10" y="1" width="4" height="9" fill="#000"/><rect x="14" y="2" width="4" height="8" fill="#000"/><rect x="18" y="4" width="4" height="6" fill="#000"/><rect x="7" y="3" width="2" height="6" fill="#22c55e"/><rect x="11" y="2" width="2" height="7" fill="#22c55e"/><rect x="15" y="3" width="2" height="6" fill="#22c55e"/><rect x="19" y="5" width="2" height="4" fill="#22c55e"/><rect x="7" y="3" width="1" height="3" fill="#86efac"/><rect x="11" y="2" width="1" height="3" fill="#86efac"/><rect x="2" y="10" width="4" height="5" fill="#000"/><rect x="3" y="11" width="2" height="3" fill="#22c55e"/><rect x="5" y="9" width="17" height="8" fill="#000"/><rect x="6" y="10" width="15" height="6" fill="#22c55e"/><rect x="6" y="10" width="15" height="2" fill="#16a34a"/><rect x="8" y="13" width="2" height="2" fill="#86efac"/><rect x="5" y="17" width="17" height="5" fill="#000"/><rect x="6" y="18" width="15" height="3" fill="#f5c542"/><rect x="8" y="19" width="1" height="1" fill="#000"/><rect x="12" y="19" width="1" height="1" fill="#000"/><rect x="16" y="19" width="1" height="1" fill="#000"/><rect x="19" y="19" width="1" height="1" fill="#000"/></svg>',
     effect:"Drops 2× mais fáceis fora da Boate",
     desc:"Corta a dificuldade dos drops pela metade nos mapas de farm: o drop equipável vai de 1 em 24.000 pra 1 em 12.000 por saque, e o Ticket da Boate de 1 em 1.200 pra 1 em 600.",
-    warn:"🧤 As Luvas não bloqueiam a entrada na Boate.",
+    warn:"🧤 As Luvas não entram na Boate: entrar com elas ativas PERDE as Luvas na hora.",
     options:BUFF_PACKAGES },
   { id:"aura", name:"Aura", cat:"drops",
     icon:'<svg viewBox="0 0 24 24" shape-rendering="crispEdges" role="img" aria-label="Aura brilhante em pixel art, esfera roxa e azul com halo dourado e faíscas"><rect x="9" y="1" width="6" height="2" fill="#000"/><rect x="10" y="1" width="4" height="1" fill="#f5c542"/><rect x="7" y="2" width="2" height="1" fill="#f5c542"/><rect x="15" y="2" width="2" height="1" fill="#f5c542"/><rect x="2" y="5" width="1" height="3" fill="#f0abfc"/><rect x="1" y="6" width="3" height="1" fill="#f0abfc"/><rect x="21" y="6" width="1" height="3" fill="#f0abfc"/><rect x="20" y="7" width="3" height="1" fill="#f0abfc"/><rect x="9" y="6" width="6" height="2" fill="#000"/><rect x="7" y="8" width="10" height="7" fill="#000"/><rect x="9" y="15" width="6" height="2" fill="#000"/><rect x="8" y="8" width="8" height="3" fill="#a855f7"/><rect x="8" y="11" width="8" height="4" fill="#38bdf8"/><rect x="9" y="9" width="3" height="3" fill="#e9d5ff"/><rect x="10" y="10" width="1" height="1" fill="#fff"/><rect x="3" y="14" width="1" height="3" fill="#f0abfc"/><rect x="2" y="15" width="3" height="1" fill="#f0abfc"/><rect x="20" y="15" width="1" height="3" fill="#f0abfc"/><rect x="19" y="16" width="3" height="1" fill="#f0abfc"/><rect x="8" y="19" width="2" height="2" fill="#a855f7"/><rect x="14" y="20" width="2" height="2" fill="#38bdf8"/><rect x="11" y="21" width="2" height="1" fill="#e9d5ff"/></svg>',
@@ -3816,7 +3819,7 @@ function renderBoate(){
   if(eb) eb.textContent = (S.level < 20 && !(inBoate() && boateEnteredAt))
     ? "🔒 Entrar na Boate — BLOQUEADO: cadeado Nv. 20 de jogador (você está no Nv. " + S.level + ")"
     : (buffActive("luvas")
-      ? "🧤 Entrar na Boate (Nv. 20+) — BLOQUEADO: Luvas de Saque ativas (restam " + fmtBuffTime(buffRemainingMs("luvas")) + ")"
+      ? "🪩 Entrar na Boate (Nv. 20+) — ⚠ Luvas de Saque ativas: entrar PERDE as Luvas (restam " + fmtBuffTime(buffRemainingMs("luvas")) + ")"
       : (boateTickets() > 0 ? "🪩 Entrar na Boate (Nv. 20+) — usa 1 ticket (você tem " + boateTickets() + ")" : "🪩 Entrar na Boate (Nv. 20+) — precisa de 1 Ticket da Boate"));
   var tc = $("boateTeamCount"); if(tc) tc.textContent = teamSize() + "/5";
   renderBoateCandidates();
@@ -3894,11 +3897,24 @@ $("boateEnterBtn").addEventListener("click", function(){
   /* AVISO DA BOATE: passou pelo cadeado Nv. 20 e tem ticket — antes de
      gastar, abre a janela de aviso: o indicado é entrar no mínimo
      Nv. 20+, o ticket pode ser perdido se cair lá dentro e entrar é por
-     conta e risco do player. O ticket só é gasto se ele confirmar na
-     janela (enterBoateWithTicket, aqui embaixo). */
+     conta e risco do player. Com Luvas ativas, o aviso das Luvas aparece
+     e confirmar PERDE as Luvas na hora. O ticket só é gasto se ele
+     confirmar na janela (enterBoateWithTicket, aqui embaixo). */
+  showBoateWarnDialog();
+});
+/* abre a janela de aviso da Boate já com o aviso das Luvas certo: com
+   Luvas de Saque ativas, o parágrafo do aviso aparece e o botão de
+   confirmar vira "Entrar e PERDER as Luvas"; sem Luvas, tudo como era.
+   Cancelar não entra, não gasta ticket e mantém as Luvas. */
+function showBoateWarnDialog(){
+  var luvasOn = (typeof buffActive === "function" && buffActive("luvas"));
+  window.__boateGlovesForfeit = luvasOn;
+  var gp = $("boateGlovesWarn"); if(gp) gp.classList.toggle("hidden", !luvasOn);
+  var cb = $("boateWarnConfirmBtn");
+  if(cb) cb.textContent = luvasOn ? "Entrar e PERDER as Luvas — usar 1 ticket" : "Entrar mesmo assim — usar 1 ticket";
   var wl = $("boateWarnLevel"); if(wl) wl.textContent = S.level;
   var wd = $("boateWarnDialog"); if(wd && !wd.open) wd.showModal();
-});
+}
 /* entrada de verdade na Boate: só roda quando o player confirma na
    janela de aviso — aí sim consome 1 ticket e manda ele pra pista */
 function enterBoateNow(){
@@ -3916,13 +3932,28 @@ function enterBoateNow(){
 }
 /* entrada de verdade na Boate: só roda quando o player confirma na
    janela de aviso. Com BTI, o SERVIDOR confere nível/ticket no save e
-   consome 1 ticket — o cliente só entra depois da confirmação. */
-function enterBoateWithTicket(){
+   consome 1 ticket — o cliente só entra depois da confirmação.
+   forfeitGloves=true = o player confirmou que entrar PERDE as Luvas
+   na hora (decisão do Lucas, 2026-12-08). Sem essa confirmação e com
+   Luvas ativas, a entrada é barrada e o aviso reabre — nenhum ticket
+   é gasto. */
+function enterBoateWithTicket(forfeitGloves){
   if(boateTickets() <= 0) return; /* segurança: sem ticket, não entra */
   if(!S.fighter || isPlayerDead()) return; /* segurança: sem lutador vivo, não entra */
+  /* Luvas ativas sem confirmação de perda: não chama o servidor —
+     reabre o aviso das Luvas pra ele confirmar (ou cancelar). Vale
+     também pra reentrada do fim dos 12 min, que passa por aqui. */
+  if(!forfeitGloves && typeof buffActive === "function" && buffActive("luvas")){
+    toast("🧤 Você está de Luvas de Saque — entrar na Boate PERDE as Luvas na hora. Confirme no aviso ou cancele.");
+    showBoateWarnDialog();
+    return;
+  }
   if(window.BTI && typeof window.BTI.enterBoate === "function"){
-    window.BTI.enterBoate().then(function(res){
+    window.BTI.enterBoate(!!forfeitGloves).then(function(res){
       if(!res || res.ok === false){
+        /* servidor barrou por Luvas sem confirmação (ex.: Luva ativada
+           entre o aviso e o clique): reabre o aviso pra confirmar. */
+        if(res && res.luvasActive){ showBoateWarnDialog(); return; }
         toast("Não deu pra entrar na Boate: " + ((res && (res.reason || res.error)) || "tente de novo."));
         log("🔒 <b>Boate:</b> entrada barrada pelo servidor — " + ((res && (res.reason || res.error)) || "tente de novo."));
         renderBoate();
@@ -3932,16 +3963,30 @@ function enterBoateWithTicket(){
         if(boateEndFrozen && inBoate()){ boateEndFrozen = false; boateEndWalk = null; leaveBoateVisit(false); }
         return;
       }
+      if(res.glovesForfeited){
+        toast("🧤 Você entrou na Boate e PERDEU as Luvas de Saque — o tempo que restava sumiu.");
+        log("🧤 <b>Boate:</b> você entrou <b>de Luvas</b> e <b>perdeu as Luvas de Saque na hora</b> — o tempo que restava sumiu, como avisado antes de entrar.");
+        if(typeof renderShopActive === "function") renderShopActive();
+        if(typeof renderShop === "function") renderShop();
+      }
       enterBoateNow();
-    }).catch(function(){ S.tickets = boateTickets() - 1; enterBoateNow(); });
+    }).catch(function(){
+      /* sem atalho por aqui: entrar sem o servidor gastar o ticket
+         (e sem ele conferir as Luvas) dessincroniza o save — só
+         avisa e deixa tentar de novo, sem entrar e sem gastar nada. */
+      toast("Não deu pra entrar na Boate: erro de conexão — tente de novo.");
+      log("🔒 <b>Boate:</b> entrada falhou por erro de conexão — nenhum ticket foi gasto.");
+      renderBoate();
+    });
     return;
   }
+  if(forfeitGloves && Array.isArray(S.activeBuffs)) S.activeBuffs = S.activeBuffs.filter(function(b){ return !b || b.id !== "luvas"; });
   S.tickets = boateTickets() - 1; /* cada entrada consome 1 ticket */
   enterBoateNow();
 }
 $("boateWarnConfirmBtn").addEventListener("click", function(){
   var wd = $("boateWarnDialog"); if(wd && wd.open) wd.close();
-  enterBoateWithTicket();
+  enterBoateWithTicket(window.__boateGlovesForfeit === true);
 });
 $("boateWarnCancelBtn").addEventListener("click", function(){
   var wd = $("boateWarnDialog"); if(wd && wd.open) wd.close();
@@ -5725,6 +5770,18 @@ function switchFieldMember(id){
      reserva NÃO recupera vida (memberState/saveFieldState). */
   var target = fieldObjForMember(id); if(!target) return;
   if(memberCurrHp(id) <= 0){ toast(target.name + " está caído (HP 0) — cura a equipe no Posto de Saúde."); return; }
+  /* CADEADO DENTRO DA BOATE (decisão do Lucas, 2026-12-08): o cadeado
+     continua sendo o nível de quem está em campo — e, enquanto a visita
+     está rolando, quem está no banco com Nv. < 20 fica inclicável: não
+     dá pra trocar pra ele no meio da luta. No fim travado dos 12 min
+     (boateEndFrozen, visita encerrada, "trocar antes de entrar de
+     novo") a troca continua livre — a reentrada passa pelo cadeado
+     Nv. 20 de novo. */
+  if(inBoate() && boateEnteredAt && !boateEndFrozen && memberLevel(id) < 20){
+    toast("🔒 Na Boate só dá pra trocar pra quem já é Nv. 20 — " + target.name + " está no Nv. " + memberLevel(id) + ".");
+    log("🔒 <b>Boate:</b> troca barrada — <b>" + target.name + "</b> está no <b>Nv. " + memberLevel(id) + "</b> e dentro da Boate só entra em campo quem já é <b>Nv. 20</b>.");
+    return;
+  }
   var outName = S.fighter.name;
   saveFieldState();
   var st = memberState(id);
@@ -7524,10 +7581,15 @@ function renderTeam(){
     var inField = !!(S.fighter && S.fighter.id === id);
     var pct = memberHpPct(id);
     var dead = memberCurrHp(id) <= 0;
+    /* dentro da Boate com a visita rolando, membro do banco com Nv. < 20
+       fica inclicável (cadeado Nv. 20 de quem está em campo — decisão do
+       Lucas, 2026-12-08): mostra o cadeado em vez do botão de trocar. */
+    var boateLocked = !inField && !dead && (typeof inBoate === "function" && inBoate()) && boateEnteredAt && !boateEndFrozen && memberLevel(id) < 20;
     var action = inField
       ? '<span class="team-tag">EM CAMPO</span>'
       : (dead ? '<span class="team-tag" style="color:#fca5a5">CAÍDO</span>'
-              : '<button type="button" class="btn small team-switch-btn" data-mid="'+id+'" aria-label="Colocar '+o.name+' em campo">⚔ Ir pra campo</button>');
+              : (boateLocked ? '<span class="team-tag" style="color:#fca5a5" title="Dentro da Boate só entra em campo quem já é Nv. 20">🔒 Nv. 20</span>'
+              : '<button type="button" class="btn small team-switch-btn" data-mid="'+id+'" aria-label="Colocar '+o.name+' em campo">⚔ Ir pra campo</button>'));
     var eqB = equippedBonusFor(id);
     html += '<div class="team-row'+(inField ? ' in-field' : '')+'"><img class="pixel" src="'+o.img+'" alt="'+o.name+(o.isRecruit ? ' — membro da máfia' : '')+'"><div class="grow"><b>'+o.name+'</b>'+(o.isRecruit && o.role ? ' · '+o.role : '')+' · Nv. '+memberLevel(id)+(eqB ? ' · <span style="color:var(--gold)" title="Bônus dos itens equipados neste personagem">⚔ +'+eqB+'</span>' : '')+'<div class="hpbar"><i style="width:'+pct+'%"></i></div></div>'+action+'</div>';
   });

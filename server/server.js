@@ -616,15 +616,30 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/event/boate-enter' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      await readBody(req);
+      const body = await readBody(req);
       const save = await db.getSave(userId);
       if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
       const check = rules.canEnterBoate(save.level, save.tickets); // nível/tickets do save, não do corpo
       if (!check.ok) return sendJson(res, 403, check);
+      // Luvas na Boate (decisão do Lucas, 2026-12-08): NÃO dá pra entrar
+      // de Luvas de Saque — o efeito não vale lá dentro e a entrada
+      // PERDE a Luva na hora. O servidor só deixa entrar com Luvas se o
+      // cliente confirmar a perda (forfeitGloves); sem confirmação, 403
+      // e NENHUM ticket é gasto. Com confirmação, a Luva sai do save
+      // (todo o tempo restante some) antes de gastar o ticket.
+      const luvasOn = rules.buffActiveIn(save, 'luvas');
+      let glovesForfeited = false;
+      if (luvasOn && body.forfeitGloves !== true) {
+        return sendJson(res, 403, { ok: false, reason: 'luvas ativas — entrar na Boate perde as Luvas de Saque na hora', luvasActive: true });
+      }
+      if (luvasOn) {
+        save.activeBuffs = rules.pruneBuffs(save.activeBuffs).filter(b => b && b.id !== 'luvas');
+        glovesForfeited = true;
+      }
       save.tickets -= 1; // cada entrada consome 1 ticket, no servidor
       await db.putSave(userId, save);
-      await db.logEvent(userId, 'boate-enter', { level: save.level, tickets: save.tickets });
-      return sendJson(res, 200, { ok: true, stayMs: rules.BOATE.stayMs, tickets: save.tickets });
+      await db.logEvent(userId, 'boate-enter', { level: save.level, tickets: save.tickets, glovesForfeited });
+      return sendJson(res, 200, { ok: true, stayMs: rules.BOATE.stayMs, tickets: save.tickets, glovesForfeited });
     }
     if (url.pathname === '/api/event/boate-exit' && req.method === 'POST') {
       const userId = await authedUserId(req);
@@ -695,6 +710,10 @@ const server = http.createServer(async (req, res) => {
       const save = await db.getSave(userId);
       if (!save) return sendJson(res, 400, { error: 'sem save — crie o fundador primeiro' });
       const had = save.pendingRecruit && save.pendingRecruit.id;
+      // Recusar QUEIMA o pity da 5ª saída (decisão do Lucas, 2026-12-08,
+      // manter assim): o contador já zerou no sorteio da saída (ver
+      // /api/event/boate-exit) e recusar NÃO o devolve — a próxima
+      // saída vitoriosa recomeça a contagem do zero.
       save.pendingRecruit = null;
       await db.putSave(userId, save);
       if (had) await db.logEvent(userId, 'boate-recruit-decline', { recruit: had });

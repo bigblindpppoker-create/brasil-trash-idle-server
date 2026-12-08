@@ -310,10 +310,15 @@
     },
     // Entrada na Boate: o servidor confere nível/ticket no save e
     // consome 1 ticket. Sem ticket ou abaixo do Nv. 20, barra (403).
-    enterBoate: function () {
-      return btiPost('/api/event/boate-enter', {}).then(function (res) {
+    // Com Luvas de Saque ativas, só entra com forfeitGloves=true — aí o
+    // servidor tira as Luvas na hora (decisão do Lucas, 2026-12-08).
+    enterBoate: function (forfeitGloves) {
+      return btiPost('/api/event/boate-enter', { forfeitGloves: !!forfeitGloves }).then(function (res) {
         var d = res.data || {};
         if (res.ok && window.S && typeof d.tickets === 'number') window.S.tickets = d.tickets;
+        if (res.ok && d.glovesForfeited && window.S && Array.isArray(window.S.activeBuffs)) {
+          window.S.activeBuffs = window.S.activeBuffs.filter(function (b) { return !b || b.id !== 'luvas'; });
+        }
         return d;
       });
     },
