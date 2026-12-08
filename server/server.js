@@ -151,6 +151,51 @@ async function restoreReservedToSeller(listing, payload) {
   }
   await db.putSave(listing.user_id, save);
 }
+// M9b: entrega RMT é verdade do SERVIDOR, como VIP/buffs/pendingRecruit.
+// Bug real da noite de 2026-12-07: a Larissa comprou o Paulão, o Lucas
+// marcou como entregue e o save dela no servidor ganhou o Paulão — mas
+// ela estava com o jogo aberto, e o próximo POST /api/save do cliente
+// dela (a cada 30 s, ao esconder ou ao fechar a aba) mandava a equipe
+// ANTIGA dela sem o Paulão e apagava a entrega. Fechar e abrir de novo
+// não adiantava, porque o save do servidor já tinha sido sobrescrito.
+// Por isso a entrega é registrada em save.rmtDelivered (lista durável):
+//   - POST /api/save preserva a lista do servidor e REAPLICA cada
+//     entrega que falta no save que o cliente mandou;
+//   - GET /api/save também reaplica (cura saves já apagados antes deste
+//     fix, desde que a lista tenha sobrevivido) e persiste o conserto.
+// A lista só cresce por entrega do dono; o cliente nunca a apaga.
+// Um membro/item entregue nunca é removido por save do cliente — só
+// anúncio/cancelamento (que passam pelo servidor) mexem na equipe.
+function rmtDeliveredEntry(payload, saleId) {
+  if (payload.item) return { saleId, kind: 'item', item: { name: payload.item.name, bonus: payload.item.bonus } };
+  if (payload.member) return { saleId, kind: 'member', recruit: payload.member.recruit, charState: payload.member.charState || null };
+  return null;
+}
+function applyRmtDelivered(save) {
+  if (!save || !Array.isArray(save.rmtDelivered)) return false;
+  let changed = false;
+  for (const entry of save.rmtDelivered) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (entry.kind === 'member' && entry.recruit && entry.recruit.id) {
+      save.recruits = Array.isArray(save.recruits) ? save.recruits : [];
+      if (!save.recruits.some(r => r && r.id === entry.recruit.id)) { save.recruits.push(entry.recruit); changed = true; }
+      if (entry.charState) {
+        save.charState = (save.charState && typeof save.charState === 'object') ? save.charState : {};
+        if (!save.charState[entry.recruit.id]) { save.charState[entry.recruit.id] = entry.charState; changed = true; }
+      }
+    } else if (entry.kind === 'item' && entry.item && entry.item.name) {
+      save.inventory = Array.isArray(save.inventory) ? save.inventory : [];
+      if (!save.inventory.some(i => i && i.name === entry.item.name && i.bonus === entry.item.bonus)) { save.inventory.push({ name: entry.item.name, bonus: entry.item.bonus }); changed = true; }
+    }
+  }
+  return changed;
+}
+function recordRmtDelivered(save, payload, saleId) {
+  const entry = rmtDeliveredEntry(payload, saleId);
+  if (!entry) return;
+  save.rmtDelivered = Array.isArray(save.rmtDelivered) ? save.rmtDelivered : [];
+  if (!save.rmtDelivered.some(e => e && e.saleId === saleId && e.kind === entry.kind)) save.rmtDelivered.push(entry);
+}
 // M9: entrega real — o item/personagem reservado no anúncio vai para o
 // save do comprador. Venda antiga sem reserva no anúncio (criada direto
 // no banco): nada a transferir, só marca o status (compatibilidade).
@@ -162,16 +207,21 @@ async function deliverReservedToBuyer(sale, payload) {
   if (!buyerSave) return { error: 'comprador sem save — ele precisa entrar no jogo primeiro' };
   if (payload.item) {
     buyerSave.inventory = Array.isArray(buyerSave.inventory) ? buyerSave.inventory : [];
-    buyerSave.inventory.push({ name: payload.item.name, bonus: payload.item.bonus });
+    if (!buyerSave.inventory.some(i => i && i.name === payload.item.name && i.bonus === payload.item.bonus)) buyerSave.inventory.push({ name: payload.item.name, bonus: payload.item.bonus });
   } else if (payload.member) {
     const mid = payload.member.recruit.id;
     buyerSave.recruits = Array.isArray(buyerSave.recruits) ? buyerSave.recruits : [];
-    if (buyerSave.recruits.some(r => r && r.id === mid)) return { error: 'comprador já tem este membro na equipe' };
-    if (buyerSave.recruits.length >= 4) return { error: 'equipe do comprador cheia (5/5)' };
-    buyerSave.recruits.push(payload.member.recruit);
+    // Já tem o membro (reentrega): não duplica, só garante o registro
+    // durável da entrega — sem isso, um save velho do cliente apagaria
+    // o membro de novo na próxima sincronização.
+    if (!buyerSave.recruits.some(r => r && r.id === mid)) {
+      if (buyerSave.recruits.length >= 4) return { error: 'equipe do comprador cheia (5/5)' };
+      buyerSave.recruits.push(payload.member.recruit);
+    }
     buyerSave.charState = (buyerSave.charState && typeof buyerSave.charState === 'object') ? buyerSave.charState : {};
-    buyerSave.charState[mid] = payload.member.charState;
+    if (!buyerSave.charState[mid] && payload.member.charState) buyerSave.charState[mid] = payload.member.charState;
   }
+  recordRmtDelivered(buyerSave, payload, sale.id);
   await db.putSave(sale.buyer_id, buyerSave);
   return { ok: true };
 }
@@ -233,6 +283,10 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET') {
         const save = await db.getSave(userId);
         if (save) {
+          // M9b: entrega RMT é verdade do servidor — se um save velho
+          // do cliente apagou um membro/item entregue antes deste fix,
+          // a lista rmtDelivered o devolve aqui e o conserto persiste.
+          if (applyRmtDelivered(save)) await db.putSave(userId, save);
           // Visão calculada: VIP pela expiração registrada e só buffs
           // ainda válidos — o que está vencido some na leitura.
           save.vip = rules.vipActive(save);
@@ -262,12 +316,18 @@ const server = http.createServer(async (req, res) => {
           vip: rules.vipActive(Object.assign({}, body.save, serverVip)),
           activeBuffs: rules.pruneBuffs(prev.activeBuffs),
           buffs: (prev.buffs && typeof prev.buffs === 'object' && !Array.isArray(prev.buffs)) ? prev.buffs : {},
+          // M9b: entregas RMT também são verdade do servidor: um save
+          // velho do cliente (aba aberta na hora da entrega, ou o
+          // sendBeacon de fechar a aba) NÃO pode apagar um membro/item
+          // já entregue — a lista do servidor é preservada e reaplicada.
+          rmtDelivered: Array.isArray(prev.rmtDelivered) ? prev.rmtDelivered : [],
           // Recruta pendente da Boate também é verdade do servidor: o
           // cliente não pode se inventar um pendente (só o sorteio do
           // servidor cria; só aceitar/recusar limpa).
           pendingRecruit: (prev.pendingRecruit && typeof prev.pendingRecruit === 'object') ? prev.pendingRecruit : null,
           rmtListings: [], // anúncios só existem no servidor (tabela listings)
         });
+        applyRmtDelivered(clean); // reanexa o que a entrega já deu e o save velho tirou
         await db.putSave(userId, clean);
         await db.logEvent(userId, 'save', { level: clean.level, gold: clean.gold });
         return sendJson(res, 200, { ok: true, vip: clean.vip });
@@ -810,13 +870,29 @@ const server = http.createServer(async (req, res) => {
       if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo vê os repasses — falta configurar RMT_OWNER_USER_ID no Render (id ou e-mail do dono).' });
       return sendJson(res, 200, await db.listPayouts());
     }
-    const saleAction = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/(mark-paid|mark-delivered|queue-payout|mark-payout|cancel)$/);
+    const saleAction = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/(mark-paid|mark-delivered|queue-payout|mark-payout|cancel|redeliver)$/);
     if (saleAction && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo marca os passos da venda' });
       const sale = await db.getSale(saleAction[1]);
       if (!sale) return sendJson(res, 404, { error: 'venda não encontrada' });
+      // M9b — REENTREGA: a venda da Larissa (Paulão, R$ 1,00) já estava
+      // ENTREGUE no painel, mas o membro tinha sido apagado do save
+      // dela por um save velho do cliente antes deste fix — e o status
+      // entregue não permitia marcar entregue de novo. Reentregar
+      // reexecuta a entrega (sem duplicar quem já tem o membro) e
+      // registra a entrega durável; vale para entregue, repasse
+      // pendente e repassado. Não muda o status da venda.
+      if (saleAction[2] === 'redeliver') {
+        if (!['entregue', 'repasse_pendente', 'repassado'].includes(sale.status)) return sendJson(res, 400, { error: `só dá para reentregar uma venda já entregue (status atual: ${sale.status})` });
+        const listing = await db.getListingById(sale.listing_id);
+        if (!listing) return sendJson(res, 400, { error: 'anúncio da venda não encontrado' });
+        const delivered = await deliverReservedToBuyer(sale, parseListingPayload(listing));
+        if (delivered.error) return sendJson(res, 400, { error: delivered.error });
+        await db.logEvent(userId, 'rmt-sale-redeliver', { saleId: sale.id });
+        return sendJson(res, 200, { ok: true, saleId: sale.id, status: sale.status, redelivered: true });
+      }
       const next = { 'mark-paid': 'pago', 'mark-delivered': 'entregue', 'queue-payout': 'repasse_pendente', 'mark-payout': 'repassado', 'cancel': 'cancelado' }[saleAction[2]];
       if (!rmtPix.canTransition(sale.status, next)) return sendJson(res, 400, { error: `não dá para ir de "${sale.status}" para "${next}"`, status: sale.status });
       const body = await readBody(req);

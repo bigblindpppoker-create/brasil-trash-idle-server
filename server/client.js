@@ -99,6 +99,7 @@
       }).then(function () {
         saveInFlight = null;
         setSaveFail(null);
+        refreshDeliveredFromServer(); // aba aberta: mostra o que o RMT entregou
         return true;
       }).catch(function () {
         if (attempt >= 5) {
@@ -113,6 +114,50 @@
     }
     saveInFlight = attemptSave();
     return saveInFlight;
+  }
+  // M9b: depois de um save OK, puxa do servidor o que foi entregue
+  // por RMT enquanto a aba estava aberta — sem isso, quem comprou só
+  // veria o membro/item novo ao fechar e abrir o jogo (e o save velho
+  // da aba aberta apagaria a entrega antes disso; o servidor agora
+  // também protege, mas a aba viva precisa mostrar o que chegou).
+  // Só ADOTA o que o servidor tem a mais (recruta/item entregue);
+  // nunca sobrescreve nível, ouro, XP ou HP locais.
+  function refreshDeliveredFromServer() {
+    if (hydrating || typeof window.S === 'undefined' || !window.S || !window.S.fighter) return Promise.resolve(false);
+    return api('/api/save').then(function (r) {
+      if (!r.ok) return false;
+      return r.json().catch(function () { return null; });
+    }).then(function (d) {
+      var save = d && d.save;
+      if (!save || typeof window.S === 'undefined' || !window.S) return false;
+      var changed = false;
+      arr(save.recruits).forEach(function (r) {
+        if (!r || !r.id) return;
+        if (!arr(window.S.recruits).some(function (x) { return x && x.id === r.id; })) {
+          if (!Array.isArray(window.S.recruits)) window.S.recruits = [];
+          window.S.recruits.push({ id: r.id, name: r.name, level: r.level });
+          if (save.charState && save.charState[r.id]) {
+            if (!window.S.charState) window.S.charState = {};
+            window.S.charState[r.id] = save.charState[r.id];
+          }
+          changed = true;
+        }
+      });
+      arr(save.inventory).forEach(function (it) {
+        if (!it || !it.name) return;
+        if (!arr(window.S.inventory).some(function (x) { return x && x.name === it.name && x.bonus === it.bonus; })) {
+          if (!Array.isArray(window.S.inventory)) window.S.inventory = [];
+          window.S.inventory.push({ name: it.name, bonus: it.bonus });
+          changed = true;
+        }
+      });
+      if (changed) {
+        try { if (typeof window.renderTeam === 'function') window.renderTeam(); } catch (e) {}
+        try { if (typeof window.renderInventory === 'function') window.renderInventory(); } catch (e) {}
+        try { if (typeof window.updateHUD === 'function') window.updateHUD(); } catch (e) {}
+      }
+      return changed;
+    }).catch(function () { return false; });
   }
   // Aviso visível de falha de save (canto inferior direito; some no próximo save OK).
   var saveFailEl = null;

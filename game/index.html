@@ -3438,9 +3438,13 @@ function renderOwnerSalesPanel(){
       html += "<button class='btn' type='button' data-sale-action='mark-delivered' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar venda de " + escHtml(sale.name) + " como entregue'>Marcar como entregue</button>" +
         "<button class='btn small danger' type='button' data-sale-action='cancel' data-sale-id='" + escHtml(sale.id) + "' aria-label='Cancelar venda de " + escHtml(sale.name) + "'>Cancelar venda</button>";
     } else if(sale.status === "entregue"){
-      html += "<button class='btn' type='button' data-sale-action='queue-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Colocar venda de " + escHtml(sale.name) + " na fila de repasse'>Fila de repasse</button>";
+      html += "<button class='btn' type='button' data-sale-action='queue-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Colocar venda de " + escHtml(sale.name) + " na fila de repasse'>Fila de repasse</button>" +
+        "<button class='btn small' type='button' data-sale-action='redeliver' data-sale-id='" + escHtml(sale.id) + "' aria-label='Reentregar " + escHtml(sale.name) + " ao comprador'>↻ Reentregar ao comprador</button>";
     } else if(sale.status === "repasse_pendente"){
-      html += "<button class='btn' type='button' data-sale-action='mark-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar repasse da venda de " + escHtml(sale.name) + " como feito'>Marcar repasse como feito</button>";
+      html += "<button class='btn' type='button' data-sale-action='mark-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar repasse da venda de " + escHtml(sale.name) + " como feito'>Marcar repasse como feito</button>" +
+        "<button class='btn small' type='button' data-sale-action='redeliver' data-sale-id='" + escHtml(sale.id) + "' aria-label='Reentregar " + escHtml(sale.name) + " ao comprador'>↻ Reentregar ao comprador</button>";
+    } else if(sale.status === "repassado"){
+      html += "<button class='btn small' type='button' data-sale-action='redeliver' data-sale-id='" + escHtml(sale.id) + "' aria-label='Reentregar " + escHtml(sale.name) + " ao comprador'>↻ Reentregar ao comprador</button>";
     }
     html += "</div></div>";
   });
@@ -3457,6 +3461,7 @@ function renderOwnerSalesPanel(){
         "mark-delivered": "Entregar " + what + " para o comprador?",
         "queue-payout": "Colocar " + what + " na fila de repasse ao vendedor?",
         "mark-payout": "Confirmar que você já fez o Pix de repasse ao vendedor de " + what + " no app do banco?",
+        "redeliver": "Reentregar " + what + " para o comprador? Use se o membro/item não apareceu na conta dele mesmo com a venda marcada como entregue.",
         "cancel": "Cancelar " + what + "? O item/membro volta para o vendedor."
       }[action] || "Confirmar esta ação?";
       if(!window.confirm(msg)) return;
