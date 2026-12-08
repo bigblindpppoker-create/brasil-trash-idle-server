@@ -443,45 +443,16 @@ function validateSave(save, now) {
 // poções/revives que, vendidos, cubram a cura (regra do cliente).
 function postoHealCost(level) { return level <= POSTO_HEAL_FREE_UNTIL ? 0 : POSTO_HEAL_COST; }
 
-// --- NÍVEL DA MÁFIA (decisão do Lucas, 2026-12-08) ---
-// Nível da máfia = soma do XP TOTAL de todos os membros da equipe —
-// cada membro contribui com xpTotalForLevel(nível dele) + XP dentro do
-// nível atual. Só quem já foi a campo acumula XP além do nível de
-// entrada (fundador entra no Nv. 2, recruta no Nv. 10), então o total
-// reflete o farm da equipe inteira, não de um boneco só. O nível da
-// máfia é o nível cuja XP total o total atinge: o maior L com
-// xpTotalForLevel(L) <= totalXp (mesma curva dos personagens).
-// Quem está em campo usa S.level/S.xp do save (valores vivos); os
-// outros usam o charState guardado de cada um.
+// --- NÍVEL DA MÁFIA (correção do Lucas, 2026-12-08) ---
+// Nível da máfia É o nível do jogador — só mudou o nome. Não é soma
+// de XP de ninguém: é o nível do personagem em campo (save.level),
+// o mesmo nível que o painel, os cadeados dos mapas e a Boate já
+// usavam. A soma de XP de todos os personagens foi removida.
 const MAFIA_LEVEL_ANNOUNCE_MIN = 35;
-function mafiaTotalXp(save) {
-  if (!save || typeof save !== 'object') return 0;
-  const cs = (save.charState && typeof save.charState === 'object') ? save.charState : {};
-  const fieldId = save.fighter && save.fighter.id;
-  const ids = [];
-  if (save.starterId) ids.push(save.starterId);
-  (Array.isArray(save.recruits) ? save.recruits : []).forEach(r => { if (r && r.id && ids.indexOf(r.id) < 0) ids.push(r.id); });
-  let total = 0;
-  ids.forEach(id => {
-    let lvl, xp;
-    if (id === fieldId && Number.isInteger(save.level)) {
-      lvl = save.level;
-      xp = Number.isInteger(save.xp) ? save.xp : 0;
-    } else {
-      const st = cs[id] || {};
-      lvl = Number.isInteger(st.level) ? st.level : (id === save.starterId ? 2 : BOATE_RECRUIT_LEVEL);
-      xp = Number.isInteger(st.xp) ? st.xp : 0;
-    }
-    total += xpTotalForLevel(lvl) + xp;
-  });
-  return total;
+function mafiaLevel(save) {
+  if (!save || typeof save !== 'object') return 2;
+  return Number.isInteger(save.level) ? save.level : 2;
 }
-function mafiaLevelFromTotalXp(totalXp) {
-  let L = 1;
-  while (L < MAX_LEVEL && xpTotalForLevel(L + 1) <= (totalXp || 0)) L++;
-  return L;
-}
-function mafiaLevel(save) { return mafiaLevelFromTotalXp(mafiaTotalXp(save)); }
 // Total de personagens do jogador: fundador + equipe + bolsa.
 // A equipe trava em 5 (fundador + 4) — quem entra com a equipe cheia
 // vai pra bolsa (save.reserve) e não ocupa slot na esquerda.
@@ -507,7 +478,7 @@ function canAnnounceRmt(save, kind) {
   if (ml < MAFIA_LEVEL_ANNOUNCE_MIN) missing.push('nível da máfia ' + ml + ' (precisa do Nv. ' + MAFIA_LEVEL_ANNOUNCE_MIN + ')');
   if (teamSize < 5) missing.push('equipe incompleta (' + teamSize + '/5)');
   if (kind === 'member' && owned < 6) missing.push('só ' + owned + ' personagens no total (precisa de 6: equipe 5 + 1 na bolsa)');
-  return { ok: missing.length === 0, mafiaLevel: ml, mafiaTotalXp: mafiaTotalXp(save), teamSize, totalOwned: owned, missing };
+  return { ok: missing.length === 0, mafiaLevel: ml, teamSize, totalOwned: owned, missing };
 }
 
 // Sorteios autoritativos (o servidor rola; o cliente só mostra o resultado).
@@ -569,6 +540,6 @@ module.exports = {
   UNEQUIP_COST, DEATH_GOLD_LOSS_PCT, VIP_PRICE, VIP_TRIAL_MS, RMT_PRICE_CAP,
   SHOP_BUFFS, SHOP_BUFF_IDS, shopBuffDurationsMs, vipActive, vipPaidOrTrial, VIP_FREE_FOR_ALL, buffActiveIn, pruneBuffs,
   validateSave, postoHealCost,
-  MAFIA_LEVEL_ANNOUNCE_MIN, mafiaTotalXp, mafiaLevelFromTotalXp, mafiaLevel, canAnnounceRmt, totalOwned,
+  MAFIA_LEVEL_ANNOUNCE_MIN, mafiaLevel, canAnnounceRmt, totalOwned,
   rollDrop, rollRecruit, canEnterBoate,
 };

@@ -341,9 +341,11 @@ function baseSave(over = {}) {
   }));
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'item equipado não anuncia');
-  // Membro em campo.
+  // Membro em campo. (Nível da máfia = nível do jogador em campo:
+  // precisa estar Nv. 35 pra passar do gate do RMT e chegar na
+  // checagem de "membro em campo" — com Nv. 10 o gate barra antes.)
   await saveAs(seller.cookie, baseSave({
-    level: 10, xp: 0, fighter: { id: 'daniel' },
+    level: 35, xp: 0, fighter: { id: 'daniel' },
     recruits: [{ id: 'daniel', level: 10 }, { id: 'paulao', level: 10 }, { id: 'ana', level: 10 }, { id: 'roberto', level: 10 }],
     reserve: [{ id: 'juca', level: 10 }],
     charState: {

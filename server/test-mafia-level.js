@@ -1,8 +1,11 @@
 // test-mafia-level.js — Nível da máfia e regra de anúncio do RMT
-// (decisão do Lucas, 2026-12-08):
-//   Nível da máfia = soma do XP TOTAL de todos os membros da equipe
-//   (xpTotalForLevel(nível) + XP dentro do nível de cada um — só quem
-//   já foi a campo acumula XP além do nível de entrada).
+// (correção do Lucas, 2026-12-08):
+//   Nível da máfia É o nível do jogador — só mudou o nome. Não é
+//   soma de XP de ninguém: é o nível do personagem em campo
+//   (save.level / S.level), o mesmo que o painel, os cadeados dos
+//   mapas e a Boate já usavam. O painel do jogador mostra
+//   "Nível da Máfia N" e o campo de nome na criação é
+//   "Escolha o NOME DA SUA MÁFIA".
 //   Para ANUNCIAR no RMT precisa: (a) máfia Nv. 35+, (b) equipe
 //   fechada com 5 bonecos (fundador + 4). Para anunciar um MEMBRO
 //   precisa ainda (c) de 6 personagens no total — equipe 5 + 1 na
@@ -11,10 +14,10 @@
 //   A bolsa é onde fica quem entra com a equipe cheia (5/5) — na
 //   Boate, na entrega do RMT ou no cancelamento — sem ocupar slot na
 //   esquerda. A compra não tem essa regra.
-// Casos: máfia Nv. 34 não anuncia; Nv. 35 com equipe completa + extra
-// anuncia item; membro com 5 no total não anuncia; com 6 anuncia;
-// Boate com equipe cheia manda o recruta pra bolsa; entrega com
-// equipe cheia vai pra bolsa.
+// Casos: jogador Nv. 34 não anuncia (mesmo com equipe forte);
+// Nv. 35 com equipe completa + extra anuncia item; membro com 5 no
+// total não anuncia; com 6 anuncia; Boate com equipe cheia manda o
+// recruta pra bolsa; entrega com equipe cheia vai pra bolsa.
 // Rodar: node test-mafia-level.js
 'use strict';
 const assert = require('assert');
@@ -32,10 +35,10 @@ delete process.env.RMT_OWNER_USER_ID;
 
 const rules = require('./gameRules');
 
-// ---- 1. Cálculo do nível da máfia (servidor) ----
-// Fundador Nv. 20 (98.800 XP) + 4 recrutas Nv. 10 (9.300 cada) = 136.000
-// -> nível da máfia 22 (xpTotal(22)=135.100 <= 136.000 < xpTotal(23)=156.200).
-const saveLvl22 = {
+// ---- 1. Nível da máfia = nível do jogador (servidor) ----
+// Fundador Nv. 20 em campo + 4 recrutas Nv. 10: a máfia é Nv. 20 —
+// o XP dos outros não soma mais nada.
+const saveLvl20 = {
   starterId: 'lucas', level: 20, xp: 0, fighter: { id: 'lucas' },
   recruits: [
     { id: 'daniel', name: 'Daniel', level: 10 },
@@ -49,40 +52,31 @@ const saveLvl22 = {
     ana: { level: 10, xp: 0 }, roberto: { level: 10, xp: 0 },
   },
 };
-assert.strictEqual(rules.mafiaTotalXp(saveLvl22), 98800 + 4 * 9300, 'soma do XP total da equipe');
-assert.strictEqual(rules.mafiaLevel(saveLvl22), 22, 'nível da máfia 22 com fundador Nv. 20 + 4 recrutas Nv. 10');
+assert.strictEqual(rules.mafiaLevel(saveLvl20), 20, 'nível da máfia = nível do jogador em campo (20), sem somar a equipe');
+assert.strictEqual(typeof rules.mafiaTotalXp, 'undefined', 'soma de XP da máfia foi removida');
+assert.strictEqual(typeof rules.mafiaLevelFromTotalXp, 'undefined', 'conversão XP->nível da máfia foi removida');
 
-// Fundador Nv. 35 sozinho: 601.800 XP -> máfia Nv. 35 exato.
-const saveLvl35Solo = {
-  starterId: 'lucas', level: 35, xp: 0, fighter: { id: 'lucas' },
-  recruits: [], charState: { lucas: { level: 35, xp: 0 } },
-};
-assert.strictEqual(rules.mafiaTotalXp(saveLvl35Solo), 601800, 'XP total do fundador Nv. 35');
-assert.strictEqual(rules.mafiaLevel(saveLvl35Solo), 35, 'fundador Nv. 35 sozinho já é máfia Nv. 35');
-
-// Fundador Nv. 2 sem recruta: 100 XP -> máfia Nv. 2.
-assert.strictEqual(rules.mafiaLevel({ starterId: 'lucas', level: 2, xp: 0, fighter: { id: 'lucas' }, recruits: [], charState: { lucas: { level: 2, xp: 0 } } }), 2, 'início do jogo: máfia Nv. 2');
-
-// Quem está em campo vale o S.level/S.xp vivos, não o charState velho:
-// recruta Daniel em campo no Nv. 15 com 100 XP (charState ainda diz Nv. 10)
-// + fundador Nv. 20 no banco -> 37.900 + 98.800 = 136.700 -> máfia Nv. 22.
+// Recruta em campo no Nv. 15: a máfia é Nv. 15 (nível de quem está em campo).
 const saveFieldRecruit = {
   starterId: 'lucas', level: 15, xp: 100, fighter: { id: 'daniel' },
   recruits: [{ id: 'daniel', name: 'Daniel', level: 10 }],
   charState: { lucas: { level: 20, xp: 0 }, daniel: { level: 10, xp: 0 } },
 };
-assert.strictEqual(rules.mafiaTotalXp(saveFieldRecruit), 37900 + 98800, 'em campo vale o nível/XP vivos');
-assert.strictEqual(rules.mafiaLevel(saveFieldRecruit), 22, 'nível da máfia com recruta em campo');
+assert.strictEqual(rules.mafiaLevel(saveFieldRecruit), 15, 'nível da máfia segue quem está em campo');
+
+// Fundador Nv. 2 sem recruta: máfia Nv. 2.
+assert.strictEqual(rules.mafiaLevel({ starterId: 'lucas', level: 2, xp: 0, fighter: { id: 'lucas' }, recruits: [], charState: { lucas: { level: 2, xp: 0 } } }), 2, 'início do jogo: máfia Nv. 2');
 
 // ---- 2. Regra de anúncio (servidor, pura) ----
-const gate34 = rules.canAnnounceRmt(saveLvl22, 'item');
-assert.strictEqual(gate34.ok, false, 'máfia Nv. 22 não anuncia');
-assert.strictEqual(gate34.mafiaLevel, 22, 'gate devolve o nível da máfia');
-assert.ok(gate34.missing.join(' ').includes('Nv. 35'), 'gate explica o que falta (Nv. 35)');
+const gate20 = rules.canAnnounceRmt(saveLvl20, 'item');
+assert.strictEqual(gate20.ok, false, 'máfia Nv. 20 não anuncia');
+assert.strictEqual(gate20.mafiaLevel, 20, 'gate devolve o nível da máfia');
+assert.ok(gate20.missing.join(' ').includes('Nv. 35'), 'gate explica o que falta (Nv. 35)');
+assert.strictEqual('mafiaTotalXp' in gate20, false, 'gate não devolve mais XP total da máfia');
 
-const saveFull35 = JSON.parse(JSON.stringify(saveLvl22));
+const saveFull35 = JSON.parse(JSON.stringify(saveLvl20));
 saveFull35.level = 35; saveFull35.charState.lucas = { level: 35, xp: 0 };
-assert.strictEqual(rules.mafiaLevel(saveFull35), 35, 'fundador Nv. 35 + 4 recrutas Nv. 10 é máfia Nv. 35');
+assert.strictEqual(rules.mafiaLevel(saveFull35), 35, 'jogador Nv. 35 é máfia Nv. 35');
 assert.strictEqual(rules.canAnnounceRmt(saveFull35, 'item').ok, true, 'item: máfia 35 + equipe 5 anuncia');
 assert.strictEqual(rules.canAnnounceRmt(saveFull35, 'member').ok, false, 'membro: só 5 no total não anuncia — falta o 6º na bolsa');
 assert.ok(rules.canAnnounceRmt(saveFull35, 'member').missing.join(' ').includes('6'), 'gate explica que precisa de 6 no total');
@@ -132,9 +126,9 @@ vm.createContext(ctx);
 vm.runInContext(html.slice(start, end), ctx);
 const clientMafiaLevel = () => vm.runInContext('mafiaLevel()', ctx);
 const clientGate = (kind) => vm.runInContext(`rmtAnnounceGate(${JSON.stringify(kind)})`, ctx);
-ctx.S = JSON.parse(JSON.stringify(saveLvl22));
+ctx.S = JSON.parse(JSON.stringify(saveLvl20));
 ctx.S.fighter = { id: 'lucas' };
-assert.strictEqual(clientMafiaLevel(), 22, 'cliente: máfia Nv. 22 igual ao servidor');
+assert.strictEqual(clientMafiaLevel(), 20, 'cliente: máfia Nv. 20 = nível do jogador, sem somar a equipe');
 assert.ok(clientGate('item').join(' ').includes('Nv. 35'), 'cliente: gate barra abaixo de 35');
 ctx.S = JSON.parse(JSON.stringify(saveFull35));
 ctx.S.fighter = { id: 'lucas' };
@@ -143,10 +137,17 @@ assert.strictEqual(clientGate('item').length, 0, 'cliente: item com máfia 35 + 
 assert.ok(clientGate('member').join(' ').includes('6'), 'cliente: membro com só 5 no total é barrado (falta o 6º)');
 ctx.S.reserve = [{ id: 'juca', name: 'Juca', level: 10 }];
 assert.strictEqual(clientGate('member').length, 0, 'cliente: membro com 6 no total (1 na bolsa) passa');
+// Trocar quem está em campo muda o nível da máfia junto.
+ctx.S = JSON.parse(JSON.stringify(saveFieldRecruit));
+ctx.S.fighter = { id: 'daniel' };
+assert.strictEqual(clientMafiaLevel(), 15, 'cliente: com recruta Nv. 15 em campo, a máfia é Nv. 15');
 
-// ---- 4. Painel do jogador mostra o nível da máfia ----
-assert(html.includes('Nível da Máfia'), 'painel do jogador deveria mostrar o nível da máfia');
-assert(html.includes('mafiaLevel()'), 'updateHUD deveria usar mafiaLevel()');
+// ---- 4. Painel do jogador e tela de criação ----
+assert(html.includes('Nível da Máfia <b id="stLevel">'), 'painel do jogador deveria rotular o nível como Nível da Máfia');
+assert(html.includes('Escolha o NOME DA SUA MÁFIA'), 'campo de nome na criação deveria ser "Escolha o NOME DA SUA MÁFIA"');
+assert(!html.includes('XP da máfia'), 'não deve mais haver status "XP da máfia" no jogo');
+assert(!html.includes('mafiaTotalXp'), 'soma de XP da máfia não deve mais existir no cliente');
+assert(html.includes('mafiaLevel()'), 'updateHUD/gate deveriam usar mafiaLevel()');
 
 // ---- 5. Bloqueio de verdade no /api/rmt/announce (HTTP) ----
 (async () => {
@@ -186,28 +187,28 @@ assert(html.includes('mafiaLevel()'), 'updateHUD deveria usar mafiaLevel()');
     body: JSON.stringify({ kind, name, memberId: memberId || null, pricePix: 100, sellerPixKey: 'vendedor@pix.com' }),
   });
 
-  // A. Máfia Nv. 34 (fundador 34 + 4 recrutas Nv. 10 = 586.100 XP): não anuncia.
+  // A. Jogador Nv. 34 (equipe completa): não anuncia — o nível é o dele, não a soma.
   const seller34 = await login('Vendedor34');
   const save34 = fullTeam(34);
   save34.inventory = [{ name: 'Soco Inglês', bonus: 15 }];
   let t = await call(seller34.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: save34 }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await announce(seller34.cookie, 'item', 'Soco Inglês');
-  assert.strictEqual(t.s, 403, 'máfia Nv. 34 deveria ser barrada: ' + JSON.stringify(t));
+  assert.strictEqual(t.s, 403, 'jogador Nv. 34 deveria ser barrado: ' + JSON.stringify(t));
   assert.strictEqual(t.b.mafiaLevel, 34, 'resposta traz o nível da máfia');
   assert.ok(String(t.b.error).includes('Nv. 35'), 'resposta explica o que falta: ' + JSON.stringify(t.b));
 
-  // B. Máfia Nv. 35 com equipe completa + item extra na mochila: anuncia.
+  // B. Jogador Nv. 35 com equipe completa + item extra na mochila: anuncia.
   const seller35 = await login('Vendedor35');
   const save35 = fullTeam(35);
   save35.inventory = [{ name: 'Soco Inglês', bonus: 15 }];
   t = await call(seller35.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: save35 }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await announce(seller35.cookie, 'item', 'Soco Inglês');
-  assert.strictEqual(t.s, 200, 'máfia Nv. 35 + equipe 5 + item extra deveria anunciar: ' + JSON.stringify(t));
+  assert.strictEqual(t.s, 200, 'jogador Nv. 35 + equipe 5 + item extra deveria anunciar: ' + JSON.stringify(t));
   assert.ok(t.b.id, 'anúncio criado com id');
 
-  // C. Mesmo vendedor (máfia 35, equipe 5, só 5 no total): membro
+  // C. Mesmo vendedor (jogador 35, equipe 5, só 5 no total): membro
   // NÃO anuncia — falta o 6º na bolsa.
   t = await announce(seller35.cookie, 'member', 'Daniel', 'daniel');
   assert.strictEqual(t.s, 403, 'membro com só 5 no total deveria ser barrado: ' + JSON.stringify(t));
@@ -223,14 +224,14 @@ assert(html.includes('mafiaLevel()'), 'updateHUD deveria usar mafiaLevel()');
   t = await call(seller6.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: save6 }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await announce(seller6.cookie, 'member', 'Juca', 'juca');
-  assert.strictEqual(t.s, 200, 'membro da bolsa com máfia 35 + 6 no total deveria anunciar: ' + JSON.stringify(t));
+  assert.strictEqual(t.s, 200, 'membro da bolsa com jogador 35 + 6 no total deveria anunciar: ' + JSON.stringify(t));
   assert.ok(t.b.id, 'anúncio de membro da bolsa criado com id');
   const listingJuca = t.b.id;
   const save6After = await db.getSave(await db.userIdForToken(seller6.cookie.split('=')[1]));
   assert.strictEqual((save6After.reserve || []).length, 0, 'anunciar tira o membro da bolsa');
   assert.strictEqual(save6After.recruits.length, 4, 'anunciar da bolsa não mexe na equipe (continua 5)');
 
-  // D. Equipe incompleta (fundador Nv. 35, só 2 recrutas): não anuncia.
+  // D. Equipe incompleta (jogador Nv. 35, só 2 recrutas): não anuncia.
   const sellerInc = await login('VendedorInc');
   const saveInc = fullTeam(35);
   saveInc.recruits = saveInc.recruits.slice(0, 2);
@@ -242,7 +243,7 @@ assert(html.includes('mafiaLevel()'), 'updateHUD deveria usar mafiaLevel()');
   assert.strictEqual(t.s, 403, 'equipe incompleta deveria ser barrada: ' + JSON.stringify(t));
   assert.ok(String(t.b.error).includes('3/5'), 'resposta explica a equipe 3/5: ' + JSON.stringify(t.b));
 
-  // E. Sem extra: equipe completa + máfia 35, mochila vazia — anunciar item falha.
+  // E. Sem extra: equipe completa + jogador 35, mochila vazia — anunciar item falha.
   const sellerNoExtra = await login('VendedorNoExtra');
   const saveNoExtra = fullTeam(35);
   t = await call(sellerNoExtra.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: saveNoExtra }) });

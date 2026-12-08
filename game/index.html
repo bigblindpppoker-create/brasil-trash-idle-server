@@ -841,7 +841,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 <section class="screen hidden" id="chooseScreen" style="justify-content:flex-start;padding-top:34px">
   <div class="pixelfont" style="font-size:clamp(14px,3vw,20px);line-height:1.7">ESCOLHA SEU LUTADOR</div>
   <div class="namebox">
-    <label for="driverNameInput">Crie o NOME DA MÁFIA <span class="req" aria-hidden="true">*</span></label>
+    <label for="driverNameInput">Escolha o NOME DA SUA MÁFIA <span class="req" aria-hidden="true">*</span></label>
     <input id="driverNameInput" type="text" maxlength="24" minlength="2" autocomplete="off" placeholder="Nome da máfia…" required aria-required="true" aria-describedby="nameWarn">
     <p>É por ele que as ruas vão te conhecer — fica no painel do jogador, do lado do mapa.</p>
     <p class="warn hidden" id="nameWarn" role="alert">Crie o nome da máfia (mínimo 2 letras) pra liberar a escolha do lutador.</p>
@@ -1307,7 +1307,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           <div class="p-avatar" id="pAvatar" role="img" aria-label="Bandeira do Brasil em pixel art"><svg viewBox="0 0 32 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="32" height="24" fill="#009739"/><rect x="14" y="2" width="4" height="2" fill="#FFDF00"/><rect x="11" y="4" width="10" height="2" fill="#FFDF00"/><rect x="8" y="6" width="16" height="2" fill="#FFDF00"/><rect x="5" y="8" width="22" height="2" fill="#FFDF00"/><rect x="2" y="10" width="28" height="4" fill="#FFDF00"/><rect x="5" y="14" width="22" height="2" fill="#FFDF00"/><rect x="8" y="16" width="16" height="2" fill="#FFDF00"/><rect x="11" y="18" width="10" height="2" fill="#FFDF00"/><rect x="14" y="20" width="4" height="2" fill="#FFDF00"/><rect x="13" y="7" width="6" height="1" fill="#002776"/><rect x="12" y="8" width="8" height="1" fill="#002776"/><rect x="11" y="9" width="10" height="6" fill="#002776"/><rect x="12" y="15" width="8" height="1" fill="#002776"/><rect x="13" y="16" width="6" height="1" fill="#002776"/><rect x="18" y="11" width="3" height="1" fill="#ffffff"/><rect x="11" y="12" width="10" height="1" fill="#ffffff"/><rect x="11" y="13" width="3" height="1" fill="#ffffff"/><rect x="14" y="9" width="1" height="1" fill="#ffffff"/><rect x="18" y="10" width="1" height="1" fill="#ffffff"/><rect x="15" y="14" width="1" height="1" fill="#ffffff"/><rect x="17" y="15" width="1" height="1" fill="#ffffff"/></svg></div>
           <div class="p-id">
             <div class="p-name" id="stName">—</div>
-            <div class="p-sub">Nv. <b id="stLevel">2</b> · <span id="stVip">☆ Sem VIP</span></div>
+            <div class="p-sub">Nível da Máfia <b id="stLevel">2</b> · <span id="stVip">☆ Sem VIP</span></div>
           </div>
         </div>
         <div class="p-xp">
@@ -2368,25 +2368,16 @@ function xpTotalForLevel(L){
 function xpNeededForLevel(L){ return xpTotalForLevel(L + 1) - xpTotalForLevel(L); }
 function xpNext(){ return xpNeededForLevel(S.level); }
 function totalXpAccumulated(){ return xpTotalForLevel(S.level) + S.xp; }
-/* ===== NÍVEL DA MÁFIA (decisão do Lucas, 2026-12-08) =====
-   Nível da máfia = soma do XP TOTAL de todos os membros da equipe —
-   cada um contribui com xpTotalForLevel(nível dele) + XP dentro do
-   nível. Só quem já foi a campo acumula XP além do nível de entrada
-   (fundador Nv. 2, recruta Nv. 10), então o total é o farm da equipe
-   inteira. O nível é o maior L com xpTotalForLevel(L) <= total.
+/* ===== NÍVEL DA MÁFIA (correção do Lucas, 2026-12-08) =====
+   Nível da máfia É o nível do jogador — só mudou o nome. Não é soma
+   de XP de ninguém: é o nível do personagem em campo (S.level), o
+   mesmo que o painel, os cadeados dos mapas e a Boate já usavam.
    Para ANUNCIAR no RMT precisa: máfia Nv. 35+ e equipe fechada com 5.
    Membro ainda precisa de 6 personagens no total (equipe 5 + 1 na
    bolsa): depois de vender o 6º, sobram 5; pra vender de novo precisa
    ganhar +1 na Boate. Item só precisa de máfia 35+ e equipe 5.
    A compra não tem essa regra. */
-function memberTotalXp(id){
-  var lvl = memberLevel(id);
-  var xp = (S.fighter && S.fighter.id === id) ? (S.xp || 0) : ((S.charState && S.charState[id] && S.charState[id].xp) || 0);
-  return xpTotalForLevel(lvl) + xp;
-}
-function mafiaTotalXp(){ var t = 0; teamMemberIds().forEach(function(id){ t += memberTotalXp(id); }); return t; }
-function mafiaLevelFromTotalXp(total){ var L = 1; while(L < 1000 && xpTotalForLevel(L + 1) <= (total || 0)) L++; return L; }
-function mafiaLevel(){ return mafiaLevelFromTotalXp(mafiaTotalXp()); }
+function mafiaLevel(){ return (typeof S !== "undefined" && Number.isInteger(S.level)) ? S.level : 2; }
 /* total de personagens do jogador: equipe (fundador + recrutas) + bolsa */
 function totalOwned(){ return teamSize() + ((S.reserve || []).length); }
 function rmtAnnounceGate(kind){
@@ -7400,8 +7391,7 @@ function updateHUD(){
      número sobe sozinho — quando a sorte não vem, a próxima vez fica
      mais perto. */
   var pityNote = (S.sinceDrop || 0) >= DROP_PITY_STEP ? " · pity ativo: chance dobrada" : "";
-  var ml = mafiaLevel(), mTotal = mafiaTotalXp(), mNext = xpTotalForLevel(ml + 1) - mTotal;
-  $("sessionInfo").innerHTML = "Tempo de farm: "+mins+" min<br>Saques desde o último drop: <b>"+S.sinceDrop.toLocaleString("pt-BR")+"</b> · chance do drop agora: <b>1 em "+chanceDen(dropChanceNow())+"</b>"+pityNote+"<br>🎟 Tickets da Boate: <b>"+boateTickets()+"</b><br>Dano total: <b>"+totalDmg()+"</b><br>🏰 Nível da Máfia: <b>"+ml+"</b> · XP da máfia: <b>"+mTotal.toLocaleString("pt-BR")+"</b> · faltam <b>"+mNext.toLocaleString("pt-BR")+"</b> XP pro Nv. "+(ml+1) + buffLines;
+  $("sessionInfo").innerHTML = "Tempo de farm: "+mins+" min<br>Saques desde o último drop: <b>"+S.sinceDrop.toLocaleString("pt-BR")+"</b> · chance do drop agora: <b>1 em "+chanceDen(dropChanceNow())+"</b>"+pityNote+"<br>🎟 Tickets da Boate: <b>"+boateTickets()+"</b><br>Dano total: <b>"+totalDmg()+"</b>" + buffLines;
 }
 /* ---------- CADEADO DOS MAPAS — bloqueio por nível de jogador ----------
    TODO mapa tem um nível exigido, que é o nível do próprio mapa: mapas
