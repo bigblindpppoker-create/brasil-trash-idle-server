@@ -680,6 +680,9 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .registry-stats b{color:var(--gold)}
 /* grade compacta do Bestiário: cartões bem menores, só ícone em cima e nome embaixo — o resto fica na ficha */
 .registry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+/* sombra de personagem não possuído: silhueta preta, sem revelar a arte */
+.char-shadow{filter:brightness(0) saturate(0)!important}
+#fichaCanvas.char-shadow{filter:brightness(0)!important}
 .member-card{background:#2b1e35;border:2px solid #7e57c2;box-shadow:3px 3px 0 #000,inset 0 0 0 2px #150d1d;border-radius:4px;padding:7px 5px 8px;text-align:center}
 .member-icon-wrap{background:#000;border:2px solid #150d1d;outline:2px solid #4a3266;height:62px;display:flex;align-items:center;justify-content:center;padding:4px;margin-bottom:6px}
 .member-icon-wrap img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:transparent}
@@ -2551,7 +2554,7 @@ function renderRegistry(){
     card.type = "button";
     card.className = "member-card";
     card.setAttribute("aria-label", "Ver a ficha de " + f.name);
-    card.innerHTML = '<div class="member-icon-wrap"><img class="pixel" src="'+f.img+'" alt="'+f.name+' — fundador da máfia em pixel art"></div>' +
+    card.innerHTML = '<div class="member-icon-wrap"><img class="pixel'+(isOwnedFighter(f.id) ? '' : ' char-shadow')+'" src="'+f.img+'" alt="'+f.name+' — fundador da máfia em pixel art"></div>' +
       '<h3 class="member-name">'+f.name.toUpperCase()+'</h3>';
     card.addEventListener("click", function(){ openFicha(f, idx); });
     box.appendChild(card);
@@ -2568,7 +2571,7 @@ function renderRegistry(){
       card.type = "button";
       card.className = "member-card";
       card.setAttribute("aria-label", "Ver a ficha de " + c.name);
-      card.innerHTML = '<div class="member-icon-wrap"><img class="pixel" src="'+c.img+'" alt="'+c.name+' — membro da máfia em pixel art"></div>' +
+      card.innerHTML = '<div class="member-icon-wrap"><img class="pixel'+(recruitAlreadyIn(c.id) ? '' : ' char-shadow')+'" src="'+c.img+'" alt="'+c.name+' — membro da máfia em pixel art"></div>' +
         '<h3 class="member-name">'+c.name.toUpperCase()+'</h3>';
       card.addEventListener("click", function(){ openFicha(recruitAsFighter(c), idx); });
       box2.appendChild(card);
@@ -3783,7 +3786,7 @@ function renderBoateCandidates(){
       var owned = recruitAlreadyIn(c.id);
       var card = document.createElement("div");
       card.className = "boate-cand rar-border-" + rk;
-      card.innerHTML = '<img class="pixel" src="'+c.img+'" alt="'+c.name+', '+c.role+' — membro que pode entrar pra máfia, em pixel art macabra">' +
+      card.innerHTML = '<img class="pixel'+(owned ? '' : ' char-shadow')+'" src="'+c.img+'" alt="'+c.name+', '+c.role+' — membro que pode entrar pra máfia, em pixel art macabra">' +
         '<span class="cand-name">'+c.name+'</span>' +
         '<span class="cand-role">'+c.role+'</span>' +
         '<span class="cand-chance chance-'+rk+'">'+rar.label+' · '+rar.chanceLabel+'</span>' +
@@ -3828,8 +3831,23 @@ function renderBoate(){
   S.recruits.forEach(function(r){
     var row = document.createElement("div");
     row.className = "boate-recruit-row";
-    var rar = CARAVANA_RARITIES[r.rarity];
-    row.innerHTML = '<img class="pixel" src="'+r.img+'" alt=""><div style="flex:1;min-width:0"><b>'+r.name+'</b>'+(r.role ? ' · '+r.role : '')+(rar ? ' · <span class="rar-'+r.rarity+'"><b>'+rar.label+'</b></span>' : '')+' · Nv. '+memberLevel(r.id)+(r.combat ? '<br><small style="color:#d8b4fe">'+(r.combat === "ranged" ? "🎯 Ranged" : "⚔ Melee")+' — '+(r.weapon || "")+'</small>' : '')+'</div><span class="team-tag">NA EQUIPE</span>';
+    /* Ícone e dados do membro resolvidos SEMPRE pelo catálogo
+       (CARAVANA_RECRUITS), nunca só pelo registro da equipe: o
+       registro que vem do servidor é mínimo ({id, name, level}) —
+       hydrate() e a entrega RMT não trazem img, role, raridade,
+       combat nem weapon — e sem o catálogo o <img> saía com
+       src="undefined" (ícone quebrado) e a linha perdia os dados.
+       Caso real: o Paulão da Larissa, comprado via RMT em
+       2026-12-08, aparecia com o ícone zuado na Boate. Mesmo padrão
+       do rmtMemberImg (bug da miniatura, 2026-12-07). */
+    var cat = (typeof recruitById === "function") ? (recruitById(r.id) || {}) : {};
+    var rImg = r.img || cat.img || "";
+    var rRole = r.role || cat.role || "";
+    var rRarity = r.rarity || cat.rarity || "";
+    var rar = CARAVANA_RARITIES[rRarity];
+    var rCombat = r.combat || cat.combat || "";
+    var rWeapon = r.weapon || cat.weapon || "";
+    row.innerHTML = (rImg ? '<img class="pixel" src="'+rImg+'" alt="">' : '')+'<div style="flex:1;min-width:0"><b>'+r.name+'</b>'+(rRole ? ' · '+rRole : '')+(rar ? ' · <span class="rar-'+rRarity+'"><b>'+rar.label+'</b></span>' : '')+' · Nv. '+memberLevel(r.id)+(rCombat ? '<br><small style="color:#d8b4fe">'+(rCombat === "ranged" ? "🎯 Ranged" : "⚔ Melee")+' — '+(rWeapon || "")+'</small>' : '')+'</div><span class="team-tag">NA EQUIPE</span>';
     box.appendChild(row);
   });
 }
@@ -4750,6 +4768,7 @@ function openFicha(f, idx){
     fichaDefRow(fichaEffDef, fichaLvl) +
     (fichaEffDef != null ? fichaDefNoteHTML(fichaEffDef, fichaLvl) : "") +
     fichaRollHTML(f);
+  var fc = $("fichaCanvas"); if(fc) fc.classList.toggle("char-shadow", !isOwnedFighter(f.id));
   var d = $("fichaDialog");
   if(!d.open) d.showModal();
   startFichaAnim(f);
@@ -5403,6 +5422,8 @@ var CARAVANA_RECRUITS = [
 ];
 function recruitById(id){ for(var i=0;i<CARAVANA_RECRUITS.length;i++){ if(CARAVANA_RECRUITS[i].id === id) return CARAVANA_RECRUITS[i]; } return null; }
 function recruitAlreadyIn(id){ return (S.recruits || []).some(function(r){ return r.id === id || r.name === (recruitById(id) || {}).name; }); }
+/* personagem jogável já possuído? fundador em campo ou recruta na equipe */
+function isOwnedFighter(id){ if(S.fighter && S.fighter.id === id) return true; return recruitAlreadyIn(id); }
 function combatLabel(ch){ return ch.combat === "ranged" ? "🎯 RANGED — " + ch.weapon + " (de longe)" : "⚔ MELEE — " + ch.weapon + " (de perto)"; }
 function teamSize(){ return (S.fighter ? 1 : 0) + ((S.recruits && S.recruits.length) || 0); }
 
