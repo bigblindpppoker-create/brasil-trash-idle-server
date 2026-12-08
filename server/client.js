@@ -217,7 +217,7 @@
   function loadSave(attempt) {
     attempt = attempt || 1;
     return api('/api/save').then(function (r) {
-      if (r.ok) return r.json().then(function (d) { return { ok: true, save: d && d.save ? d.save : null }; });
+      if (r.ok) return r.json().then(function (d) { return { ok: true, save: d && d.save ? d.save : null, userId: d && d.userId, email: d && d.email }; });
       // M10: 502/503/504 (Render Free acordando) retentam como erro de
       // rede — antes, só o .catch retentava e um 502 caía no login.
       if ((r.status === 502 || r.status === 503 || r.status === 504) && attempt < 6) {
@@ -368,6 +368,12 @@
         if (res.ok && window.S) { window.S.vip = true; window.S.vipTrialUntil = d.vipTrialUntil; }
         return d;
       });
+    },
+    // Quem sou eu: id + e-mail do jogador logado (só ele vê) — o Lucas
+    // não sabia o id dele no jogo para colar no Render; o jogo mostra
+    // "Seu ID" no painel do jogador a partir daqui.
+    me: function () {
+      return api('/api/me').then(function (r) { return r.json().catch(function () { return {}; }); });
     },
     // Painel do dono (só no Shop, só se /api/owner/status disser que
     // quem está logado é o dono): lista os jogadores que já logaram
@@ -530,6 +536,19 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     removeTestButtons();
+    // Mostra o próprio id + e-mail no painel do jogador (só ele vê):
+    // vem junto na resposta do /api/save (sem fetch extra — um fetch a
+    // mais aqui quebrava a contagem de tentativas do loadSave nos
+    // testes). É o que o dono cola em RMT_OWNER_USER_ID no Render para
+    // o painel de conceder VIP aparecer no Shop.
+    function fillMyId(userId, email) {
+      if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return;
+      var el = document.getElementById('myIdInfo');
+      if (!el || !userId) return;
+      window.__myId = userId;
+      el.textContent = 'Seu ID: ' + userId + (email ? ' · ' + email : ' · e-mail não salvo — logue de novo');
+      el.title = 'Copie o ID ou o e-mail e cole em RMT_OWNER_USER_ID no Render';
+    }
     // Se o callback do Google falhou, o servidor volta para
     // /?login=erro — mostra o aviso se não houver sessão válida.
     var loginFailed = ((window.location && window.location.search) || '').indexOf('login=erro') >= 0;
@@ -541,6 +560,7 @@
     setLoginStatus('Carregando sua máfia...');
     loadSave().then(function (data) {
       hydrating = false;
+      if (data && data.ok) fillMyId(data.userId, data.email);
       var save = data && data.save;
       if (save && save.starterId) {
         try { hydrate(save); } catch (e) { hydrated = false; }

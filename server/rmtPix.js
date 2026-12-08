@@ -68,12 +68,26 @@ function canTransition(from, to) {
 // no Render como RMT_OWNER_USER_ID. Sem ele, ninguém é dono e o painel
 // de repasses fica fechado (403 com a instrução). O id é o `id` da
 // tabela users do próprio Lucas (a conta Google dele no jogo).
+// Aceita também o E-MAIL do dono (o do Lucas começa com "bigblind"):
+// se o valor configurado tiver "@", compara com o e-mail salvo do
+// usuário; se for só o começo do e-mail (ex.: o nome antes do "@"),
+// compara com a parte antes do "@". O id continua valendo como antes.
 function isOwner(userId) {
   const owner = process.env.RMT_OWNER_USER_ID || '';
   return Boolean(userId && owner && userId === owner);
 }
+function ownerMatches(ownerValue, userId, userEmail) {
+  const owner = String(ownerValue || '').trim().toLowerCase();
+  if (!owner || !userId) return false;
+  if (owner === String(userId).toLowerCase()) return true;
+  const email = String(userEmail || '').trim().toLowerCase();
+  if (!email) return false;
+  if (owner === email) return true;
+  if (!owner.includes('@') && owner === email.split('@')[0]) return true;
+  return false;
+}
 
 module.exports = {
   STATUSES, TRANSITIONS, feePercent, splitSale,
-  pixEnabled, pixKeyConfigured, canTransition, isOwner,
+  pixEnabled, pixKeyConfigured, canTransition, isOwner, ownerMatches,
 };

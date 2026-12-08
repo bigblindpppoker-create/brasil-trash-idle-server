@@ -39,6 +39,18 @@ function tokenFrom(req) {
   return m ? decodeURIComponent(m[1]) : null;
 }
 function authedUserId(req) { return db.userIdForToken(tokenFrom(req)); } // async: quem chama usa await
+// Dono do jogo: RMT_OWNER_USER_ID no Render aceita o id do Lucas OU o
+// e-mail dele (começa com "bigblind"). O id continua valendo; o e-mail
+// é comparado com o e-mail salvo no login Google (por isso o painel só
+// aparece depois que o Lucas loga pelo menos uma vez com o e-mail salvo).
+async function isOwnerUser(userId) {
+  if (!userId) return false;
+  if (rmtPix.isOwner(userId)) return true;
+  const owner = String(process.env.RMT_OWNER_USER_ID || '').trim();
+  if (!owner) return false;
+  const user = await db.findUserById(userId);
+  return rmtPix.ownerMatches(owner, userId, user && user.email);
+}
 
 // m22: rate limiting básico em memória — por IP, 300 requisições por
 // minuto (o jogo salva a cada 30 s e rola 1 loot por saque; 300/min
@@ -196,7 +208,11 @@ const server = http.createServer(async (req, res) => {
           save.vip = rules.vipActive(save);
           save.activeBuffs = rules.pruneBuffs(save.activeBuffs);
         }
-        return sendJson(res, 200, { save });
+        // Id + e-mail do jogador logado vão junto no save (sem fetch
+        // extra): o jogo mostra "Seu ID" no painel do jogador a partir
+        // daqui — é o que o dono cola em RMT_OWNER_USER_ID no Render.
+        const user = await db.findUserById(userId);
+        return sendJson(res, 200, { save, userId, email: (user && user.email) || null });
       }
       if (req.method === 'POST') {
         const body = await readBody(req);
@@ -245,7 +261,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/vip/grant' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo concede VIP pago' });
+      if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo concede VIP pago' });
       const body = await readBody(req);
       const days = Number(body.days);
       if (!Number.isInteger(days) || days < 1 || days > 365) return sendJson(res, 400, { error: 'days inválido (1 a 365)' });
@@ -259,6 +275,15 @@ const server = http.createServer(async (req, res) => {
       await db.logEvent(userId, 'vip-grant', { target: body.userId, days, until: vipPaidUntil });
       return sendJson(res, 200, { ok: true, vipPaidUntil });
     }
+    // --- Quem sou eu: id + e-mail do jogador logado (só ele vê) ---
+    // O Lucas não sabia o id dele no jogo para colar no Render: o jogo
+    // mostra "Seu ID" no painel do jogador (e no Shop) a partir daqui.
+    if (url.pathname === '/api/me' && req.method === 'GET') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const user = await db.findUserById(userId);
+      return sendJson(res, 200, { ok: true, id: userId, name: (user && user.name) || null, email: (user && user.email) || null });
+    }
     // --- Painel do dono: conceder VIP (só o dono vê) ---
     // O cliente pergunta /api/owner/status para saber se mostra o
     // painel no Shop; /api/owner/players lista quem já logou (nome +
@@ -268,12 +293,12 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/owner/status' && req.method === 'GET') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      return sendJson(res, 200, { ok: true, isOwner: rmtPix.isOwner(userId) });
+      return sendJson(res, 200, { ok: true, isOwner: await isOwnerUser(userId) });
     }
     if (url.pathname === '/api/owner/players' && req.method === 'GET') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo vê os jogadores — falta configurar RMT_OWNER_USER_ID no Render' });
+      if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo vê os jogadores — falta configurar RMT_OWNER_USER_ID no Render (id ou e-mail do dono).' });
       const users = await db.listUsers();
       const players = [];
       for (const u of users) {
@@ -293,7 +318,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/shop/grant-buff' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo concede buffs do Shop' });
+      if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo concede buffs do Shop' });
       const body = await readBody(req);
       if (!rules.SHOP_BUFF_IDS.includes(body.buffId)) return sendJson(res, 400, { error: 'buff desconhecido — só luvas e aura' });
       const durationMs = Number(body.durationMs);
@@ -646,14 +671,14 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/rmt/payouts' && req.method === 'GET') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo vê os repasses — falta configurar RMT_OWNER_USER_ID no Render' });
+      if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo vê os repasses — falta configurar RMT_OWNER_USER_ID no Render (id ou e-mail do dono).' });
       return sendJson(res, 200, await db.listPayouts());
     }
     const saleAction = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/(mark-paid|mark-delivered|queue-payout|mark-payout|cancel)$/);
     if (saleAction && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
-      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo marca os passos da venda' });
+      if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo marca os passos da venda' });
       const sale = await db.getSale(saleAction[1]);
       if (!sale) return sendJson(res, 404, { error: 'venda não encontrada' });
       const next = { 'mark-paid': 'pago', 'mark-delivered': 'entregue', 'queue-payout': 'repasse_pendente', 'mark-payout': 'repassado', 'cancel': 'cancelado' }[saleAction[2]];
