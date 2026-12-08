@@ -10,7 +10,7 @@
   "name": "brasil-trash-idle-server",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-hydration.js && node test-choose-after-login.js && node test-aura-20min.js && node test-rmt-pix.js && node test-pix-qrcode.js && node test-chat-buff.js && node test-server-authority.js && node test-session-retry.js && node test-pg-mem.js && node test-integration.js && node test-farm-menus-open.js && node test-hidden-farm.js && node test-boate-exit.js && node test-recruit-rates.js && node test-owner-vip.js && node test-owner-email.js && node test-vip-free.js && node test-reroll-removal.js && node test-rmt-owner-sales.js && node test-rmt-delivery-survives-save.js && node test-rmt-seller-pix-key.js && node test-rmt-anti-golpe.js && node test-ficha-lock.js && node test-boate-luvas.js && node test-mafia-level.js && node test-remove-home-choose.js",
+    "test": "node test.js && node test-hydration.js && node test-choose-after-login.js && node test-aura-20min.js && node test-rmt-pix.js && node test-pix-qrcode.js && node test-chat-buff.js && node test-server-authority.js && node test-session-retry.js && node test-pg-mem.js && node test-integration.js && node test-farm-menus-open.js && node test-hidden-farm.js && node test-boate-exit.js && node test-recruit-rates.js && node test-owner-vip.js && node test-owner-email.js && node test-vip-free.js && node test-reroll-removal.js && node test-rmt-owner-sales.js && node test-rmt-delivery-survives-save.js && node test-rmt-seller-pix-key.js && node test-rmt-anti-golpe.js && node test-ficha-lock.js && node test-boate-luvas.js && node test-mafia-level.js && node test-remove-home-choose.js && node test-reserve-swap.js",
     "test:pg": "node test-pg.js"
   },
   "version": "0.1.0",

@@ -5854,6 +5854,99 @@ function switchFieldMember(id){
   toast(target.name + " entrou em campo!");
   renderFighterMini(); updateHUD();
 }
+/* TROCA BOLSA ↔ TIME (pedido do Lucas, 2026-12-08): o 6º personagem
+   fica na bolsa (S.reserve) guardado pra vender — mas o player pode
+   trocar ele com o time, nos dois sentidos, sem tirar quem está em
+   campo (o ativo nunca vai pra bolsa e nunca é trocado):
+   - "Ir pra equipe" na Bolsa: o da bolsa entra pro time. Com a equipe
+     cheia (5/5), o player ESCOLHE por qual membro do time trocar (não
+     é automático); com slot livre, ele só entra.
+   - "Colocar na bolsa" no painel EQUIPE da esquerda: um membro do time
+     (menos o ativo) vai pra bolsa.
+   Nível, XP, HP e stats sorteados de cada um ficam guardados em
+   S.charState (por id) — a troca só move os registros de lugar, ninguém
+   perde progresso. A troca persiste no save do servidor (BTI.saveNow).
+   Regras: não troca o fundador pra bolsa (escolha permanente); não
+   troca quem está em campo; dentro da Boate, não entra pra equipe quem
+   tem Nv. < 20 (mesma trava da troca de campo); quem está anunciado no
+   RMT não troca (cancela o anúncio primeiro). */
+function swapReserveWithTeam(reserveId, teamId){
+  var res = (S.reserve || []).filter(function(r){ return r && r.id === reserveId; })[0];
+  var team = (S.recruits || []).filter(function(r){ return r && r.id === teamId; })[0];
+  if(!res || !team){ toast("Troca inválida — personagem não encontrado."); return false; }
+  if(teamId === S.starterId){ toast("O fundador não vai pra bolsa — ele é escolha permanente."); return false; }
+  if(S.fighter && S.fighter.id === teamId){ toast(team.name + " está em campo — coloca outro em campo antes de trocar ele pra bolsa."); return false; }
+  if(memberCurrHp(reserveId) <= 0){ toast(res.name + " está caído (HP 0) — cura a equipe no Posto de Saúde."); return false; }
+  /* CADEADO DENTRO DA BOATE (decisão do Lucas, 2026-12-08): enquanto a
+     visita está rolando, pra equipe só entra quem já é Nv. 20 — igual
+     à troca de campo. No fim travado dos 12 min (boateEndFrozen) a
+     troca volta a ser livre, como a troca de campo. */
+  if(typeof inBoate === "function" && inBoate() && boateEnteredAt && !boateEndFrozen && memberLevel(reserveId) < 20){
+    toast("🔒 Na Boate só dá pra trocar pra quem já é Nv. 20 — " + res.name + " está no Nv. " + memberLevel(reserveId) + ".");
+    log("🔒 <b>Boate:</b> troca bolsa ↔ time barrada — <b>" + res.name + "</b> está no <b>Nv. " + memberLevel(reserveId) + "</b> e dentro da Boate só entra pra equipe quem já é <b>Nv. 20</b>.");
+    return false;
+  }
+  var listed = (S.rmtListings || []).some(function(l){ return l && l.kind === "member" && (l.memberId === reserveId || l.memberId === teamId); });
+  if(listed){ toast("Um dos dois está anunciado no RMT — cancela o anúncio antes de trocar."); return false; }
+  saveFieldState();
+  /* garante o estado guardado dos dois antes de mover os registros */
+  memberState(reserveId); memberState(teamId);
+  team.level = memberLevel(teamId); team.hpPct = memberHpPct(teamId);
+  res.level = memberLevel(reserveId); res.hpPct = memberHpPct(reserveId);
+  S.recruits = (S.recruits || []).filter(function(r){ return r && r.id !== teamId; });
+  S.reserve = (S.reserve || []).filter(function(r){ return r && r.id !== reserveId; });
+  S.recruits.push(res);
+  S.reserve.push(team);
+  log("🔄 <b>TROCA BOLSA ↔ TIME!</b> <b>" + res.name + "</b> saiu da bolsa e entrou pra equipe, e <b>" + team.name + "</b> foi pra bolsa. Nível, XP, HP e stats de cada um continuam os mesmos.");
+  toast(res.name + " entrou pra equipe! " + team.name + " foi pra bolsa.");
+  renderBag(); renderTeam(); renderFighterMini(); updateHUD();
+  try{ if(window.BTI && typeof window.BTI.saveNow === "function") window.BTI.saveNow(); }catch(e){}
+  return true;
+}
+/* Bolsa → time com slot livre: o da bolsa só entra, sem tirar ninguém. */
+function moveReserveToTeam(reserveId){
+  var res = (S.reserve || []).filter(function(r){ return r && r.id === reserveId; })[0];
+  if(!res){ toast("Troca inválida — personagem não encontrado na bolsa."); return false; }
+  if(teamSize() >= 5){ toast("Equipe cheia (5/5) — escolhe por qual membro do time trocar."); return false; }
+  if(memberCurrHp(reserveId) <= 0){ toast(res.name + " está caído (HP 0) — cura a equipe no Posto de Saúde."); return false; }
+  if(typeof inBoate === "function" && inBoate() && boateEnteredAt && !boateEndFrozen && memberLevel(reserveId) < 20){
+    toast("🔒 Na Boate só dá pra trocar pra quem já é Nv. 20 — " + res.name + " está no Nv. " + memberLevel(reserveId) + ".");
+    return false;
+  }
+  var listed = (S.rmtListings || []).some(function(l){ return l && l.kind === "member" && l.memberId === reserveId; });
+  if(listed){ toast(res.name + " está anunciado no RMT — cancela o anúncio antes de trocar."); return false; }
+  saveFieldState();
+  memberState(reserveId);
+  res.level = memberLevel(reserveId); res.hpPct = memberHpPct(reserveId);
+  S.reserve = (S.reserve || []).filter(function(r){ return r && r.id !== reserveId; });
+  S.recruits.push(res);
+  log("🔄 <b>" + res.name + "</b> saiu da bolsa e entrou pra equipe. Nível, XP, HP e stats dele continuam os mesmos.");
+  toast(res.name + " entrou pra equipe!");
+  renderBag(); renderTeam(); renderFighterMini(); updateHUD();
+  try{ if(window.BTI && typeof window.BTI.saveNow === "function") window.BTI.saveNow(); }catch(e){}
+  return true;
+}
+/* Time → bolsa: um membro do time (menos o fundador e menos quem está
+   em campo) vai pra bolsa. Não tira ninguém do campo nem mexe no HP. */
+function moveTeamMemberToBag(teamId){
+  var team = (S.recruits || []).filter(function(r){ return r && r.id === teamId; })[0];
+  if(!team){ toast("Troca inválida — personagem não encontrado na equipe."); return false; }
+  if(teamId === S.starterId){ toast("O fundador não vai pra bolsa — ele é escolha permanente."); return false; }
+  if(S.fighter && S.fighter.id === teamId){ toast(team.name + " está em campo — ele não vai pra bolsa. Troca o lutador em campo primeiro."); return false; }
+  var listed = (S.rmtListings || []).some(function(l){ return l && l.kind === "member" && l.memberId === teamId; });
+  if(listed){ toast(team.name + " está anunciado no RMT — cancela o anúncio antes de trocar."); return false; }
+  saveFieldState();
+  memberState(teamId);
+  team.level = memberLevel(teamId); team.hpPct = memberHpPct(teamId);
+  S.recruits = (S.recruits || []).filter(function(r){ return r && r.id !== teamId; });
+  if(!S.reserve) S.reserve = [];
+  S.reserve.push(team);
+  log("🎒 <b>" + team.name + "</b> saiu da equipe e foi pra bolsa. Nível, XP, HP e stats dele continuam os mesmos — dá pra colocar ele na equipe de novo quando quiser.");
+  toast(team.name + " foi pra bolsa!");
+  renderBag(); renderTeam(); renderFighterMini(); updateHUD();
+  try{ if(window.BTI && typeof window.BTI.saveNow === "function") window.BTI.saveNow(); }catch(e){}
+  return true;
+}
 /* MORTE EM CAMPO COM EQUIPE VIVA: quando quem está em campo cai (HP 0)
    e outro membro da equipe ainda tem vida, esse membro entra em campo
    AUTOMATICAMENTE e a luta continua — o jogo NÃO vai pro Posto de
@@ -7557,7 +7650,9 @@ function renderBag(){
      anunciado pra venda (preço em Pix digitado pelo player); quem está
      em campo fica com o botão desligado até trocar; o fundador da
      máfia é escolha permanente e nunca pode ser anunciado.
-     Depois da equipe, os da BOLSA (reserve): guardados pra vender. */
+     Depois da equipe, os da BOLSA (reserve): guardados pra vender —
+     com o botão "Ir pra equipe" pra colocar na equipe (troca por um
+     do time, à escolha do player, se a equipe estiver cheia). */
   if(charBox){
     var charIds = teamMemberIds();
     var reserveIds = (S.reserve || []).map(function(r){ return r && r.id; }).filter(Boolean);
@@ -7588,6 +7683,14 @@ function renderBag(){
         ab.setAttribute("aria-label", "Anunciar " + o.name + " — bloqueado: " + (entry ? "está em campo" : "fundador da máfia, escolha permanente"));
         d.appendChild(ab);
       }
+      /* quem JÁ está na equipe mostra o botão "Ir pra equipe" travado
+         (ele já está na equipe — só quem está na bolsa tem o botão
+         ativo, na linha dele). */
+      var inTeamBtn = document.createElement("button"); inTeamBtn.className = "btn small"; inTeamBtn.type = "button"; inTeamBtn.textContent = "Ir pra equipe";
+      inTeamBtn.disabled = true;
+      inTeamBtn.title = o.name + " já está na equipe.";
+      inTeamBtn.setAttribute("aria-label", "Ir pra equipe — " + o.name + " já está na equipe");
+      d.appendChild(inTeamBtn);
       charBox.appendChild(d);
     });
     reserveIds.forEach(function(id){
@@ -7597,8 +7700,33 @@ function renderBag(){
       var es = recruitEntryStats(entry);
       var fake = { kind:"member", name:o.name, role:entry.role, rarity:entry.rarity, combat:entry.combat, weapon:entry.weapon,
         level:(es ? es.level : entry.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entry.dmg), def:(es ? es.def : null) };
-      d.innerHTML = "<img class='bag-char-img pixel' src='" + o.img + "' alt=''><div class='grow'><b>" + o.name + "</b><small>" + rmtListingSmall(fake) + " · 🎒 NA BOLSA — guardado pra vender, não ocupa slot da equipe</small></div>";
+      d.innerHTML = "<img class='bag-char-img pixel' src='" + o.img + "' alt=''><div class='grow'><b>" + o.name + "</b><small>" + rmtListingSmall(fake) + " · 🎒 NA BOLSA — guardado pra vender, não ocupa slot da equipe · dá pra colocar na equipe</small></div>";
       d.appendChild(bagSellControls((RMT_MEMBER_SUGGEST[entry.rarity] || 100).toFixed(2).replace(".", ","), entry.name, function(inp, keyInp){ announceMemberFromBag(id, inp, keyInp); }));
+      /* "Ir pra equipe": com slot livre ele só entra; com a equipe
+         cheia (5/5), o player ESCOLHE por qual membro do time trocar
+         (não é automático) — o select lista quem pode ir pra bolsa
+         (menos o fundador e menos quem está em campo). */
+      var swapCands = (S.recruits || []).filter(function(r){ return r && r.id && !(S.fighter && S.fighter.id === r.id); });
+      var teamFull = teamSize() >= 5;
+      var swapSel = document.createElement("select"); swapSel.className = "equip-select";
+      swapSel.setAttribute("aria-label", "Escolher quem vai pra bolsa no lugar de " + o.name);
+      swapCands.forEach(function(r){
+        var op = document.createElement("option"); op.value = r.id;
+        op.textContent = "Trocar por " + r.name + " · Nv. " + memberLevel(r.id);
+        swapSel.appendChild(op);
+      });
+      if(!teamFull) swapSel.style.display = "none";
+      var swapBtn = document.createElement("button"); swapBtn.className = "btn small"; swapBtn.type = "button"; swapBtn.textContent = "Ir pra equipe";
+      swapBtn.setAttribute("aria-label", "Colocar " + o.name + " da bolsa na equipe");
+      if(teamFull && !swapCands.length){
+        swapBtn.disabled = true;
+        swapBtn.title = "Equipe cheia e ninguém no banco fora de campo pra trocar — o fundador e quem está em campo não vão pra bolsa.";
+      }
+      swapBtn.addEventListener("click", function(){
+        if(teamSize() < 5){ moveReserveToTeam(id); }
+        else { swapReserveWithTeam(id, swapSel.value); }
+      });
+      d.appendChild(swapSel); d.appendChild(swapBtn);
       charBox.appendChild(d);
     });
   }
@@ -7669,13 +7797,19 @@ function renderTeam(){
       : (dead ? '<span class="team-tag" style="color:#fca5a5">CAÍDO</span>'
               : (boateLocked ? '<span class="team-tag" style="color:#fca5a5" title="Dentro da Boate só entra em campo quem já é Nv. 20">🔒 Nv. 20</span>'
               : '<button type="button" class="btn small team-switch-btn" data-mid="'+id+'" aria-label="Colocar '+o.name+' em campo">⚔ Ir pra campo</button>'));
+    /* "Colocar na bolsa": o membro do time (menos quem está em campo)
+       vai pra bolsa — a troca no outro sentido, sem tirar o ativo. */
+    var bagBtn = inField ? '' : '<button type="button" class="btn small team-bag-btn" data-mid="'+id+'" aria-label="Colocar '+o.name+' na bolsa">🎒 Bolsa</button>';
     var eqB = equippedBonusFor(id);
-    html += '<div class="team-row'+(inField ? ' in-field' : '')+'"><img class="pixel" src="'+o.img+'" alt="'+o.name+(o.isRecruit ? ' — membro da máfia' : '')+'"><div class="grow"><b>'+o.name+'</b>'+(o.isRecruit && o.role ? ' · '+o.role : '')+' · Nv. '+memberLevel(id)+(eqB ? ' · <span style="color:var(--gold)" title="Bônus dos itens equipados neste personagem">⚔ +'+eqB+'</span>' : '')+'<div class="hpbar"><i style="width:'+pct+'%"></i></div></div>'+action+'</div>';
+    html += '<div class="team-row'+(inField ? ' in-field' : '')+'"><img class="pixel" src="'+o.img+'" alt="'+o.name+(o.isRecruit ? ' — membro da máfia' : '')+'"><div class="grow"><b>'+o.name+'</b>'+(o.isRecruit && o.role ? ' · '+o.role : '')+' · Nv. '+memberLevel(id)+(eqB ? ' · <span style="color:var(--gold)" title="Bônus dos itens equipados neste personagem">⚔ +'+eqB+'</span>' : '')+'<div class="hpbar"><i style="width:'+pct+'%"></i></div></div>'+action+bagBtn+'</div>';
   });
   for(var i = ids.length; i < 5; i++) html += '<div class="team-row empty-slot">— slot vazio —</div>';
   box.innerHTML = html;
   box.querySelectorAll(".team-switch-btn").forEach(function(b){
     b.addEventListener("click", function(){ switchFieldMember(b.getAttribute("data-mid")); });
+  });
+  box.querySelectorAll(".team-bag-btn").forEach(function(b){
+    b.addEventListener("click", function(){ moveTeamMemberToBag(b.getAttribute("data-mid")); });
   });
   var tc = $("teamCount"); if(tc) tc.textContent = ids.length + "/5";
 }
