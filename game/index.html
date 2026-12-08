@@ -1700,7 +1700,7 @@ var TICKET_CHANCE = 1/1200; /* 0,083% — Ticket da Boate, só nos saques dos ma
    Boate, em CARAVANA_RECRUITS (ids "ultra-..."). */
 var FIGHTERS = [
   {id:"lucas", name:"Lucas", team:"Itália", level:2, img:"assets/starter-lucas.png", side:"assets/starter-lucas-side.png", back:"assets/starter-lucas-back.png", sheet:"assets/sheet-lucas.png", dmg:12, range:56, atkMs:850, proj:null, stats:{hp:46, atk:48, def:50}, types:["Lutador"], dmgCol:"#fcd34d",
-   desc:"O italiano da máfia: terno risca-de-giz, fedora com faixa vermelha, cicatriz na bochecha e um garfo gigante de espaguete que já furou muito corrupto.", rangeLabel:"Perto — garfo gigante (1 casa)"},
+   desc:"O italiano da máfia: terno risca-de-giz, fedora com faixa vermelha, cicatriz na bochecha e uma bengala que já deu muita bengalada em corrupto.", rangeLabel:"Perto — bengala (1 casa)"},
   {id:"higor", name:"Higor", team:"Japão", level:2, img:"assets/starter-higor.png", side:"assets/starter-higor-side.png", back:"assets/starter-higor-back.png", sheet:"assets/sheet-higor.png", dmg:14, range:56, atkMs:820, proj:null, stats:{hp:36, atk:56, def:41}, types:["Duelista"], dmgCol:"#93c5fd",
    desc:"O samurai da máfia: quimono azul, faixa branca, um olho marcado com um X de cicatriz e a katana que corta esquema pela raiz.", rangeLabel:"Perto — katana (1 casa)"},
   {id:"larissa", name:"Larissa", team:"Brasil", level:2, img:"assets/starter-larissa.png", side:"assets/starter-larissa-side.png", back:"assets/starter-larissa-back.png", sheet:"assets/sheet-larissa.png", dmg:12, range:118, atkMs:900, proj:null, stats:{hp:38, atk:53, def:44}, types:["Fogo"], dmgCol:"#86efac",
@@ -5603,7 +5603,7 @@ var RECRUIT_FX = {
      mesma tabela porque o disparo é o mesmo (recruitAttackFx): o
      despacho do ataque chama recruitAttackFx pra qualquer lutador
      com entrada aqui, seja recruta, seja inicial novo.
-     - Lucas (garfo gigante): corte dourado/vermelho do garfo, com sangue
+     - Lucas (bengala): golpe dourado/vermelho da bengala, com sangue
      - Higor: soco igual ao murro da Mancha Verde (estrela de impacto com 👊 e anel de choque), só que AZUL em vez de verde
      - Larissa (rojões): explosão verde e dourada de festa, paleta própria
      - Tereza (leque cortante): leque arremessado com rastro, igual tiro */
@@ -6490,7 +6490,7 @@ function loop(ts){
       } else if(S.fighter.isRecruit || RECRUIT_FX[S.fighter.id]){
         /* membro da máfia em campo OU um dos 4 novos iniciais: o golpe
            é o DELE, com o efeito próprio de cada um (ver RECRUIT_FX /
-           recruitAttackFx) — Lucas fura com o garfo, Higor dá o soco
+           recruitAttackFx) — Lucas dá a bengalada, Higor dá o soco
            azul igual ao murro da Mancha, Larissa explode o rojão e
            Tereza arremessa o leque */
         recruitAttackFx(S.fighter, t);
