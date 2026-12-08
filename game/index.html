@@ -5058,7 +5058,7 @@ function fistCanvas(){
   return fistImg;
 }
 /* mesmo truque do punho, pra qualquer emoji de golpe dos recrutas
-   (🔧 do Paulão, 🍾 do Roberto, 🔨 do Wesley, 💪 do João Bobo, 🎸 do
+   (🔧 do Paulão, 🍾 do Roberto, espátula do Wesley, 💪 do João Bobo, 🎸 do
    Richard, 🍌 da Macaca): o emoji na cor original, desenhado num canvas
    auxiliar com cache, no centro da estrela de impacto dele */
 var emojiCache = {};
@@ -5470,8 +5470,8 @@ var CARAVANA_RECRUITS = [
    combat:"ranged", weapon:"Choque dos fios desencapados", dmg:9, range:118, atkMs:1000, stats:{hp:29, atk:26, def:15}, types:["Elétrico"],
    desc:"Capacete amarelo, luva furada e dois fios vivos nas mãos. Quem encosta, dança; quem tá longe, toma o arco do choque do mesmo jeito."},
   {id:"wesley", name:"Wesley", role:"Pedreiro", rarity:"comum", img:"assets/recruit-wesley.png", sheet:"assets/sheet-wesley.png",
-   combat:"melee", weapon:"Marreta de obra", dmg:9, range:56, atkMs:900, stats:{hp:35, atk:25, def:20}, types:["Lutador"],
-   desc:"Construiu metade do bairro e derruba o resto na marretada. Carrega um tijolo na outra mão, só de reserva."},
+   combat:"melee", weapon:"Espátula de pedreiro", dmg:9, range:56, atkMs:900, stats:{hp:35, atk:25, def:20}, types:["Lutador"],
+   desc:"Construiu metade do bairro e assenta o resto na espátula. Reboca, alisa e passa a espátula em quem atravessa o caminho."},
   /* ----- INCOMUNS — 1,5% cada ----- */
   {id:"juca", name:"Juca", role:"Bombeiro", rarity:"incomum", img:"assets/recruit-juca.png", sheet:"assets/sheet-juca.png",
    combat:"ranged", weapon:"Jato da mangueira", dmg:11, range:118, atkMs:1000, stats:{hp:44, atk:30, def:28}, types:["Água"],
@@ -5563,7 +5563,7 @@ CARAVANA_RECRUITS.forEach(function(c){ loadImg("f_" + c.id, c.img); if(c.sheet) 
    - Ana (feitiço): explosão de magia roxa (paleta própria da explosão)
    - Roberto (garrafas): estrela verde com a garrafa 🍾 e cacos de vidro voando
    - Tiago (choque): raios amarelos caindo sobre o oponente
-   - Wesley (marreta): impacto marrom com o martelo 🔨, maior e com anel de choque
+   - Wesley (espátula): impacto cinza-aço com a espátula desenhada, maior e com anel de choque
    - Juca (mangueira): monte de água igual ao da Baleia, um pouco menor
    - Borges (revólver): tiro com rastro, clarão e fumacinha
    - Bete (seringas): seringada com rastro verde e respingo verde
@@ -5583,7 +5583,7 @@ var RECRUIT_FX = {
               pal:{ glow:["rgba(192,132,252,.55)","rgba(147,51,234,.26)","rgba(109,40,217,0)"], ringBase:"216,180,254", l1:"#6d28d9", l1Edge:"#2e1065", l2:"#7c3aed", l3:"#a855f7", t1:"#7c3aed", t2:"#a855f7", t3:"#e9d5ff", c0:"#ffffff", c1:"#f5d0fe", c2:"#c084fc", c3:"rgba(147,51,234,0)" } },
   roberto:  { fx:"impact", col:"#16a34a", edge:"#052e16", glyph:"🍾", dmgCol:"#86efac", sparks:["#22c55e","#bbf7d0","#ffffff","#4ade80"], sparkN:12 },
   tiago:    { fx:"bolt", dmgCol:"#fde047", sparks:["#facc15","#fef08a","#ffffff","#fde047"], sparkN:12 },
-  wesley:   { fx:"impact", col:"#d97706", edge:"#451a03", glyph:"🔨", size:1.3, ring:true, dmgCol:"#fcd34d", sparks:["#d6a05b","#b97f36","#e7ddba","#92400e"], sparkN:11 },
+  wesley:   { fx:"impact", col:"#cbd5e1", edge:"#334155", glyph:"TROWEL", size:1.3, ring:true, dmgCol:"#e2e8f0", sparks:["#e2e8f0","#94a3b8","#facc15","#ffffff"], sparkN:11 },
   juca:     { fx:"water", scaleMul:0.85, dmgCol:"#7dd3fc", sparks:["#38bdf8","#0ea5e9","#7dd3fc","#ffffff","#e0f2fe"], sparkN:16 },
   borges:   { fx:"shot", kind:"gun", dmgCol:"#fde68a", sparks:["#fbbf24","#f59e0b","#e5e7eb","#ffffff"], sparkN:8 },
   bete:     { fx:"shot", kind:"dart", dmgCol:"#5eead4", sparks:["#2dd4bf","#5eead4","#99f6e4","#ffffff"], sparkN:10 },
@@ -6930,7 +6930,7 @@ function loop(ts){
     ctx.save();
     ctx.globalAlpha = iAlpha;
     ctx.translate(imp.x, imp.y);
-    /* anel de choque se abrindo (marreta do Wesley e força bruta do João Bobo) */
+    /* anel de choque se abrindo (espátula do Wesley e força bruta do João Bobo) */
     if(imp.ring && !REDUCED_MOTION){
       ctx.beginPath(); ctx.arc(0, 4, iR * (0.45 + iProg * 1.05), 0, 6.2832);
       ctx.lineWidth = 3.5; ctx.strokeStyle = imp.edge || "#14532d"; ctx.globalAlpha = iAlpha * 0.75 * (1 - iProg);
@@ -6948,15 +6948,15 @@ function loop(ts){
     ctx.closePath();
     /* cor da estrela: verde da Mancha Verde por padrão; cada recruta de
        impacto traz a cor DELE (cinza do Paulão, verde-garrafa do Roberto,
-       marrom do Wesley, laranja do João Bobo, amarela da Macaca…) */
+       cinza-aço do Wesley, laranja do João Bobo, amarela da Macaca…) */
     ctx.fillStyle = imp.col || "#22c55e"; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = imp.edge || "#14532d"; ctx.stroke();
     ctx.rotate(-(imp.seed + (REDUCED_MOTION ? 0 : iProg * 0.35)));
     /* o símbolo do golpe, grande e bem visível no centro da estrela:
        o emoji na cor original, sem tingir — 👊 da Mancha Verde, 🔧 do
-       Paulão, 🍾 do Roberto, 🔨 do Wesley, 💪 do João Bobo, 🎸 do
-       Richard, 🍌 da Macaca. Kettlebell do Charles e cassetete do Jorge
-       são desenhados aqui mesmo, em traço escuro. */
+       Paulão, 🍾 do Roberto, espátula do Wesley, 💪 do João Bobo, 🎸 do
+       Richard, 🍌 da Macaca. Kettlebell do Charles, cassetete do Jorge
+       e espátula do Wesley são desenhados aqui mesmo, em traço escuro. */
     var fistSize = 60 * iScale * iSize;
     var gS = fistSize / 60;
     if(imp.glyph === "KB"){
@@ -6979,6 +6979,28 @@ function loop(ts){
       ctx.lineWidth = 2.5 * gS; ctx.strokeStyle = "#000000"; ctx.stroke();
       ctx.fillStyle = "#374151"; ctx.fillRect(-4.5 * gS, 8 * gS, 9 * gS, 5 * gS);
       ctx.fillStyle = "#1f2937"; ctx.fillRect(4.5 * gS, 10 * gS, 8 * gS, 5 * gS);
+      ctx.restore();
+    } else if(imp.glyph === "TROWEL"){
+      /* espátula de pedreiro do Wesley, desenhada aqui mesmo: cabo
+         escuro em cima e lâmina de aço em forma de losango embaixo */
+      ctx.save();
+      ctx.rotate(-0.5);
+      ctx.beginPath();
+      ctx.rect(-3.5 * gS, -26 * gS, 7 * gS, 16 * gS);
+      ctx.fillStyle = "#451a03"; ctx.fill();
+      ctx.lineWidth = 2 * gS; ctx.strokeStyle = "#1c0a00"; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -12 * gS);
+      ctx.lineTo(13 * gS, 4 * gS);
+      ctx.lineTo(0, 26 * gS);
+      ctx.lineTo(-13 * gS, 4 * gS);
+      ctx.closePath();
+      ctx.fillStyle = "#e2e8f0"; ctx.fill();
+      ctx.lineWidth = 2.5 * gS; ctx.strokeStyle = "#475569"; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-6 * gS, -2 * gS);
+      ctx.lineTo(0, 16 * gS);
+      ctx.lineWidth = 2 * gS; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke();
       ctx.restore();
     } else {
       ctx.drawImage(imp.glyph ? emojiCanvas(imp.glyph) : fistCanvas(), -fistSize / 2, -fistSize / 2 + 1, fistSize, fistSize);
