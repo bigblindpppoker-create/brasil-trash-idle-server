@@ -680,11 +680,12 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .registry-stats b{color:var(--gold)}
 /* grade compacta do Bestiário: cartões bem menores, só ícone em cima e nome embaixo — o resto fica na ficha */
 .registry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
-/* sombra de personagem não possuído: silhueta preta, sem revelar a arte */
-.char-shadow{filter:brightness(0) saturate(0)!important}
-#fichaCanvas.char-shadow{filter:brightness(0)!important}
+/* silhueta de personagem não possuído: cinza (não preta total), sobre
+   fundo roxo como na Boate — o formato do boneco continua visível */
+.char-shadow{filter:brightness(.38) saturate(0)!important}
 .member-card{background:#2b1e35;border:2px solid #7e57c2;box-shadow:3px 3px 0 #000,inset 0 0 0 2px #150d1d;border-radius:4px;padding:7px 5px 8px;text-align:center}
 .member-icon-wrap{background:#000;border:2px solid #150d1d;outline:2px solid #4a3266;height:62px;display:flex;align-items:center;justify-content:center;padding:4px;margin-bottom:6px}
+.member-icon-wrap.unowned{background:#3b2a5e;border-color:#7e57c2;outline-color:#a78bfa}
 .member-icon-wrap img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:transparent}
 .member-name{font-family:"Press Start 2P",monospace;font-size:9px;line-height:1.55;color:#fff;margin:0;word-break:break-word}
 .registry-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
@@ -2554,7 +2555,7 @@ function renderRegistry(){
     card.type = "button";
     card.className = "member-card";
     card.setAttribute("aria-label", "Ver a ficha de " + f.name);
-    card.innerHTML = '<div class="member-icon-wrap"><img class="pixel'+(isOwnedFighter(f.id) ? '' : ' char-shadow')+'" src="'+f.img+'" alt="'+f.name+' — fundador da máfia em pixel art"></div>' +
+    card.innerHTML = '<div class="member-icon-wrap'+(isOwnedFighter(f.id) ? '' : ' unowned')+'"><img class="pixel'+(isOwnedFighter(f.id) ? '' : ' char-shadow')+'" src="'+f.img+'" alt="'+f.name+' — fundador da máfia em pixel art"></div>' +
       '<h3 class="member-name">'+f.name.toUpperCase()+'</h3>';
     card.addEventListener("click", function(){ openFicha(f, idx); });
     box.appendChild(card);
@@ -2571,7 +2572,7 @@ function renderRegistry(){
       card.type = "button";
       card.className = "member-card";
       card.setAttribute("aria-label", "Ver a ficha de " + c.name);
-      card.innerHTML = '<div class="member-icon-wrap"><img class="pixel'+(recruitAlreadyIn(c.id) ? '' : ' char-shadow')+'" src="'+c.img+'" alt="'+c.name+' — membro da máfia em pixel art"></div>' +
+      card.innerHTML = '<div class="member-icon-wrap'+(recruitAlreadyIn(c.id) ? '' : ' unowned')+'"><img class="pixel'+(recruitAlreadyIn(c.id) ? '' : ' char-shadow')+'" src="'+c.img+'" alt="'+c.name+' — membro da máfia em pixel art"></div>' +
         '<h3 class="member-name">'+c.name.toUpperCase()+'</h3>';
       card.addEventListener("click", function(){ openFicha(recruitAsFighter(c), idx); });
       box2.appendChild(card);
@@ -4723,6 +4724,9 @@ function starterVitalsHTML(f){
     starterProgressionHTML(f, lvl);
 }
 function openFicha(f, idx){
+  /* ficha travada: só abre a ficha de quem o player TEM (fundador +
+     recrutas na equipe). Quem ele ainda não tem não abre a ficha. */
+  if(!f || !isOwnedFighter(f.id)){ toast("Você ainda não tem esse personagem."); return; }
   /* se ele já é do player (fundador escolhido ou membro da equipe), a
      ficha mostra os stats SORTEADOS dele — radar, barras, progressão e
      o selo do sorteio; vitrine de quem ainda não entrou usa a base */
@@ -4768,7 +4772,6 @@ function openFicha(f, idx){
     fichaDefRow(fichaEffDef, fichaLvl) +
     (fichaEffDef != null ? fichaDefNoteHTML(fichaEffDef, fichaLvl) : "") +
     fichaRollHTML(f);
-  var fc = $("fichaCanvas"); if(fc) fc.classList.toggle("char-shadow", !isOwnedFighter(f.id));
   var d = $("fichaDialog");
   if(!d.open) d.showModal();
   startFichaAnim(f);
@@ -5422,8 +5425,16 @@ var CARAVANA_RECRUITS = [
 ];
 function recruitById(id){ for(var i=0;i<CARAVANA_RECRUITS.length;i++){ if(CARAVANA_RECRUITS[i].id === id) return CARAVANA_RECRUITS[i]; } return null; }
 function recruitAlreadyIn(id){ return (S.recruits || []).some(function(r){ return r.id === id || r.name === (recruitById(id) || {}).name; }); }
-/* personagem jogável já possuído? fundador em campo ou recruta na equipe */
-function isOwnedFighter(id){ if(S.fighter && S.fighter.id === id) return true; return recruitAlreadyIn(id); }
+/* personagem jogável já possuído? fundador em campo, fundador fora de
+   campo (S.starterId / charState — o fundador continua sendo do player
+   mesmo quando outro membro está em campo), ou recruta na equipe */
+function isOwnedFighter(id){
+  if(!id) return false;
+  if(S.starterId === id) return true;
+  if(S.fighter && S.fighter.id === id) return true;
+  if(S.charState && S.charState[id]) return true;
+  return recruitAlreadyIn(id);
+}
 function combatLabel(ch){ return ch.combat === "ranged" ? "🎯 RANGED — " + ch.weapon + " (de longe)" : "⚔ MELEE — " + ch.weapon + " (de perto)"; }
 function teamSize(){ return (S.fighter ? 1 : 0) + ((S.recruits && S.recruits.length) || 0); }
 
