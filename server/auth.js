@@ -75,7 +75,12 @@ async function handleGoogleCallback(code) {
   const info = await infoRes.json();
   if (info.aud !== CLIENT_ID || !info.sub) throw new Error('id_token não é deste app');
   let user = await db.findUserByGoogleSub(info.sub);
-  if (!user) user = await db.createUser({ googleSub: info.sub, name: info.name || info.email || 'Jogador' });
+  // E-mail do Google (scope inclui email): guardado no banco para o
+  // painel do dono conceder VIP. Quem já tinha conta antes da coluna
+  // existir (ex.: Higor e Larissa) tem o e-mail preenchido neste login.
+  const email = (typeof info.email === 'string' && info.email.includes('@')) ? info.email : null;
+  if (!user) user = await db.createUser({ googleSub: info.sub, name: info.name || info.email || 'Jogador', email });
+  else if (email) await db.updateUserEmail(user.id, email);
   return { user, token: await db.createSession(user.id) };
 }
 

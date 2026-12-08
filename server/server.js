@@ -259,6 +259,35 @@ const server = http.createServer(async (req, res) => {
       await db.logEvent(userId, 'vip-grant', { target: body.userId, days, until: vipPaidUntil });
       return sendJson(res, 200, { ok: true, vipPaidUntil });
     }
+    // --- Painel do dono: conceder VIP (só o dono vê) ---
+    // O cliente pergunta /api/owner/status para saber se mostra o
+    // painel no Shop; /api/owner/players lista quem já logou (nome +
+    // e-mail) com o status do VIP, para o botão "Conceder VIP 30 dias"
+    // chamar /api/vip/grant com o id. Sem RMT_OWNER_USER_ID no Render,
+    // ninguém é dono e o painel fica escondido (403 aqui).
+    if (url.pathname === '/api/owner/status' && req.method === 'GET') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      return sendJson(res, 200, { ok: true, isOwner: rmtPix.isOwner(userId) });
+    }
+    if (url.pathname === '/api/owner/players' && req.method === 'GET') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      if (!rmtPix.isOwner(userId)) return sendJson(res, 403, { error: 'só o dono do jogo vê os jogadores — falta configurar RMT_OWNER_USER_ID no Render' });
+      const users = await db.listUsers();
+      const players = [];
+      for (const u of users) {
+        const save = await db.getSave(u.id);
+        players.push({
+          id: u.id,
+          name: u.name || 'Jogador',
+          email: u.email || null, // null = logou antes do e-mail ser salvo; logando de novo, preenche
+          vip: save ? rules.vipActive(save) : false,
+          vipPaidUntil: (save && Number.isFinite(save.vipPaidUntil)) ? save.vipPaidUntil : null,
+        });
+      }
+      return sendJson(res, 200, { ok: true, players });
+    }
     // --- Shop: concessão de buff pelo dono (o pagamento real vai chamar
     // o mesmo registro quando existir). Comprar de novo soma o tempo.
     if (url.pathname === '/api/shop/grant-buff' && req.method === 'POST') {

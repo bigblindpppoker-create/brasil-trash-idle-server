@@ -369,6 +369,18 @@
         return d;
       });
     },
+    // Painel do dono (só no Shop, só se /api/owner/status disser que
+    // quem está logado é o dono): lista os jogadores que já logaram
+    // (nome + e-mail) e concede VIP 30 dias pelo /api/vip/grant.
+    ownerStatus: function () {
+      return api('/api/owner/status').then(function (r) { return r.json().catch(function () { return {}; }); });
+    },
+    listOwnerPlayers: function () {
+      return api('/api/owner/players').then(function (r) { return r.json().catch(function () { return {}; }); });
+    },
+    grantVip: function (userId, days) {
+      return btiPost('/api/vip/grant', { userId: userId, days: days || 30 }).then(function (res) { return res.data || {}; });
+    },
   };
 
   // Espera o fundo do mapa e os sprites do lutador/inimigo carregarem

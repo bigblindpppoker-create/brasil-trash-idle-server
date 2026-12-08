@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   google_sub TEXT UNIQUE,
   name TEXT NOT NULL,
+  email TEXT,
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS saves (
@@ -97,6 +98,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   google_sub TEXT UNIQUE,
   name TEXT NOT NULL,
+  email TEXT,
   created_at BIGINT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS saves (
@@ -163,6 +165,10 @@ function initDb() {
       await pgPool.query(PG_DDL);
       // Migração leve p/ bancos já criados antes da coluna existir.
       await pgPool.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS seller_pix_key TEXT NOT NULL DEFAULT \'\'');
+      // E-mail do login Google (painel do dono p/ conceder VIP): bancos
+      // criados antes desta coluna não a têm — Higor e Larissa já
+      // logaram sem e-mail salvo; no próximo login o e-mail é preenchido.
+      await pgPool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT');
     } else {
       const { DatabaseSync } = require('node:sqlite');
       sqliteDb = new DatabaseSync(DB_PATH);
@@ -170,6 +176,7 @@ function initDb() {
       // SQLite não tem ADD COLUMN IF NOT EXISTS: tenta e ignora o erro
       // de coluna duplicada em bancos já migrados.
       try { sqliteDb.exec('ALTER TABLE listings ADD COLUMN seller_pix_key TEXT NOT NULL DEFAULT \'\''); } catch { /* já existe */ }
+      try { sqliteDb.exec('ALTER TABLE users ADD COLUMN email TEXT'); } catch { /* já existe */ }
     }
   })();
   // M18: falha na inicialização NÃO fica cacheada — limpa a promise (e
@@ -191,18 +198,42 @@ async function pgQuery(sql, params) {
   return res.rows;
 }
 
-async function createUser({ googleSub = null, name }) {
+async function createUser({ googleSub = null, name, email = null }) {
   await initDb();
   const id = 'u_' + crypto.randomUUID();
   const now = Date.now();
+  const cleanEmail = (typeof email === 'string' && email.includes('@')) ? email.slice(0, 120) : null;
   if (USE_PG) {
     const rows = await pgQuery(
-      'INSERT INTO users (id, google_sub, name, created_at) VALUES ($1, $2, $3, $4) RETURNING *',
-      [id, googleSub, name, now]);
+      'INSERT INTO users (id, google_sub, name, email, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [id, googleSub, name, cleanEmail, now]);
     return rows[0];
   }
-  sqliteDb.prepare('INSERT INTO users (id, google_sub, name, created_at) VALUES (?, ?, ?, ?)').run(id, googleSub, name, now);
-  return { id, google_sub: googleSub, name };
+  sqliteDb.prepare('INSERT INTO users (id, google_sub, name, email, created_at) VALUES (?, ?, ?, ?, ?)').run(id, googleSub, name, cleanEmail, now);
+  return { id, google_sub: googleSub, name, email: cleanEmail };
+}
+// Preenche o e-mail de quem já tinha conta antes da coluna existir
+// (ex.: Higor e Larissa logaram sem e-mail salvo): só preenche quando
+// está vazio, nunca sobrescreve um e-mail já guardado.
+async function updateUserEmail(id, email) {
+  if (!id || typeof email !== 'string' || !email.includes('@')) return false;
+  await initDb();
+  const clean = email.slice(0, 120);
+  if (USE_PG) {
+    const rows = await pgQuery('UPDATE users SET email = $1 WHERE id = $2 AND (email IS NULL OR email = \'\') RETURNING *', [clean, id]);
+    return rows.length > 0;
+  }
+  const r = sqliteDb.prepare('UPDATE users SET email = ? WHERE id = ? AND (email IS NULL OR email = \'\')').run(clean, id);
+  return r.changes > 0;
+}
+// Lista de jogadores p/ o painel do dono (conceder VIP): nome + e-mail.
+// Nunca devolve google_sub nem token — só o id interno (o grant usa ele).
+async function listUsers() {
+  await initDb();
+  if (USE_PG) {
+    return pgQuery('SELECT id, name, email, created_at FROM users ORDER BY created_at ASC LIMIT 200', []);
+  }
+  return sqliteDb.prepare('SELECT id, name, email, created_at FROM users ORDER BY created_at ASC LIMIT 200').all();
 }
 async function findUserByGoogleSub(sub) {
   await initDb();
@@ -393,7 +424,7 @@ module.exports = {
   DB_PATH,
   USE_PG,
   initDb,
-  createUser, findUserByGoogleSub, findUserById, getSave, putSave,
+  createUser, findUserByGoogleSub, findUserById, updateUserEmail, listUsers, getSave, putSave,
   createSession, userIdForToken, logEvent, createListing, listOpenListings, listUserListings,
   getListingById, setListingStatus, createSale, getSale, updateSaleStatus, listPayouts,
 };

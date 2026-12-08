@@ -1111,6 +1111,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           <div class="shop-active-list" id="shopActiveList"></div>
         </div>
         <div id="vipShopCard" aria-label="VIP à venda no Shop"></div>
+        <div id="ownerVipPanel" hidden aria-label="Painel do dono: conceder VIP"></div>
         <div class="market-cat-head" id="shopCatHead">
           <svg width="30" height="30" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="13" y="1" width="7" height="4" fill="#000"/><rect x="14" y="2" width="5" height="2" fill="#f59e0b"/><rect x="10" y="4" width="9" height="4" fill="#000"/><rect x="11" y="5" width="7" height="2" fill="#f59e0b"/><rect x="7" y="7" width="10" height="4" fill="#000"/><rect x="8" y="8" width="8" height="2" fill="#f59e0b"/><rect x="9" y="10" width="6" height="4" fill="#000"/><rect x="10" y="11" width="4" height="2" fill="#f59e0b"/><rect x="7" y="13" width="6" height="4" fill="#000"/><rect x="8" y="14" width="4" height="2" fill="#f59e0b"/><rect x="5" y="16" width="6" height="7" fill="#000"/><rect x="6" y="17" width="4" height="5" fill="#f59e0b"/></svg>
           <div><h2 id="shopCatTitle">Todos os buffs</h2><p id="shopCatDesc">Tudo que a loja vende, sem filtro.</p></div>
@@ -3163,6 +3164,59 @@ function renderShopVip(){
   var btn = $("vipShopBuyBtn"); if(btn && typeof openVipShop === "function") btn.addEventListener("click", openVipShop);
 }
 
+/* Painel do dono no Shop (só o dono vê): lista quem já logou no jogo
+   (nome + e-mail) com o status do VIP e o botão "Conceder VIP 30 dias".
+   Quem logou antes do e-mail ser salvo aparece com "e-mail ainda não
+   salvo — peça pra logar de novo" até logar de novo após o deploy. */
+var __ownerPlayersCache = null; /* jogadores carregados do servidor */
+var __ownerVipLoading = false;
+function renderOwnerVipPanel(){
+  var box = $("ownerVipPanel"); if(!box) return;
+  if(!__ownerPlayersCache){ box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  var html = "<article class='buff-card' style='border-color:var(--gold)'><div class='buff-stage'>👑</div><h3 class='buff-name'>CONCEDER VIP (DONO)</h3><p class='buff-desc'>Jogadores que já logaram no jogo. Conceder dá <b>VIP por 30 dias</b> — sem cobrar nada.</p>";
+  if(!__ownerPlayersCache.length){ html += "<p class='buff-desc'>Ninguém logou ainda.</p>"; }
+  __ownerPlayersCache.forEach(function(p){
+    var status = p.vip
+      ? "👑 VIP ATIVO" + (p.vipPaidUntil ? " até <b>" + new Date(p.vipPaidUntil).toLocaleDateString("pt-BR") + "</b>" : "")
+      : "sem VIP";
+    var email = p.email ? escHtml(p.email) : "<i>e-mail ainda não salvo — peça pra logar de novo</i>";
+    html += "<div style='display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'><div><b>" + escHtml(p.name) + "</b><br><small>" + email + "</small><br><small>" + status + "</small></div><button class='btn' type='button' data-grant-vip='" + escHtml(p.id) + "' aria-label='Conceder VIP 30 dias para " + escHtml(p.name) + "'>Conceder VIP 30 dias</button></div>";
+  });
+  html += "</article>";
+  box.innerHTML = html;
+  box.querySelectorAll("[data-grant-vip]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var pid = btn.getAttribute("data-grant-vip");
+      if(!window.BTI || typeof window.BTI.grantVip !== "function"){ toast("Concessão de VIP só funciona no servidor."); return; }
+      btn.disabled = true;
+      window.BTI.grantVip(pid, 30).then(function(d){
+        if(d && d.ok){
+          toast("👑 VIP concedido por 30 dias!");
+          log("👑 <b>Dono:</b> VIP concedido por <b>30 dias</b>.");
+          __ownerPlayersCache = null; loadOwnerVipPanel();
+        } else {
+          toast("Não foi conceder o VIP: " + ((d && d.error) || "erro no servidor"));
+          btn.disabled = false;
+        }
+      });
+    });
+  });
+}
+function loadOwnerVipPanel(){
+  /* Só no servidor (window.BTI) e só se quem logou for o dono. */
+  if(!window.BTI || typeof window.BTI.ownerStatus !== "function") return;
+  if(__ownerVipLoading) return;
+  __ownerVipLoading = true;
+  window.BTI.ownerStatus().then(function(st){
+    if(!st || !st.isOwner){ __ownerVipLoading = false; return; }
+    return window.BTI.listOwnerPlayers().then(function(d){
+      __ownerVipLoading = false;
+      if(d && d.ok && Array.isArray(d.players)){ __ownerPlayersCache = d.players; renderOwnerVipPanel(); }
+    });
+  }).catch(function(){ __ownerVipLoading = false; });
+}
+
 function renderShop(){
   if(!S.buffs) S.buffs = {};
   if(!S.activeBuffs) S.activeBuffs = [];
@@ -3285,7 +3339,7 @@ function tickBuffs(){
 }
 setInterval(tickBuffs, 1000);
 function setShopCategory(cat){ shopCat = cat; renderShop(); var note = $("shopNote"); if(note) note.textContent = ""; }
-function openShop(){ renderShop(); show("shopScreen"); }
+function openShop(){ renderShop(); show("shopScreen"); loadOwnerVipPanel(); }
 $("navShopBtn").addEventListener("click", openShop);
 $("shopCloseBtn").addEventListener("click", goToGame);
 $("shopBackToGameBtn").addEventListener("click", goToGame);
