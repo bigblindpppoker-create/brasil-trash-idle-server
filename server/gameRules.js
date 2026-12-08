@@ -427,6 +427,67 @@ function validateSave(save, now) {
 // poções/revives que, vendidos, cubram a cura (regra do cliente).
 function postoHealCost(level) { return level <= POSTO_HEAL_FREE_UNTIL ? 0 : POSTO_HEAL_COST; }
 
+// --- NÍVEL DA MÁFIA (decisão do Lucas, 2026-12-08) ---
+// Nível da máfia = soma do XP TOTAL de todos os membros da equipe —
+// cada membro contribui com xpTotalForLevel(nível dele) + XP dentro do
+// nível atual. Só quem já foi a campo acumula XP além do nível de
+// entrada (fundador entra no Nv. 2, recruta no Nv. 10), então o total
+// reflete o farm da equipe inteira, não de um boneco só. O nível da
+// máfia é o nível cuja XP total o total atinge: o maior L com
+// xpTotalForLevel(L) <= totalXp (mesma curva dos personagens).
+// Quem está em campo usa S.level/S.xp do save (valores vivos); os
+// outros usam o charState guardado de cada um.
+const MAFIA_LEVEL_ANNOUNCE_MIN = 35;
+function mafiaTotalXp(save) {
+  if (!save || typeof save !== 'object') return 0;
+  const cs = (save.charState && typeof save.charState === 'object') ? save.charState : {};
+  const fieldId = save.fighter && save.fighter.id;
+  const ids = [];
+  if (save.starterId) ids.push(save.starterId);
+  (Array.isArray(save.recruits) ? save.recruits : []).forEach(r => { if (r && r.id && ids.indexOf(r.id) < 0) ids.push(r.id); });
+  let total = 0;
+  ids.forEach(id => {
+    let lvl, xp;
+    if (id === fieldId && Number.isInteger(save.level)) {
+      lvl = save.level;
+      xp = Number.isInteger(save.xp) ? save.xp : 0;
+    } else {
+      const st = cs[id] || {};
+      lvl = Number.isInteger(st.level) ? st.level : (id === save.starterId ? 2 : BOATE_RECRUIT_LEVEL);
+      xp = Number.isInteger(st.xp) ? st.xp : 0;
+    }
+    total += xpTotalForLevel(lvl) + xp;
+  });
+  return total;
+}
+function mafiaLevelFromTotalXp(totalXp) {
+  let L = 1;
+  while (L < MAX_LEVEL && xpTotalForLevel(L + 1) <= (totalXp || 0)) L++;
+  return L;
+}
+function mafiaLevel(save) { return mafiaLevelFromTotalXp(mafiaTotalXp(save)); }
+// Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): para anunciar
+// (item ou membro) precisa (a) nível da máfia 35 ou mais e (b) equipe
+// fechada com 5 bonecos (fundador + 4). E (c) o que vai ser vendido é
+// um EXTRA: item sai da mochila (a equipe continua com 5 depois da
+// venda); membro é um membro DO BANCO da equipe de 5 (nunca o fundador
+// nem quem está em campo — regras que já existiam). Depois de anunciar
+// um membro a equipe fica com 4 e pode ser completada de novo na Boate.
+// NOTA DE LEITURA: a rigor, "sobrar 5 depois da venda" para um membro
+// exigiria um 6º membro na reserva — mas a equipe trava em 5 (a Boate
+// não dá o 6º e a entrega RMT também não), então isso mataria a venda
+// de membros, que o Lucas testou ao vivo (Paulão). Se ele quiser mesmo
+// 5 restantes depois de vender um membro, falta criar uma vaga de
+// reserva — decisão dele, não tomada aqui.
+function canAnnounceRmt(save, kind) {
+  const ml = mafiaLevel(save);
+  const teamSize = 1 + (Array.isArray(save.recruits) ? save.recruits.length : 0);
+  const missing = [];
+  if (ml < MAFIA_LEVEL_ANNOUNCE_MIN) missing.push('nível da máfia ' + ml + ' (precisa do Nv. ' + MAFIA_LEVEL_ANNOUNCE_MIN + ')');
+  if (teamSize < 5) missing.push('equipe incompleta (' + teamSize + '/5)');
+  return { ok: missing.length === 0, mafiaLevel: ml, mafiaTotalXp: mafiaTotalXp(save), teamSize, missing };
+}
+
 // Sorteios autoritativos (o servidor rola; o cliente só mostra o resultado).
 // random() injetável para testes.
 function rollDrop(mapId, { luvas = false, sinceDrop = 0 } = {}, random = Math.random) {
@@ -486,5 +547,6 @@ module.exports = {
   UNEQUIP_COST, DEATH_GOLD_LOSS_PCT, VIP_PRICE, VIP_TRIAL_MS, RMT_PRICE_CAP,
   SHOP_BUFFS, SHOP_BUFF_IDS, shopBuffDurationsMs, vipActive, vipPaidOrTrial, VIP_FREE_FOR_ALL, buffActiveIn, pruneBuffs,
   validateSave, postoHealCost,
+  MAFIA_LEVEL_ANNOUNCE_MIN, mafiaTotalXp, mafiaLevelFromTotalXp, mafiaLevel, canAnnounceRmt,
   rollDrop, rollRecruit, canEnterBoate,
 };

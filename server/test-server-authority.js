@@ -293,13 +293,19 @@ function baseSave(over = {}) {
   const seller = await login('Vendedor2');
   const buyer = await login('Comprador2');
   const sellerSave = baseSave({
+    level: 35, xp: 0,
     inventory: [{ name: 'Cano de Ferro', bonus: 26 }, { name: 'Soco Inglês', bonus: 15 }],
-    recruits: [{ id: 'daniel', level: 10 }],
+    recruits: [{ id: 'daniel', level: 10 }, { id: 'paulao', level: 10 }, { id: 'ana', level: 10 }, { id: 'roberto', level: 10 }],
     charState: {
-      higor: { level: 21, xp: 500, hp: null, rolledStats: { hp: 40, atk: 58, def: 39 } },
+      higor: { level: 35, xp: 0, hp: null, rolledStats: { hp: 40, atk: 58, def: 39 } },
       daniel: { level: 10, xp: 0, hp: null, rolledStats: { hp: 36, atk: 28, def: 20 } },
+      paulao: { level: 10, xp: 0, hp: null },
+      ana: { level: 10, xp: 0, hp: null },
+      roberto: { level: 10, xp: 0, hp: null },
     },
   });
+  // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): máfia
+  // Nv. 35+ e equipe fechada com 5 — fundador Nv. 35 + 4 recrutas Nv. 10.
   await saveAs(seller.cookie, sellerSave);
   await saveAs(buyer.cookie, baseSave({ starterId: 'lucas', fighter: { id: 'lucas' }, level: 2, xp: 0, charState: { lucas: { level: 2, xp: 0, hp: null, rolledStats: { hp: 50, atk: 52, def: 54 } } } }));
   // Preço NaN e acima do teto.
@@ -317,15 +323,29 @@ function baseSave(over = {}) {
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Taser', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'anunciar item que não tem é barrado');
   // Item equipado.
-  await saveAs(seller.cookie, baseSave({ inventory: [{ name: 'Soco Inglês', bonus: 15 }], equipped: [{ name: 'Soco Inglês', bonus: 15 }] }));
+  await saveAs(seller.cookie, baseSave({
+    level: 35, xp: 0, inventory: [{ name: 'Soco Inglês', bonus: 15 }], equipped: [{ name: 'Soco Inglês', bonus: 15 }],
+    recruits: [{ id: 'daniel', level: 10 }, { id: 'paulao', level: 10 }, { id: 'ana', level: 10 }, { id: 'roberto', level: 10 }],
+    charState: {
+      higor: { level: 35, xp: 0, hp: null, rolledStats: { hp: 40, atk: 58, def: 39 } },
+      daniel: { level: 10, xp: 0, hp: null, rolledStats: { hp: 36, atk: 28, def: 20 } },
+      paulao: { level: 10, xp: 0, hp: null },
+      ana: { level: 10, xp: 0, hp: null },
+      roberto: { level: 10, xp: 0, hp: null },
+    },
+  }));
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'item equipado não anuncia');
   // Membro em campo.
   await saveAs(seller.cookie, baseSave({
-    level: 10, xp: 0, fighter: { id: 'daniel' }, recruits: [{ id: 'daniel', level: 10 }],
+    level: 10, xp: 0, fighter: { id: 'daniel' },
+    recruits: [{ id: 'daniel', level: 10 }, { id: 'paulao', level: 10 }, { id: 'ana', level: 10 }, { id: 'roberto', level: 10 }],
     charState: {
-      higor: { level: 21, xp: 500, hp: null, rolledStats: { hp: 40, atk: 58, def: 39 } },
+      higor: { level: 35, xp: 0, hp: null, rolledStats: { hp: 40, atk: 58, def: 39 } },
       daniel: { level: 10, xp: 0, hp: null, rolledStats: { hp: 36, atk: 28, def: 20 } },
+      paulao: { level: 10, xp: 0, hp: null },
+      ana: { level: 10, xp: 0, hp: null },
+      roberto: { level: 10, xp: 0, hp: null },
     },
   }));
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'member', name: 'Daniel', memberId: 'daniel', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
@@ -336,12 +356,12 @@ function baseSave(over = {}) {
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   const memberListing = t.b.id;
   sv = await getSave(seller.cookie);
-  assert.deepStrictEqual(sv.recruits, [], 'membro reservado sai da equipe ao anunciar');
+  assert.deepStrictEqual(sv.recruits.map(r => r.id), ['paulao', 'ana', 'roberto'], 'membro reservado sai da equipe ao anunciar (sobram os outros 3)');
   assert.strictEqual(sv.charState.daniel, undefined, 'estado do membro reservado sai do save');
   t = await call(seller.cookie, '/api/rmt/cancel-listing', { method: 'POST', body: JSON.stringify({ listingId: memberListing }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   sv = await getSave(seller.cookie);
-  assert.strictEqual(sv.recruits.length, 1, 'cancelar devolve o membro à equipe');
+  assert.strictEqual(sv.recruits.length, 4, 'cancelar devolve o membro à equipe');
   assert.strictEqual(sv.charState.daniel.level, 10, 'estado do membro volta junto');
   assert.strictEqual((await db.getListingById(memberListing)).status, 'cancelled');
   // Fluxo completo com Pix ligado: anuncia -> compra -> pago -> entregue -> repasse.
@@ -364,10 +384,13 @@ function baseSave(over = {}) {
   assert.strictEqual(sv.recruits[0].id, 'daniel');
   assert.strictEqual(sv.charState.daniel.level, 10, 'estado do membro vai junto na entrega');
   sv = await getSave(seller.cookie);
-  assert.deepStrictEqual(sv.recruits, [], 'vendedor não fica com o membro após a entrega');
+  assert.deepStrictEqual(sv.recruits.map(r => r.id), ['paulao', 'ana', 'roberto'], 'vendedor não fica com o membro após a entrega (sobram os outros 3)');
   assert.strictEqual((await db.getListingById(saleListing)).status, 'sold');
   // Cancelar venda (m20): anuncia outro item, compra, cancela — item volta.
   // (Usa o Soco Inglês: o Cano de Ferro ainda tem o anúncio de R$ 5.000 aberto.)
+  // O vendedor ficou com a equipe 4/5 depois de vender o Daniel: volta
+  // com a equipe completa (regra de anúncio: máfia 35+ e equipe fechada).
+  await saveAs(seller.cookie, sellerSave);
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   const cancelListing = t.b.id;

@@ -65,7 +65,14 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   const buyer = await login('Comprador');
   // O vendedor precisa TER o item na mochila: o anúncio reserva o item
   // (tira do save dele) — anunciar sem ter o item é 400.
-  const sellerSave = { starterId: 'lucas', level: 2, xp: 0, gold: 0, tickets: 0, vip: false, hp: null, fighter: { id: 'lucas' }, map: { id: 'parque' }, equipped: [], inventory: [{ name: 'Cano de Ferro', bonus: 26 }], potions: {}, revives: {}, recruits: [], charState: {}, rmtListings: [], buffs: {}, activeBuffs: [], bags: 0, sinceDrop: 0 };
+  // E precisa passar na regra de anúncio do RMT (decisão do Lucas,
+  // 2026-12-08): máfia Nv. 35+ e equipe fechada com 5 — senão o teste
+  // de preço bateria no bloqueio da máfia (403) antes de chegar no
+  // preço. Fundador Nv. 35 (601.800 XP) + 4 recrutas Nv. 10 = máfia 35.
+  const sellerSave = { starterId: 'lucas', level: 35, xp: 0, gold: 0, tickets: 0, vip: false, hp: null, fighter: { id: 'lucas' }, map: { id: 'parque' }, equipped: [], inventory: [{ name: 'Cano de Ferro', bonus: 26 }], potions: {}, revives: {},
+    recruits: [{ id: 'daniel', name: 'Daniel', level: 10 }, { id: 'paulao', name: 'Paulão', level: 10 }, { id: 'ana', name: 'Ana', level: 10 }, { id: 'roberto', name: 'Roberto', level: 10 }],
+    charState: { lucas: { level: 35, xp: 0 }, daniel: { level: 10, xp: 0 }, paulao: { level: 10, xp: 0 }, ana: { level: 10, xp: 0 }, roberto: { level: 10, xp: 0 } },
+    rmtListings: [], buffs: {}, activeBuffs: [], bags: 0, sinceDrop: 0 };
   let t = await call(seller.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: sellerSave }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 'abc', sellerPixKey: 'vendedor@pix' }) });

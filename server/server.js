@@ -781,6 +781,14 @@ const server = http.createServer(async (req, res) => {
       const buffName = String(body.name || '').trim().toLowerCase();
       if (SHOP_BUFF_NAMES.includes(buffName)) return sendJson(res, 400, { error: 'buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos nem anunciados' });
       if (body.kind !== 'item' && body.kind !== 'member') return sendJson(res, 400, { error: 'só drops de mapa e membros da equipe podem ser anunciados — buffs do Shop não' });
+      // REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): para anunciar
+      // precisa (a) nível da máfia 35+, (b) equipe fechada com 5 e (c) o
+      // que vai ser vendido é um EXTRA — depois da venda a equipe
+      // continua com 5. A compra não tem essa regra: qualquer um compra.
+      // Checado ANTES de validar preço/chave e de reservar, para um
+      // anúncio recusado não tirar nada do save do vendedor.
+      const gate = rules.canAnnounceRmt(save, body.kind);
+      if (!gate.ok) return sendJson(res, 403, { error: 'para anunciar no RMT precisa: ' + gate.missing.join('; '), mafiaLevel: gate.mafiaLevel, teamSize: gate.teamSize, missing: gate.missing });
       // M12: preço precisa ser número finito, maior que zero e com
       // teto (R$ 5.000). Antes, pricePix:"abc" passava (NaN <= 0 é
       // false) e o Postgres aceitava NaN em DOUBLE PRECISION.

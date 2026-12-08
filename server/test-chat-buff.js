@@ -48,7 +48,13 @@ delete process.env.PIX_KEY;
   const alice = await login('Alice');
   const bob = await login('Bob');
   // Nome da máfia no save da Alice (é ele que aparece no chat).
-  const aliceSave = { starterId: 'lucas', level: 2, xp: 0, gold: 0, tickets: 0, vip: false, hp: null, name: 'Máfia da Alice', fighter: { id: 'lucas' }, map: { id: 'parque' }, equipped: [], inventory: [{ name: 'Cano de Ferro', bonus: 26 }], potions: {}, revives: {}, recruits: [], charState: {}, rmtListings: [], buffs: {}, activeBuffs: [], bags: 0, sinceDrop: 0 };
+  // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): máfia
+  // Nv. 35+ e equipe fechada com 5 — fundador Nv. 35 (601.800 XP) +
+  // 4 recrutas Nv. 10 = máfia 35.
+  const aliceSave = { starterId: 'lucas', level: 35, xp: 0, gold: 0, tickets: 0, vip: false, hp: null, name: 'Máfia da Alice', fighter: { id: 'lucas' }, map: { id: 'parque' }, equipped: [], inventory: [{ name: 'Cano de Ferro', bonus: 26 }], potions: {}, revives: {},
+    recruits: [{ id: 'daniel', name: 'Daniel', level: 10 }, { id: 'paulao', name: 'Paulão', level: 10 }, { id: 'ana', name: 'Ana', level: 10 }, { id: 'roberto', name: 'Roberto', level: 10 }],
+    charState: { lucas: { level: 35, xp: 0 }, daniel: { level: 10, xp: 0 }, paulao: { level: 10, xp: 0 }, ana: { level: 10, xp: 0 }, roberto: { level: 10, xp: 0 } },
+    rmtListings: [], buffs: {}, activeBuffs: [], bags: 0, sinceDrop: 0 };
   let t = await call(alice.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: aliceSave }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
 

@@ -59,6 +59,24 @@ delete process.env.RMT_OWNER_USER_ID;
   };
   const paidBody = (amount, ref) => JSON.stringify({ paidAmount: amount, paymentRef: ref || 'E2E-TESTE-ANTI-GOLPE' });
   const payoutBody = (amount, key, ref) => JSON.stringify({ payoutAmount: amount, payoutPixKey: key, payoutRef: ref || 'REPASSE-TESTE-ANTI-GOLPE' });
+  // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): para
+  // anunciar precisa de máfia Nv. 35+ e equipe fechada com 5.
+  // Fundador Nv. 35 (601.800 XP) + 4 recrutas Nv. 10 = máfia 35.
+  // Mantém os recrutas/itens que o save já tinha (só completa a equipe).
+  const fullTeam = (s) => {
+    s.level = 35; s.xp = 0;
+    if (!s.charState) s.charState = {};
+    s.charState.lucas = Object.assign({}, s.charState.lucas, { level: 35, xp: 0 });
+    const names = { daniel: 'Daniel', paulao: 'Paulão', ana: 'Ana', roberto: 'Roberto' };
+    ['daniel', 'paulao', 'ana', 'roberto'].forEach(id => {
+      if (!(s.recruits || []).some(r => r && r.id === id)) {
+        s.recruits = s.recruits || [];
+        s.recruits.push({ id, name: names[id], level: 10 });
+      }
+      if (!s.charState[id]) s.charState[id] = { level: 10, xp: 0 };
+    });
+    return s;
+  };
 
   const seller = await login('Vendedor');
   const buyer = await login('Comprador');
@@ -77,7 +95,7 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.strictEqual(rmtPix.isReservationExpired({ status: 'pago', created_at: now - 60 * 60 * 1000 }, now), false, 'venda paga não expira');
 
   // ---- 1/2/3. Corrida na reserva + venda duplicada ----
-  const sellerSave = baseSave('lucas');
+  const sellerSave = fullTeam(baseSave('lucas'));
   sellerSave.inventory = [{ name: 'Cano de Ferro', bonus: 26 }];
   await saveAs(seller.cookie, sellerSave);
   // 3. Dois anúncios do MESMO item ao mesmo tempo: só um passa.
@@ -168,7 +186,7 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.strictEqual(done.payout_ref, 'REPASSE-90-REAL');
 
   // ---- 12. Cancelar ANTES do pagamento (parte) devolve o item ----
-  const s2 = baseSave('lucas');
+  const s2 = fullTeam(baseSave('lucas'));
   s2.inventory = [{ name: 'Taser', bonus: 22 }];
   await saveAs(seller.cookie, s2);
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Taser', pricePix: 50, sellerPixKey: 'vendedor@pix' }) });
@@ -184,10 +202,9 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.strictEqual((await db.getListingById(listing2)).status, 'cancelled');
 
   // ---- 11. Save velho ressuscitando item/membro reservado ----
-  const s3 = baseSave('lucas');
+  const s3 = fullTeam(baseSave('lucas'));
   s3.inventory = [{ name: 'Soco Inglês', bonus: 15 }];
-  s3.recruits = [{ id: 'daniel', name: 'Daniel', level: 10 }];
-  s3.charState = { daniel: { hp: 40, level: 10 } };
+  s3.charState.daniel = { hp: 40, level: 10 };
   await saveAs(seller.cookie, s3);
   const staleSave = JSON.parse(JSON.stringify(s3)); // save antigo, com tudo
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 30, sellerPixKey: 'vendedor@pix' }) });
@@ -201,10 +218,10 @@ delete process.env.RMT_OWNER_USER_ID;
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'member', name: 'Daniel', memberId: 'daniel', pricePix: 40, sellerPixKey: 'vendedor@pix' }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   const listing11member = t.b.id;
-  assert.deepStrictEqual((await db.getSave(sellerId)).recruits, [], 'membro reservado sai da equipe');
+  assert.deepStrictEqual((await db.getSave(sellerId)).recruits.map(r => r.id), ['paulao', 'ana', 'roberto'], 'membro reservado sai da equipe (sobram os outros 3)');
   await saveAs(seller.cookie, staleSave);
   const afterStale = await db.getSave(sellerId);
-  assert.deepStrictEqual(afterStale.recruits, [], '11. save velho NÃO devolve o membro reservado');
+  assert.deepStrictEqual(afterStale.recruits.map(r => r.id), ['paulao', 'ana', 'roberto'], '11. save velho NÃO devolve o membro reservado');
   assert.deepStrictEqual(afterStale.inventory, [], '11. save velho NÃO devolve o item reservado (2ª vez)');
 
   // ---- 13. Trava de reserva em massa (3 aguardando) ----
@@ -214,7 +231,7 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await call(seller.cookie, '/api/rmt/cancel-listing', { method: 'POST', body: JSON.stringify({ listingId: listing11member }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
-  const s4 = baseSave('lucas');
+  const s4 = fullTeam(baseSave('lucas'));
   s4.inventory = [
     { name: 'Cano de Ferro', bonus: 26 }, { name: 'Taser', bonus: 22 },
     { name: 'Soco Inglês', bonus: 15 }, { name: 'Canivete', bonus: 18 },
@@ -247,7 +264,7 @@ delete process.env.RMT_OWNER_USER_ID;
 
   // ---- 12. Reserva travada expira ----
   process.env.RMT_RESERVATION_MS = '100';
-  const s5 = baseSave('lucas');
+  const s5 = fullTeam(baseSave('lucas'));
   s5.inventory = [{ name: 'Cano de Ferro', bonus: 26 }];
   await saveAs(seller.cookie, s5);
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 20, sellerPixKey: 'vendedor@pix' }) });

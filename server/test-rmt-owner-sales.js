@@ -54,9 +54,18 @@ delete process.env.RMT_OWNER_USER_ID;
   const buyerId = await db.userIdForToken(buyer.cookie.split('=')[1]);
 
   // Vendedor com o Paulão na equipe (fora de campo) e compradora com save.
+  // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): máfia
+  // Nv. 35+ e equipe fechada com 5 — fundador Nv. 35 (601.800 XP) +
+  // 4 recrutas Nv. 10 = máfia 35.
   const sellerSave = baseSave('lucas');
-  sellerSave.recruits = [{ id: 'paulao', name: 'Paulão', role: 'Borracheiro', rarity: 'comum', combat: 'melee', weapon: 'Chave de roda', level: 10, hp: 52, dmg: 22, def: 30 }];
-  sellerSave.charState = { paulao: { hp: 52, level: 10 } };
+  sellerSave.level = 35;
+  sellerSave.recruits = [
+    { id: 'paulao', name: 'Paulão', role: 'Borracheiro', rarity: 'comum', combat: 'melee', weapon: 'Chave de roda', level: 10, hp: 52, dmg: 22, def: 30 },
+    { id: 'daniel', name: 'Daniel', level: 10 },
+    { id: 'ana', name: 'Ana', level: 10 },
+    { id: 'roberto', name: 'Roberto', level: 10 },
+  ];
+  sellerSave.charState = { lucas: { level: 35, xp: 0 }, paulao: { hp: 52, level: 10 }, daniel: { level: 10, xp: 0 }, ana: { level: 10, xp: 0 }, roberto: { level: 10, xp: 0 } };
   let t = await call(seller.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: sellerSave }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await call(buyer.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: baseSave('larissa') }) });

@@ -2376,6 +2376,30 @@ function xpTotalForLevel(L){
 function xpNeededForLevel(L){ return xpTotalForLevel(L + 1) - xpTotalForLevel(L); }
 function xpNext(){ return xpNeededForLevel(S.level); }
 function totalXpAccumulated(){ return xpTotalForLevel(S.level) + S.xp; }
+/* ===== NÍVEL DA MÁFIA (decisão do Lucas, 2026-12-08) =====
+   Nível da máfia = soma do XP TOTAL de todos os membros da equipe —
+   cada um contribui com xpTotalForLevel(nível dele) + XP dentro do
+   nível. Só quem já foi a campo acumula XP além do nível de entrada
+   (fundador Nv. 2, recruta Nv. 10), então o total é o farm da equipe
+   inteira. O nível é o maior L com xpTotalForLevel(L) <= total.
+   Para ANUNCIAR no RMT precisa: máfia Nv. 35+, equipe fechada com 5
+   e o que vai ser vendido é um EXTRA — item sai da mochila (a equipe
+   continua com 5); membro sai do banco (a equipe fica com 4 e pode
+   ser completada de novo na Boate). A compra não tem essa regra. */
+function memberTotalXp(id){
+  var lvl = memberLevel(id);
+  var xp = (S.fighter && S.fighter.id === id) ? (S.xp || 0) : ((S.charState && S.charState[id] && S.charState[id].xp) || 0);
+  return xpTotalForLevel(lvl) + xp;
+}
+function mafiaTotalXp(){ var t = 0; teamMemberIds().forEach(function(id){ t += memberTotalXp(id); }); return t; }
+function mafiaLevelFromTotalXp(total){ var L = 1; while(L < 1000 && xpTotalForLevel(L + 1) <= (total || 0)) L++; return L; }
+function mafiaLevel(){ return mafiaLevelFromTotalXp(mafiaTotalXp()); }
+function rmtAnnounceGate(kind){
+  var ml = mafiaLevel(), ts = teamSize(), missing = [];
+  if(ml < 35) missing.push("nível da máfia " + ml + " (precisa do Nv. 35)");
+  if(ts < 5) missing.push("equipe incompleta (" + ts + "/5)");
+  return missing;
+}
 /* HP máximo do lutador por nível: no Nv. 2 é o stat-base de HP dele e, daí
    em diante, ganha HP nível a nível, sem teto — a mesma conta das tabelas de
    progressão das fichas. É o que alimenta a barrinha de HP do painel do
@@ -2969,6 +2993,14 @@ function renderRmtBuyList(){
   if(note) note.textContent = list.length ? (list.length + (list.length === 1 ? " anúncio no ar." : " anúncios no ar.") + " Comprar abre o pagamento via Pix (QR + copia-e-cola).") : "";
 }
 function renderRmtSellView(){
+  /* REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): máfia Nv. 35+,
+     equipe fechada com 5 e o que vai ser vendido é um extra — mostra
+     aqui o que falta, pra ninguém clicar à toa. */
+  var sn = $("rmtSellNote");
+  if(sn){
+    var ml = mafiaLevel(), ts = teamSize();
+    sn.textContent = "Para anunciar no RMT precisa: máfia Nv. 35+ e equipe fechada com 5. Item sai da mochila (a equipe continua com 5); membro sai do banco e a equipe fica com 4. Você está na máfia Nv. " + ml + ", equipe " + ts + "/5.";
+  }
   var itemsBox = $("rmtSellItems"), memBox = $("rmtSellMembers");
   if(!itemsBox || !memBox) return;
   itemsBox.innerHTML = ""; memBox.innerHTML = "";
@@ -3041,6 +3073,17 @@ function rmtAfterChange(){
 }
 function rmtCreateItemListing(invIdx, priceInput, pixKeyInput){
   var it = S.inventory[invIdx]; if(!it) return;
+  /* REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): máfia Nv. 35+,
+     equipe fechada com 5 e o item é um extra da mochila (a equipe
+     continua com 5 depois da venda). O servidor barra de novo — aqui
+     é só pra avisar na hora o que falta, sem gastar o clique. */
+  var gateMissing = rmtAnnounceGate("item");
+  if(gateMissing.length){
+    var gm = "Para anunciar no RMT precisa: " + gateMissing.join("; ") + ".";
+    var note0 = $("rmtSellNote"); if(note0) note0.textContent = gm;
+    toast(gm); log("🔒 <b>RMT:</b> anúncio barrado — " + gm);
+    return;
+  }
   /* Buffs do Shop NUNCA podem ser vendidos (decisão do Lucas, 2026-12-07):
      Aura e Luvas de Saque são buffs de tempo da loja dos donos — só os
      drops de mapa (os 8 da mochila) e membros da equipe podem ser
@@ -3078,6 +3121,17 @@ function rmtCreateItemListing(invIdx, priceInput, pixKeyInput){
 function rmtCreateMemberListing(recruitId, priceInput, pixKeyInput){
   var entry = recruitEntryById(recruitId); if(!entry) return;
   if(S.fighter && S.fighter.id === recruitId){ toast(entry.name + " está em campo — coloca outro em campo antes de anunciar ele."); return; }
+  /* REGRA DE ANÚNCIO (decisão do Lucas, 2026-12-08): máfia Nv. 35+ e
+     equipe fechada com 5 — o membro anunciado sai do banco (nunca o
+     fundador nem quem está em campo) e a equipe fica com 4, podendo
+     ser completada de novo na Boate. O servidor barra de novo. */
+  var gateMissing = rmtAnnounceGate("member");
+  if(gateMissing.length){
+    var gm = "Para anunciar no RMT precisa: " + gateMissing.join("; ") + ".";
+    var note0 = $("rmtSellNote"); if(note0) note0.textContent = gm;
+    toast(gm); log("🔒 <b>RMT:</b> anúncio barrado — " + gm);
+    return;
+  }
   var price = rmtReadPrice(priceInput);
   var note = $("rmtSellNote");
   if(!price){ if(note) note.textContent = "Define um preço válido em reais pra anunciar " + entry.name + "."; toast("Preço inválido — digita um valor em reais maior que zero."); return; }
@@ -7242,7 +7296,8 @@ function updateHUD(){
      número sobe sozinho — quando a sorte não vem, a próxima vez fica
      mais perto. */
   var pityNote = (S.sinceDrop || 0) >= DROP_PITY_STEP ? " · pity ativo: chance dobrada" : "";
-  $("sessionInfo").innerHTML = "Tempo de farm: "+mins+" min<br>Saques desde o último drop: <b>"+S.sinceDrop.toLocaleString("pt-BR")+"</b> · chance do drop agora: <b>1 em "+chanceDen(dropChanceNow())+"</b>"+pityNote+"<br>🎟 Tickets da Boate: <b>"+boateTickets()+"</b><br>Dano total: <b>"+totalDmg()+"</b>" + buffLines;
+  var ml = mafiaLevel(), mTotal = mafiaTotalXp(), mNext = xpTotalForLevel(ml + 1) - mTotal;
+  $("sessionInfo").innerHTML = "Tempo de farm: "+mins+" min<br>Saques desde o último drop: <b>"+S.sinceDrop.toLocaleString("pt-BR")+"</b> · chance do drop agora: <b>1 em "+chanceDen(dropChanceNow())+"</b>"+pityNote+"<br>🎟 Tickets da Boate: <b>"+boateTickets()+"</b><br>Dano total: <b>"+totalDmg()+"</b><br>🏰 Nível da Máfia: <b>"+ml+"</b> · XP da máfia: <b>"+mTotal.toLocaleString("pt-BR")+"</b> · faltam <b>"+mNext.toLocaleString("pt-BR")+"</b> XP pro Nv. "+(ml+1) + buffLines;
 }
 /* ---------- CADEADO DOS MAPAS — bloqueio por nível de jogador ----------
    TODO mapa tem um nível exigido, que é o nível do próprio mapa: mapas

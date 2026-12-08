@@ -55,7 +55,19 @@ delete process.env.RMT_OWNER_USER_ID;
   const buyer = await login('Comprador');
   const sellerId = await db.userIdForToken(seller.cookie.split('=')[1]);
   const buyerId = await db.userIdForToken(buyer.cookie.split('=')[1]);
-  let t = await call(seller.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: baseSave('lucas') }) });
+  // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): o vendedor
+  // precisa de máfia Nv. 35+ e equipe fechada com 5 — fundador Nv. 35
+  // (601.800 XP) + 4 recrutas Nv. 10 = máfia 35. O comprador não anuncia.
+  const sellerFull = baseSave('lucas');
+  sellerFull.level = 35;
+  sellerFull.recruits = [
+    { id: 'daniel', name: 'Daniel', level: 10 },
+    { id: 'paulao', name: 'Paulão', level: 10 },
+    { id: 'ana', name: 'Ana', level: 10 },
+    { id: 'roberto', name: 'Roberto', level: 10 },
+  ];
+  sellerFull.charState = { lucas: { level: 35, xp: 0 }, daniel: { level: 10, xp: 0 }, paulao: { level: 10, xp: 0 }, ana: { level: 10, xp: 0 }, roberto: { level: 10, xp: 0 } };
+  let t = await call(seller.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: sellerFull }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await call(buyer.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: baseSave('higor') }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));

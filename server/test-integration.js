@@ -152,7 +152,13 @@ async function main() {
   console.log('4. Posto cobra pelo nível máximo da equipe: OK.');
 
   // --- 5. RMT: lista enriquecida (mine + detalhes) ---
-  await saveAs(alice.cookie, baseSave({ inventory: [{ name: 'Soco Inglês', bonus: 15 }], gold: 5000 }));
+  // Regra de anúncio do RMT (decisão do Lucas, 2026-12-08): máfia
+  // Nv. 35+ e equipe fechada com 5 — fundador Nv. 35 + 4 recrutas Nv. 10.
+  await saveAs(alice.cookie, baseSave({
+    level: 35, inventory: [{ name: 'Soco Inglês', bonus: 15 }], gold: 5000,
+    recruits: [{ id: 'daniel', name: 'Daniel', level: 10 }, { id: 'paulao', name: 'Paulão', level: 10 }, { id: 'ana', name: 'Ana', level: 10 }, { id: 'roberto', name: 'Roberto', level: 10 }],
+    charState: { lucas: { level: 35, xp: 0, hp: null, rolledStats: { hp: 46, atk: 48, def: 50 } }, daniel: { level: 10, xp: 0 }, paulao: { level: 10, xp: 0 }, ana: { level: 10, xp: 0 }, roberto: { level: 10, xp: 0 } },
+  }));
   t = await call(alice.cookie, '/api/rmt/announce', { method: 'POST', body: { kind: 'item', name: 'Soco Inglês', pricePix: 100, sellerPixKey: 'alice@pix' } });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   const listingId = t.b.id;
