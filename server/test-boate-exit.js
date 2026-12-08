@@ -249,6 +249,16 @@ async function completeStay(g) {
     'a janela do recruta deveria ter aberto primeiro aos 12 min');
 }
 
+// Depois de confirmar "entrar de novo" no fim dos 12 min, o jogador
+// NÃO teleporta: anda devagar até o meio da pista e só então a nova
+// Boate começa (item 10). Roda os quadros do loop até a caminhada
+// terminar (no máximo 400 quadros — do tapete ao meio são ~282).
+async function driveReenterWalk(g) {
+  const { ctx } = g;
+  for (let i = 0; i < 400 && ctx.boateEndWalk; i++) g.runFrames(1, 16.7);
+  await flush(); await flush();
+}
+
 async function main() {
   // --- Teste 1: aos 12 min TRAVA o jogo, recruta primeiro, e NADA recomeça sozinho ---
   {
@@ -323,7 +333,7 @@ async function main() {
     assert(els.boateDoneDialog.open, 'a pergunta deveria aparecer depois de aceitar o recruta');
     assert(ctx.boateEndFrozen, 'o jogo continua travado até decidir entrar de novo ou sair');
     g.click('boateDoneReenterBtn');
-    await flush(); await flush();
+    await driveReenterWalk(g);
     assert.strictEqual(bti.enterCalls, 1, 'a nova Boate deveria começar depois de confirmar entrar de novo');
     assert.strictEqual(ctx.S.tickets, 6, 'entrar de novo usa 1 ticket (7 -> 6)');
     assert(ctx.inBoate(), 'deveria estar na Boate nova');
@@ -414,7 +424,7 @@ async function main() {
     g.click('boateTimer');
     assert(els.boateDoneDialog.open, 'clicar no cronômetro deveria reabrir a pergunta');
     g.click('boateDoneReenterBtn');
-    await flush(); await flush();
+    await driveReenterWalk(g);
     assert.strictEqual(bti.enterCalls, 1, 'a nova Boate deveria começar depois de confirmar');
     assert.strictEqual(ctx.S.fighter.id, 'daniel', 'a nova Boate deveria começar com o Daniel, o boneco escolhido');
     assert.strictEqual(ctx.S.tickets, 6, 'entrar de novo usa 1 ticket (7 -> 6)');

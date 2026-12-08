@@ -247,6 +247,9 @@ canvas{width:100%;height:100%;background:#111;border:0;border-radius:0;image-ren
 .loglist b{color:var(--gold)}
 /* chat do jogo — painel na direita, embaixo, abaixo das automações e do registro */
 .chatbox{display:flex;flex-direction:column;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chat-tabs{display:flex;border-bottom:1px solid var(--line)}
+.chat-tab{flex:1;padding:9px 6px;background:transparent;border:0;color:var(--muted);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.chat-tab.active{background:#0d100d;color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
 .chat-msgs{height:230px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;scrollbar-width:thin}
 .chat-empty{color:var(--muted);font-size:13px;line-height:1.55;margin:0}
 .chat-msg{background:#0d100d;border:1px solid var(--line);border-radius:8px;padding:7px 9px;line-height:1.45;word-break:break-word}
@@ -774,7 +777,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       Continuar com o Google
     </button>
     <p class="empty" style="margin:12px 0 0">Cadastro <b style="color:#fff">somente com conta Google</b>. Sem e-mail/senha, sem formulário.</p>
-    <p class="empty" style="margin:12px 0 0">Login com Google em fase de testes: por enquanto só entram as contas liberadas como usuárias de teste. Jogo <b style="color:#fff">100% gratuito</b> nesta fase de construção; o RMT já aceita anúncios, e só o pagamento via Pix está em construção. Seu progresso fica salvo no servidor — ao abrir o jogo de novo, sua máfia volta do jeito que estava.</p>
+    <p class="empty" style="margin:12px 0 0">Login com Google em fase de testes: por enquanto só entram as contas liberadas como usuárias de teste. Jogo <b style="color:#fff">100% gratuito</b> nesta fase de construção; o RMT já aceita anúncios e compras via Pix (QR + copia-e-cola). Seu progresso fica salvo no servidor — ao abrir o jogo de novo, sua máfia volta do jeito que estava.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px">
       <button class="btn sec small" id="skipToIntroBtn" type="button">Ir pra intro →</button>
       <button class="btn sec small" id="skipToChooseBtn" type="button">Ir pros lutadores →</button>
@@ -803,13 +806,13 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 <section class="screen hidden" id="chooseScreen" style="justify-content:flex-start;padding-top:34px">
   <div class="pixelfont" style="font-size:clamp(14px,3vw,20px);line-height:1.7">ESCOLHA SEU LUTADOR</div>
   <div class="namebox">
-    <label for="driverNameInput">Crie seu nome de usuário — nome do chefão da máfia <span class="req" aria-hidden="true">*</span></label>
-    <input id="driverNameInput" type="text" maxlength="24" minlength="2" autocomplete="off" placeholder="Nome do chefão…" required aria-required="true" aria-describedby="nameWarn">
+    <label for="driverNameInput">Crie o NOME DA MÁFIA <span class="req" aria-hidden="true">*</span></label>
+    <input id="driverNameInput" type="text" maxlength="24" minlength="2" autocomplete="off" placeholder="Nome da máfia…" required aria-required="true" aria-describedby="nameWarn">
     <p>É por ele que as ruas vão te conhecer — fica no painel do jogador, do lado do mapa.</p>
-    <p class="warn hidden" id="nameWarn" role="alert">Crie seu nome de usuário (mínimo 2 letras) pra liberar a escolha do lutador.</p>
+    <p class="warn hidden" id="nameWarn" role="alert">Crie o nome da máfia (mínimo 2 letras) pra liberar a escolha do lutador.</p>
   </div>
   <p class="tagline" style="margin-bottom:0">Escolha o <b style="color:#fca5a5">fundador da sua máfia</b> com sabedoria: é <b style="color:#fca5a5">1 entre os 4, pra sempre</b>. Sem troca, sem desbloquear os outros.</p>
-  <p class="fighter-lock-note" id="fighterLockNote">🔒 Crie seu nome de usuário acima pra liberar a escolha do lutador.</p>
+  <p class="fighter-lock-note" id="fighterLockNote">🔒 Crie o nome da máfia acima pra liberar a escolha do lutador.</p>
   <div class="fighters locked" id="fighterGrid" aria-disabled="true"></div>
   <p class="warn hidden" id="chooseWarn">Selecione um lutador pra continuar.</p>
   <div style="height:16px"></div>
@@ -1031,7 +1034,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
       </div>
     </div>
 
-    <div class="rmt-banner">⚠ <b>SISTEMA PIX EM CONSTRUÇÃO:</b> os <b>anúncios já funcionam</b> — dá pra anunciar item dropado e membro da equipe, buscar, filtrar e cancelar. Só a <b>compra e o pagamento</b> estão bloqueados por enquanto: ninguém paga nem recebe até o Pix ser ligado.</div>
+    <div class="rmt-banner">💸 <b>PAGAMENTO VIA PIX LIGADO:</b> dá pra anunciar item dropado e membro da equipe, buscar, filtrar, cancelar <b>e comprar</b> — ao clicar em Comprar aparece o <b>QR Code e o código copia-e-cola do Pix do jogo</b>. Pague no app do banco; o <b>Lucas confere e marca como pago</b>, e aí o item/membro é entregue (taxa do jogo: 10%).</div>
 
     <div class="market-toggle" role="tablist" aria-label="Comprar ou vender no RMT">
       <button class="market-toggle-btn rmt-toggle-btn active" id="rmtTabBuy" type="button" role="tab" aria-selected="true">🛒 Comprar</button>
@@ -1290,7 +1293,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           <div class="p-coin">💀 <b id="stKills">0</b> abates</div>
         </div>
         <p class="p-info" id="sessionInfo">—</p>
-        <p class="p-info" id="myIdInfo" style="word-break:break-all" title="Copie o ID ou o e-mail e cole em RMT_OWNER_USER_ID no Render">Seu ID: …</p>
       </div>
 
       <h2>⚔ EM CAMPO</h2>
@@ -1354,6 +1356,10 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
       <h2>💬 CHAT</h2>
       <div class="chatbox">
+        <div class="chat-tabs" role="tablist" aria-label="Canais do chat">
+          <button class="chat-tab active" id="chatTabGlobal" type="button" role="tab" aria-selected="true" data-room="global">🌍 GLOBAL</button>
+          <button class="chat-tab" id="chatTabRmt" type="button" role="tab" aria-selected="false" data-room="rmt">💰 RMT</button>
+        </div>
         <div class="chat-msgs" id="chatMsgs" aria-live="polite">
           <p class="chat-empty" id="chatEmpty">Nenhuma mensagem ainda. Manda a primeira aí embaixo, lenda.</p>
         </div>
@@ -1361,7 +1367,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
           <input id="chatInput" type="text" maxlength="300" placeholder="Escreva uma mensagem…" aria-label="Escreva uma mensagem no chat">
           <button class="btn small" id="chatSendBtn" type="button">Enviar</button>
         </div>
-        <p class="chat-note">Só você vê o que escreve aqui — a mensagem aparece só pra você, nesta sessão.</p>
+        <p class="chat-note" id="chatNote">Chat global — todo mundo logado no jogo vê. Sem xingamento, sem spam.</p>
       </div>
     </aside>
 
@@ -1497,19 +1503,25 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
 </dialog>
 
-<!-- AVISO DO PIX — abre ao clicar em Comprar em qualquer anúncio do
-     RMT: a compra/pagamento é a ação final bloqueada enquanto o
-     sistema Pix está em construção. Nada é cobrado nem transferido. -->
+<!-- PAGAMENTO DO PIX — abre ao clicar em Comprar em qualquer anúncio
+     do RMT: o servidor cria a venda e devolve o QR Code + o código
+     copia-e-cola do Pix do jogo. O comprador paga no app do banco; a
+     confirmação é manual (o Lucas confere e marca como pago no painel)
+     e só depois o item/membro é entregue. A chave Pix nunca aparece
+     em texto — só o QR e o código de pagamento. -->
 <dialog id="pixDialog">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-    <h3 class="pixelfont" style="font-size:13px;line-height:1.7;margin-top:0">⚠ SISTEMA PIX EM CONSTRUÇÃO</h3>
-    <button class="maps-close" id="pixDialogXBtn" type="button" aria-label="Fechar aviso do Pix">✕</button>
+    <h3 class="pixelfont" style="font-size:13px;line-height:1.7;margin-top:0">💸 PAGAR COM PIX</h3>
+    <button class="maps-close" id="pixDialogXBtn" type="button" aria-label="Fechar pagamento do Pix">✕</button>
   </div>
-  <p style="line-height:1.6;color:var(--muted)">Você tentou fechar negócio neste anúncio:</p>
+  <p style="line-height:1.6;color:var(--muted)">Você está comprando:</p>
   <div class="pixcode" id="pixDialogItem">—</div>
-  <p style="font-size:13.5px;color:var(--muted);line-height:1.55">O <b style="color:#fff">pagamento via Pix ainda está em construção</b>, então a compra não é concluída: nenhum valor é cobrado, nenhum item ou membro troca de dono. Os anúncios continuam no ar — quando o Pix for ligado, a compra libera aqui mesmo.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn" id="pixDialogCloseBtn" type="button">Entendi</button>
+  <div id="pixQrWrap" style="text-align:center;margin:12px 0 4px"></div>
+  <p style="font-size:13px;color:var(--muted);line-height:1.55;margin:6px 0">Escaneie o QR no app do banco ou copie o código abaixo. Depois de pagar, avise o vendedor — o <b style="color:#fff">Lucas confere no app do banco e marca como pago</b>, e aí o item/membro é entregue pra você.</p>
+  <div class="pixcode" id="pixDialogCode" style="word-break:break-all;font-size:12px;max-height:110px;overflow-y:auto">—</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <button class="btn" id="pixCopyBtn" type="button">📋 Copiar código Pix</button>
+    <button class="btn sec" id="pixDialogCloseBtn" type="button">Fechar</button>
   </div>
 </dialog>
 
@@ -1766,13 +1778,22 @@ var boateDonePending = false; /* os 12 min acabaram mas a pergunta "entrar de no
 var boateEndFrozen = false; /* FIM DA BOATE (pedido do Lucas, 2026-12-07): aos 12 min o jogo TRAVA — nada mais acontece na tela — até a visita terminar */
 var boateTimerEndPending = false; /* o fim chegou pelos 12 min: falta mostrar o recruta e depois a pergunta de entrar de novo */
 var boateEndResultClosed = false; /* a janela do recruta do fim da Boate já fechou */
+/* faixa do topo da Boate coberta pelo cronômetro (item 11): nenhuma
+   luta acontece aí — spawn, movimento de inimigo e do jogador ficam
+   abaixo dela (y >= 145 em coords do canvas 960x600) */
+var BOATE_TOP_BAND = 145;
+/* caminhada lenta do fim da Boate (item 10): { tx, ty, onArrive } —
+   o jogador anda devagar até o destino e para esperando */
+var boateEndWalk = null;
+var BOATE_CARPET = { x: 480, y: 545 }; /* tapete vermelho, embaixo no meio do mapa da Boate */
+var BOATE_MIDDLE = { x: 480, y: 320 }; /* meio do mapa — de onde a próxima Boate recomeça */
 var boateReenterPending = false; /* o jogador confirmou "entrar de novo" na janela de fim da Boate: a nova entrada só começa DEPOIS da janela de resultado do recruta fechar */
 var boateExitResolved = false; /* a saída vitoriosa desta visita já foi resolvida (sorteio do recruta): nunca rola duas vezes */
 var awayWindowPending = null; /* resumo do farm com a aba oculta aguardando a janela de resultado da Boate fechar pra aparecer */
 function inBoate(){ return !!(S.map && S.map.isBoate); }
 function boateElapsedMs(){ return boateAccumMs; }
-function boateStartSession(){ boateEnteredAt = Date.now(); boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateExitResolved = false; boateDonePending = false; boateReenterPending = false; boateEndFrozen = false; boateTimerEndPending = false; boateEndResultClosed = false; }
-function boateResetSession(){ boateEnteredAt = 0; boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateEndFrozen = false; boateTimerEndPending = false; boateEndResultClosed = false; }
+function boateStartSession(){ boateEnteredAt = Date.now(); boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateExitResolved = false; boateDonePending = false; boateReenterPending = false; boateEndFrozen = false; boateTimerEndPending = false; boateEndResultClosed = false; boateEndWalk = null; }
+function boateResetSession(){ boateEnteredAt = 0; boateAccumMs = 0; boateLastTs = 0; boateStayDone = false; boateEndFrozen = false; boateTimerEndPending = false; boateEndResultClosed = false; boateEndWalk = null; }
 /* true quando a permanência de 12 min da visita atual já foi cumprida:
    a partir daí a Boate NÃO gera mais inimigo nenhum (ver spawnNpc) —
    o jogador tem que sair e escolher outro mapa, ou gastar outro
@@ -1899,6 +1920,10 @@ function startBoateEnd(){
   if(boateEndFrozen && boateExitResolved && !boateEndResultClosed) return; /* janela do recruta já rolando/na frente: espera ela fechar */
   if(boateEndFrozen && boateEndResultClosed){ maybeShowBoateDone(); return; }
   boateEndFrozen = true; boateTimerEndPending = true;
+  /* enquanto a janela do recruta está na tela, o jogador anda devagar
+     até o tapete vermelho (embaixo, no meio do mapa) e fica parado
+     esperando — a tela continua viva, só o farm/luta está travado */
+  boateEndWalk = { tx: BOATE_CARPET.x, ty: BOATE_CARPET.y, onArrive: null };
   var af = $("awayFlash");
   if((af && !af.classList.contains("hidden")) || (typeof document !== "undefined" && document.hidden)){ boateDonePending = true; return; }
   boateDonePending = false;
@@ -1935,6 +1960,17 @@ function leaveBoateVisit(reenter){
      pelos Mapas), o recruta ainda vai fechar e a reentrada espera
      afterBoateResultClosed, como antes. */
   var resultAlreadyClosed = boateEndResultClosed;
+  var wasTimerEnd = boateTimerEndPending && resultAlreadyClosed;
+  /* ENTRAR DE NOVO NO FIM DOS 12 MIN (item 10): NÃO sai da Boate —
+     fica lá dentro, anda devagar até o meio do mapa e só então a nova
+     Boate começa (o ticket é gasto na chegada, por enterBoateWithTicket). */
+  if(reenter && wasTimerEnd && boateTickets() > 0 && S.fighter && !isPlayerDead()){
+    boateReenterPending = false;
+    npcs.length = 0; clearAllLootBags(); impacts.length = 0; explosions.length = 0; slashes.length = 0; waters.length = 0; bolts.length = 0; shots.length = 0; player.target = null;
+    boateEndWalk = { tx: BOATE_MIDDLE.x, ty: BOATE_MIDDLE.y, onArrive: function(){ enterBoateWithTicket(); } };
+    log("🪩 Você vai entrar de novo — andando até o meio da pista pra recomeçar…");
+    return;
+  }
   boateReenterPending = !!reenter && !resultAlreadyClosed;
   onLeaveBoate();
   var prev = null;
@@ -1945,6 +1981,12 @@ function leaveBoateVisit(reenter){
   startGame();
   log("🗺 Você saiu da <b>Boate</b> e voltou a farmar em <b>" + S.map.name + "</b>.");
   if(reenter && resultAlreadyClosed && boateTickets() > 0 && S.fighter && !isPlayerDead()) enterBoateWithTicket();
+  /* SAIR NO FIM DOS 12 MIN (item 10): em vez de voltar farmando no
+     mapa antigo, abre a janela de escolher pra qual mapa vai. */
+  if(!reenter && wasTimerEnd){
+    var md = $("mapsDialog");
+    if(md) openDialogSafe(md);
+  }
 }
 /* janela de resultado SEM recruta: abre SEMPRE que a saída é vitoriosa
    e ninguém quis entrar — antes só havia uma linha no log, e o Lucas
@@ -2081,24 +2123,77 @@ function log(msg){
 }
 /* chat do jogo (coluna da direita, embaixo): mensagens desta sessão,
    com o nome do jogador — só o próprio jogador vê; some tudo ao fechar a página */
-function sendChat(){
-  var inp = $("chatInput"); if(!inp) return;
-  var txt = (inp.value || "").trim();
-  if(!txt) return;
+/* ===== Chat GLOBAL + RMT (item 6) =====
+   O chat agora é do servidor: 2 salas (global e rmt), polling a cada
+   5 s, nome exibido = nome da máfia (o servidor decide). Sem BTI
+   (prévia estática), cai para o comportamento antigo: só local. */
+var chatRoom = "global";
+var chatLastId = { global: 0, rmt: 0 };
+var chatPollTimer = null;
+function chatAppendMsg(msg){
   var box = $("chatMsgs"); if(!box) return;
   var empty = $("chatEmpty"); if(empty) empty.remove();
   var m = document.createElement("div");
   m.className = "chat-msg";
   var b = document.createElement("b");
-  b.textContent = S.name || "Jogador";
+  b.textContent = msg.name || "Jogador";
   var span = document.createElement("span");
-  span.textContent = ": " + txt;
+  span.textContent = ": " + msg.text;
   m.appendChild(b); m.appendChild(span);
   box.appendChild(m);
   box.scrollTop = box.scrollHeight;
-  inp.value = "";
-  inp.focus();
 }
+function chatSetRoom(room){
+  chatRoom = (room === "rmt") ? "rmt" : "global";
+  var tG = $("chatTabGlobal"), tR = $("chatTabRmt");
+  if(tG){ tG.classList.toggle("active", chatRoom === "global"); tG.setAttribute("aria-selected", chatRoom === "global" ? "true" : "false"); }
+  if(tR){ tR.classList.toggle("active", chatRoom === "rmt"); tR.setAttribute("aria-selected", chatRoom === "rmt" ? "true" : "false"); }
+  var note = $("chatNote");
+  if(note) note.textContent = chatRoom === "rmt"
+    ? "Chat RMT — só anúncios e negociação de compra/venda. Os anúncios da Bolsa aparecem aqui sozinhos."
+    : "Chat global — todo mundo logado no jogo vê. Sem xingamento, sem spam.";
+  var inp = $("chatInput");
+  if(inp) inp.placeholder = chatRoom === "rmt" ? "Anuncie aqui… (ex.: vendo Paulão por R$ 10)" : "Escreva uma mensagem…";
+  var box = $("chatMsgs"); if(box) box.innerHTML = "";
+  chatLastId[chatRoom] = 0;
+  chatPoll(true);
+}
+function chatPoll(now){
+  if(!window.BTI || typeof window.BTI.chatList !== "function") return;
+  var room = chatRoom, since = chatLastId[room] || 0;
+  window.BTI.chatList(room, since).then(function(d){
+    if(!d || !d.ok || !Array.isArray(d.messages) || room !== chatRoom) return;
+    d.messages.forEach(function(m){
+      chatAppendMsg(m);
+      if(m.id > (chatLastId[room] || 0)) chatLastId[room] = m.id;
+    });
+  }).catch(function(){});
+}
+function chatStartPolling(){
+  if(chatPollTimer) return;
+  chatPollTimer = setInterval(function(){ chatPoll(false); }, 5000);
+  chatPoll(true);
+}
+function sendChat(){
+  var inp = $("chatInput"); if(!inp) return;
+  var txt = (inp.value || "").trim();
+  if(!txt) return;
+  if(!window.BTI || typeof window.BTI.chatSend !== "function"){
+    chatAppendMsg({ name: (typeof S !== "undefined" && S.name) || "Jogador", text: txt });
+    inp.value = ""; inp.focus(); return;
+  }
+  var room = chatRoom;
+  window.BTI.chatSend(room, txt).then(function(d){
+    if(d && d.message){ chatAppendMsg(d.message); if(d.message.id > (chatLastId[room] || 0)) chatLastId[room] = d.message.id; }
+    else if(d && d.error) toast(d.error);
+  }).catch(function(){ toast("Não foi enviar — tente de novo."); });
+  inp.value = ""; inp.focus();
+}
+(function(){
+  var tG = document.getElementById("chatTabGlobal"), tR = document.getElementById("chatTabRmt");
+  if(tG) tG.addEventListener("click", function(){ chatSetRoom("global"); });
+  if(tR) tR.addEventListener("click", function(){ chatSetRoom("rmt"); });
+})();
 function toast(msg){ var t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(function(){ t.remove(); },3200); }
 /* ===== Progressão de dano — cresce a partir do ATK base de cada lutador =====
    Cada lutador tem seu próprio ritmo: quanto maior o ATK base, maior o
@@ -2327,7 +2422,7 @@ function fighterDisplayLevel(f){
 }
 
 /* ================= FLUXO INICIAL — ACESSO ABERTO + NAVEGAÇÃO LIVRE ================= */
-/* nome de usuário OBRIGATÓRIO antes de escolher o personagem principal:
+/* nome da máfia OBRIGATÓRIO antes de escolher o personagem principal:
    sem nome válido (mínimo 2 letras), a grade de lutadores fica travada,
    o botão de confirmar fica desabilitado e nenhum atalho entra no jogo */
 function playerNameValue(){
@@ -2350,7 +2445,7 @@ function requirePlayerName(){
   var nw = $("nameWarn"); if(nw) nw.classList.remove("hidden");
   var inp = $("driverNameInput"); if(inp){ inp.setAttribute("aria-invalid","true"); inp.focus(); }
   if(typeof refreshChooseGate === "function") refreshChooseGate();
-  toast("Crie seu nome de usuário antes de escolher seu personagem principal.");
+  toast("Crie o nome da máfia antes de escolher seu personagem principal.");
   return false;
 }
 function refreshChooseGate(){
@@ -2388,7 +2483,7 @@ function goToGame(){
   }
   if(!S.fighter){
     if(selectedFighter){ if(!requirePlayerName()) return; S.fighter = acquireInstance(selectedFighter); }
-    else { show("chooseScreen"); if(!hasValidPlayerName()){ var nw=$("nameWarn"); if(nw) nw.classList.remove("hidden"); toast("Crie seu nome de usuário antes de escolher seu personagem principal."); } else toast("Escolha um lutador pra entrar no jogo."); return; }
+    else { show("chooseScreen"); if(!hasValidPlayerName()){ var nw=$("nameWarn"); if(nw) nw.classList.remove("hidden"); toast("Crie o nome da máfia antes de escolher seu personagem principal."); } else toast("Escolha um lutador pra entrar no jogo."); return; }
   }
   startGame();
 }
@@ -2731,9 +2826,10 @@ $("marketChooseBtn").addEventListener("click", function(){ if(S.fighter){ select
    por dinheiro real em Pix.
    TUDO dos anúncios funciona: criar (o item/membro sai da mochila/
    equipe e o anúncio entra no ar), listar, buscar, filtrar e cancelar
-   (o item/membro volta). As ações FINAIS — comprar e pagar — são as
-   únicas bloqueadas: clicar em Comprar abre o aviso de que o sistema
-   Pix ainda está em construção, e nada é cobrado nem transferido.
+   (o item/membro volta). A compra também funciona: clicar em Comprar
+   cria a venda no servidor e mostra o QR Code + o código copia-e-cola
+   do Pix do jogo — o comprador paga no app do banco e o Lucas
+   confirma e marca como pago no painel, e aí o item/membro é entregue.
    A vitrine nasce VAZIA: só aparece anúncio que um player criar de
    verdade na aba Anunciar — nenhum anúncio pronto é colocado aqui. */
 function fmtBRL(n){ n = Number(n) || 0; return "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 }); }
@@ -2795,7 +2891,7 @@ function renderRmtBuyList(){
     d.appendChild(btn); box.appendChild(d);
   });
   var note = $("rmtBuyNote");
-  if(note) note.textContent = list.length ? (list.length + (list.length === 1 ? " anúncio no ar." : " anúncios no ar.") + " Comprar abre o pagamento via Pix — em construção por enquanto.") : "";
+  if(note) note.textContent = list.length ? (list.length + (list.length === 1 ? " anúncio no ar." : " anúncios no ar.") + " Comprar abre o pagamento via Pix (QR + copia-e-cola).") : "";
 }
 function renderRmtSellView(){
   var itemsBox = $("rmtSellItems"), memBox = $("rmtSellMembers");
@@ -2965,14 +3061,38 @@ function rmtCancelListing(listingId){
   toast("Anúncio de " + l.name + " cancelado.");
   rmtAfterChange();
 }
-/* ação final BLOQUEADA: comprar/pagar via Pix ainda está em construção */
-function openPixBlocked(l){
+/* COMPRA RMT VIA PIX (item 12): cria a venda no servidor e mostra o
+   QR Code + o código copia-e-cola do Pix do jogo. A chave Pix nunca
+   aparece em texto — só o QR e o código de pagamento. */
+function openPixBuy(l){
   var box = $("pixDialogItem");
   if(box) box.innerHTML = "<b>" + l.name + "</b><br>" + rmtListingSmall(l) + "<br>Preço: <b>" + fmtBRL(l.price) + "</b> · Vendedor: " + escHtml(l.seller);
+  var qrWrap = $("pixQrWrap"); if(qrWrap) qrWrap.innerHTML = "<p style='color:var(--muted)'>Gerando o QR do Pix…</p>";
+  var codeBox = $("pixDialogCode"); if(codeBox) codeBox.textContent = "—";
   var d = $("pixDialog");
   if(d && !d.open) d.showModal();
-  log("⚠ <b>RMT:</b> compra de <b>" + l.name + "</b> por <b>" + fmtBRL(l.price) + "</b> bloqueada — o <b>sistema Pix ainda está em construção</b>. Nada foi cobrado nem transferido.");
+  if(!window.BTI || typeof window.BTI.buyRmt !== "function"){
+    if(qrWrap) qrWrap.innerHTML = "<p style='color:#fca5a5'>Sem conexão com o servidor — não deu pra gerar o QR. Tente de novo com o jogo online.</p>";
+    return;
+  }
+  window.BTI.buyRmt(l.id).then(function(res){
+    if(!res || !res.ok || !res.pix){
+      var err = (res && res.error) || "não deu pra gerar o QR do Pix";
+      if(qrWrap) qrWrap.innerHTML = "<p style='color:#fca5a5'>" + escHtml(err) + "</p>";
+      toast(err);
+      return;
+    }
+    if(qrWrap) qrWrap.innerHTML = res.pix.qrSvg || "";
+    if(codeBox) codeBox.textContent = res.pix.payload || "";
+    log("💸 <b>RMT:</b> compra de <b>" + l.name + "</b> por <b>" + fmtBRL(res.price) + "</b> criada — pague o Pix pelo QR ou pelo código copia-e-cola. O Lucas confirma no app do banco e marca como pago, e aí o item/membro é entregue.");
+    toast("QR do Pix gerado — pague no app do banco!");
+  }).catch(function(){
+    if(qrWrap) qrWrap.innerHTML = "<p style='color:#fca5a5'>Falha de conexão — não deu pra gerar o QR. Tente de novo.</p>";
+  });
 }
+/* nome antigo mantido como atalho pra compra (o botão Comprar chama
+   openPixBlocked; agora ele compra de verdade) */
+function openPixBlocked(l){ openPixBuy(l); }
 function rmtNormalizeServerListing(row){
   var l = { id: row.id, kind: row.kind, name: row.name, price: row.price, pricePix: row.price,
     seller: row.mine ? ((S.name && S.name.trim()) || "Você") : (row.seller || "Outro jogador"), mine: !!row.mine };
@@ -3019,6 +3139,14 @@ $("rmtCatMine").addEventListener("click", function(){ setRmtCat("mine"); });
 $("rmtSearch").addEventListener("input", renderRmtBuyList);
 $("pixDialogCloseBtn").addEventListener("click", function(){ var d = $("pixDialog"); if(d && d.open) d.close(); });
 $("pixDialogXBtn").addEventListener("click", function(){ var d = $("pixDialog"); if(d && d.open) d.close(); });
+$("pixCopyBtn").addEventListener("click", function(){
+  var codeBox = $("pixDialogCode");
+  var code = codeBox ? codeBox.textContent : "";
+  if(!code || code === "—"){ toast("Ainda não tem código Pix aqui."); return; }
+  function done(){ toast("Código Pix copiado! Cola no app do banco."); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(done, function(){ toast("Não copiou — selecione o código e copie manual."); }); }
+  else { toast("Selecione o código e copie manual."); }
+});
 
 /* ================= SHOP — LOJA OFICIAL DOS DONOS PROS PLAYERS =================
    Menu "Shop" do menu de cima, no MESMO layout do Market/RMT:
@@ -3294,10 +3422,34 @@ function activateShopBuff(){
   var b = shopBuffById(p.id); if(!b) return;
   pendingShopBuff = null;
   var d = $("shopPixDialog"); if(d && d.open) d.close();
+  var addMs = optDurationMs(p.opt);
+  /* O buff vai pro save do SERVIDOR primeiro (item 8): só assim ele
+     sobrevive ao reload. Sem BTI (prévia estática), ativa só local. */
+  if(window.BTI && typeof window.BTI.activateBuff === "function"){
+    window.BTI.activateBuff(p.id, addMs).then(function(res){
+      if(res && res.expiresAt){
+        if(!S.activeBuffs) S.activeBuffs = [];
+        var now = Date.now(), extended = false;
+        for(var i = 0; i < S.activeBuffs.length; i++){
+          if(S.activeBuffs[i].id === p.id && S.activeBuffs[i].expiresAt > now){
+            S.activeBuffs[i].expiresAt = res.expiresAt; extended = true; break;
+          }
+        }
+        if(!extended) S.activeBuffs.push({ id:p.id, expiresAt: res.expiresAt });
+        if(!S.buffs) S.buffs = {};
+        S.buffs[p.id] = (S.buffs[p.id] || 0) + 1;
+        toast(b.name + " ativado!");
+        updateBuffBadges(); if(typeof saveNow === "function") saveNow();
+      } else {
+        toast((res && res.error) || "Não foi ativar o buff — tente de novo.");
+      }
+    }).catch(function(){ toast("Não foi ativar o buff — tente de novo."); });
+    return;
+  }
   if(!S.buffs) S.buffs = {};
   S.buffs[p.id] = (S.buffs[p.id] || 0) + 1;
   if(!S.activeBuffs) S.activeBuffs = [];
-  var addMs = optDurationMs(p.opt), now = Date.now(), extended = false;
+  var now = Date.now(), extended = false;
   for(var i = 0; i < S.activeBuffs.length; i++){
     if(S.activeBuffs[i].id === p.id && S.activeBuffs[i].expiresAt > now){
       S.activeBuffs[i].expiresAt += addMs; extended = true; break;
@@ -3503,6 +3655,10 @@ function enterBoateWithTicket(){
         toast("Não deu pra entrar na Boate: " + ((res && (res.reason || res.error)) || "tente de novo."));
         log("🔒 <b>Boate:</b> entrada barrada pelo servidor — " + ((res && (res.reason || res.error)) || "tente de novo."));
         renderBoate();
+        /* se a entrada era a reentrada do fim dos 12 min (o jogador
+           andou até o meio da pista e a entrada falhou), não deixa
+           ele travado na Boate: sai pro mapa de farm. */
+        if(boateEndFrozen && inBoate()){ boateEndFrozen = false; boateEndWalk = null; leaveBoateVisit(false); }
         return;
       }
       enterBoateNow();
@@ -4551,12 +4707,16 @@ function spawnNpc(){
      Boate nova (a sessão nova zera a contagem e o spawn volta). */
   if(boateStayComplete()) return;
   var m = S.map;
-  /* nasce nas bordas do mapa pra ser visto andando em direção ao jogador */
+  /* nasce nas bordas do mapa pra ser visto andando em direção ao jogador.
+     Na Boate, nunca nasce na faixa do cronômetro (topo, y < 145) — o
+     topo é a borda de cima com y=150 e as laterais começam em y=150. */
   var edge = Math.floor(Math.random()*4), sx, sy;
-  if(edge===0){ sx = 80 + Math.random()*800; sy = 68; }
+  var topY = inBoate() ? (BOATE_TOP_BAND + 5) : 68;
+  var sideY0 = inBoate() ? (BOATE_TOP_BAND + 5) : 90;
+  if(edge===0){ sx = 80 + Math.random()*800; sy = topY; }
   else if(edge===1){ sx = 80 + Math.random()*800; sy = 532; }
-  else if(edge===2){ sx = 64; sy = 90 + Math.random()*420; }
-  else { sx = 896; sy = 90 + Math.random()*420; }
+  else if(edge===2){ sx = 64; sy = sideY0 + Math.random()*(532 - sideY0); }
+  else { sx = 896; sy = sideY0 + Math.random()*(532 - sideY0); }
   var sdx = player.x - sx, sdy = player.y - sy;
   var sdir = Math.abs(sdx) >= Math.abs(sdy) ? (sdx >= 0 ? "right" : "left") : (sdy >= 0 ? "down" : "up");
   npcs.push({ x: sx, y: sy, hp: m.npcHp, max: m.npcHp, wob: Math.random()*6.28,
@@ -5135,7 +5295,15 @@ function memberState(id){
   if(!S.charState) S.charState = {};
   if(!S.charState[id]){
     var r = recruitEntryById(id);
-    S.charState[id] = { level:memberLevel(id), xp:(r && r.xp) || 0, hp:null };
+    var hp = null;
+    /* Reserva NÃO recupera vida: se o registro do membro se perdeu mas
+       o recruta ainda guarda o % de HP que tinha (r.hpPct, espelhado
+       por saveFieldState), o HP volta daquele % — nunca cheio de novo. */
+    if(r && r.hpPct != null && r.hpPct < 100){
+      var mx = memberMaxHp(id);
+      if(mx > 0) hp = Math.max(0, Math.round(mx * r.hpPct / 100));
+    }
+    S.charState[id] = { level:memberLevel(id), xp:(r && r.xp) || 0, hp:hp };
   }
   return S.charState[id];
 }
@@ -5164,10 +5332,16 @@ function ensureRolledStats(id, baseStats){
   var st = S.charState[id];
   if(!st){ st = S.charState[id] = { level:memberLevel(id), xp:0, hp:null }; }
   if(st.rolledStats) return st.rolledStats;
+  /* Os três deltas nunca são 0 ao mesmo tempo — se cair tudo zero,
+     sorteia o trio de novo (cada stat continua podendo ser 0 sozinho). */
+  var d;
+  do {
+    d = { hp: rollStatDelta(), atk: rollStatDelta(), def: rollStatDelta() };
+  } while (d.hp === 0 && d.atk === 0 && d.def === 0);
   var rolled = {
-    hp: Math.max(1, (baseStats.hp || 0) + rollStatDelta()),
-    atk: Math.max(1, (baseStats.atk || 0) + rollStatDelta()),
-    def: Math.max(1, (baseStats.def || 0) + rollStatDelta())
+    hp: Math.max(1, (baseStats.hp || 0) + d.hp),
+    atk: Math.max(1, (baseStats.atk || 0) + d.atk),
+    def: Math.max(1, (baseStats.def || 0) + d.def)
   };
   st.baseStats = { hp:baseStats.hp, atk:baseStats.atk, def:baseStats.def };
   st.roll = { hp:rolled.hp - baseStats.hp, atk:rolled.atk - baseStats.atk, def:rolled.def - baseStats.def };
@@ -5262,7 +5436,9 @@ function saveFieldState(){
 function switchFieldMember(id){
   if(!S.fighter || S.fighter.id === id) return;
   if(isPlayerDead()){ toast("Seu lutador está caído (HP 0) — cura a equipe no Posto de Saúde antes de trocar."); return; }
-  if(inBoate() && !boateEndFrozen){ toast("Na Boate não tem troca: quem entrou na pista é quem aguenta os 12 minutos."); return; } /* fim da Boate (jogo travado): AQUI PODE trocar — é pra escolher com qual boneco entrar na próxima Boate */
+  /* Na Boate TAMBÉM pode trocar, no meio da luta (item 7): quem sai
+     guarda o HP que tinha e quem entra volta com o HP que tinha — a
+     reserva NÃO recupera vida (memberState/saveFieldState). */
   var target = fieldObjForMember(id); if(!target) return;
   if(memberCurrHp(id) <= 0){ toast(target.name + " está caído (HP 0) — cura a equipe no Posto de Saúde."); return; }
   var outName = S.fighter.name;
@@ -5569,11 +5745,98 @@ function onKill(n){
 var lastSpawn = 0;
 var lastLoopTs = 0;
 var dtFactor = 1; /* 1 = 60fps; em tela de 120/144Hz vale ~0.5, em 30fps vale ~2 — movimento por tempo, não por quadro */
+/* FIM DA BOATE TRAVADO — caminhada lenta (item 10) e tela viva.
+   O jogo não farma, não luta e não gera inimigo (boateEndFrozen), mas
+   o canvas continua desenhando: o jogador anda devagar até o destino
+   (tapete vermelho no fim, meio do mapa na reentrada) e fica parado
+   esperando, com as pernas se mexendo no passo. Os Seguranças que
+   sobraram ficam parados (não atacam) e os corpos caídos continuam no chão. */
+function boateFrozenWalkTick(ts){
+  if(!ts) ts = performance.now();
+  var w = boateEndWalk;
+  if(w && S.fighter){
+    var dx = w.tx - player.x, dy = w.ty - player.y, dist = Math.hypot(dx, dy);
+    var step = 0.8 * (dtFactor || 1);
+    if(dist <= Math.max(step, 2)){
+      player.x = w.tx; player.y = w.ty;
+      player.moving = false; player.moveBlend = 0;
+      boateEndWalk = null;
+      var cb = w.onArrive; if(cb){ try{ cb(); }catch(e){} }
+    } else {
+      var mx = dx / dist * step, my = dy / dist * step;
+      player.x += mx; player.y += my;
+      player.vx = mx; player.vy = my;
+      player.moving = true;
+      if(Math.abs(dx) > 4) player.face = dx >= 0 ? 1 : -1;
+      player.dir = dirFromVec(dx, dy, player.dir);
+      if(!REDUCED_MOTION) player.walkPhase += step * 0.115;
+      player.moveBlend = Math.min(1, (player.moveBlend || 0) + 0.16);
+    }
+  }
+  /* --- desenho: mapa + corpos + Seguranças parados + jogador --- */
+  var bg = imgs["bg_" + S.map.id];
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,960,600);
+  ctx.fillStyle = "#000"; ctx.fillRect(0,0,960,600);
+  var viewW = 960 / mapZoom, viewH = 600 / mapZoom;
+  camX = Math.max(0, Math.min(960 - viewW, player.x - viewW / 2));
+  camY = Math.max(0, Math.min(600 - viewH, player.y - viewH / 2));
+  ctx.save();
+  ctx.scale(mapZoom, mapZoom);
+  ctx.translate(-camX, -camY);
+  if(bg && bg.complete && bg.naturalWidth){ ctx.imageSmoothingEnabled = false; ctx.drawImage(bg,0,0,960,600); ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(0,0,960,600); }
+  else { ctx.fillStyle = "#000"; ctx.fillRect(0,0,960,600); }
+  var corpseSheet = S.map.npcSheet ? imgs["npcsheet_" + S.map.id] : null;
+  bagsArr.forEach(function(b){
+    ctx.beginPath(); ctx.ellipse(b.x, b.y + 13, 30, 8, 0, 0, 6.2832);
+    ctx.fillStyle = "rgba(127,29,29,.72)"; ctx.fill();
+    if(corpseSheet && corpseSheet.complete && corpseSheet.naturalWidth){
+      drawSheetCell(corpseSheet, 10, SHEET_N_COLS, SHEET_N_CELL, b.x, b.y + 16, 60, 60, b.flip ? true : false);
+    }
+    ctx.font = "bold 12px Rubik, sans-serif"; ctx.fillStyle = "#f5c542"; ctx.textAlign = "center";
+    ctx.fillText("SAQUEAR", b.x, b.y + 32);
+  });
+  npcs.forEach(function(n){
+    n.moving = false; n.moveBlend = 0;
+    var nSheet = S.map.npcSheet ? imgs["npcsheet_" + S.map.id] : null;
+    if(nSheet && nSheet.complete && nSheet.naturalWidth){
+      drawSheetCell(nSheet, sheetFrame(n, ts, 980), SHEET_N_COLS, SHEET_N_CELL, n.x, n.y + 27, 60, 60, false);
+    }
+    ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(n.x-33, n.y-50, 66, 7);
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(n.x-32, n.y-49, 64 * Math.max(0, n.hp/n.max), 5);
+    ctx.font = "bold 11px Rubik, sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    ctx.fillText(S.map.npc + " · Nv. " + (S.map.level || 1), n.x, n.y-56);
+  });
+  var blend = REDUCED_MOTION ? 0 : (player.moveBlend || 0);
+  var ph = player.walkPhase;
+  var bobY = -Math.abs(Math.sin(ph)) * 5.5 * blend + Math.sin(ts * 0.0022) * 1.3 * (1 - blend);
+  ctx.beginPath();
+  ctx.ellipse(player.x, player.y + 33, 27, 7, 0, 0, 6.2832);
+  ctx.fillStyle = "rgba(0,0,0,.42)"; ctx.fill();
+  var pSheet = (S.fighter && S.fighter.sheet) ? imgs["sheet_" + S.fighter.id] : null;
+  var pFlip = player.dir === "left";
+  if(pSheet && pSheet.complete && pSheet.naturalWidth){
+    drawSheetCell(pSheet, sheetFrame(player, ts, S.fighter.atkMs), SHEET_P_COLS, SHEET_P_CELL, player.x, player.y + 32 + bobY, 84, 84, pFlip);
+  }
+  var nameY = player.y - 88 + bobY * 0.55;
+  ctx.font = "bold 13px Rubik, sans-serif"; ctx.fillStyle = "#22c55e"; ctx.textAlign = "center";
+  ctx.fillText(S.name + " · " + S.fighter.name + " · Nv. " + S.level, player.x, nameY);
+  var sHpMax = playerMaxHp(), sHpCur = playerCurrHp();
+  var sHpPct = sHpMax ? Math.max(0, Math.min(1, sHpCur / sHpMax)) : 0;
+  ctx.fillStyle = "rgba(0,0,0,.7)"; ctx.fillRect(player.x-37, nameY + 4, 74, 11);
+  ctx.fillStyle = sHpPct > 0.5 ? "#22c55e" : (sHpPct > 0.25 ? "#f5c542" : "#ef4444");
+  ctx.fillRect(player.x-36, nameY + 5, 72 * sHpPct, 9);
+  ctx.restore();
+}
 function loop(ts){
   requestAnimationFrame(loop);
   if(!ts) ts = performance.now();
   if(lastLoopTs){ var rawDt = ts - lastLoopTs; dtFactor = Math.max(0.25, Math.min(3, rawDt / 16.6667)); } else dtFactor = 1;
   lastLoopTs = ts;
+  /* FIM DA BOATE TRAVADO (item 10): o jogo não farma nem luta, mas a
+     tela continua viva — o jogador anda devagar (ou fica parado no
+     destino) enquanto a janela do recruta / de entrar de novo está na tela */
+  if(inBoate() && boateEndFrozen && S.fighter){ boateFrozenWalkTick(ts); return; }
   if(!S.fighter || !farmSessionActive()){ boateLastTs = ts; lastLootTs = ts; return; }
   boateTick(ts);
   tickLootBars(ts); /* relógio do saque: anda junto com o loop do jogo (pausa/troca de tela congelam) */
@@ -5613,7 +5876,8 @@ function loop(ts){
         destX = player.x + Math.cos(ang) * radius;
         destY = player.y + Math.sin(ang) * radius * 0.82;
         destX = Math.max(46, Math.min(914, destX));
-        destY = Math.max(62, Math.min(548, destY));
+        /* na Boate, quem espera não fica na faixa do cronômetro (topo) */
+        destY = Math.max(inBoate() ? BOATE_TOP_BAND : 62, Math.min(548, destY));
         stopDist = 7;
       }
       var ndx = destX - n.x, ndy = destY - n.y, ndist = Math.hypot(ndx, ndy);
@@ -5642,7 +5906,8 @@ function loop(ts){
         n.dir = dirFromVec(player.x - n.x, player.y - n.y, n.dir);
       }
       n.x = Math.max(36, Math.min(924, n.x));
-      n.y = Math.max(54, Math.min(556, n.y));
+      /* na Boate, ninguém sobe pra faixa do cronômetro (topo) */
+      n.y = Math.max(inBoate() ? BOATE_TOP_BAND : 54, Math.min(556, n.y));
     });
   }
   var t = currentDuelist;
@@ -5735,6 +6000,8 @@ function loop(ts){
       }
       if(t.hp <= 0){ npcs.splice(npcs.indexOf(t),1); player.target = null; onKill(t); }
     }
+    /* na Boate, o jogador também não sobe pra faixa do cronômetro (topo) */
+    if(inBoate()){ player.y = Math.max(player.y, BOATE_TOP_BAND); player.x = Math.max(36, Math.min(924, player.x)); }
     /* ataque do inimigo duelista — DEPOIS do ataque do jogador: no duelo,
        quem bate PRIMEIRO é o JOGADOR. Este bloco roda em seguida, no mesmo
        quadro, e só se o duelista ainda estiver vivo (npcs.indexOf) — quem
@@ -7004,6 +7271,7 @@ function startGame(){
     }
   }
   show("gameScreen");
+  if(typeof chatStartPolling === "function") chatStartPolling();
   renderMaps(); renderDropInfo(); updateStageBanner(); renderInventory(); renderFighterMini(); updateHUD();
   tickAutoPotions();
   /* VOLTAR DE TELA NÃO RESETA O FARM: mesmo mapa + mesmo lutador + inimigos vivos = só volta pra tela */

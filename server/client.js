@@ -369,9 +369,32 @@
         return d;
       });
     },
-    // Quem sou eu: id + e-mail do jogador logado (só ele vê) — o Lucas
-    // não sabia o id dele no jogo para colar no Render; o jogo mostra
-    // "Seu ID" no painel do jogador a partir daqui.
+    // Buff do Shop (Luvas/Aura): ativa no SERVIDOR e espelha no S.
+    // Sem isso o buff sumia ao atualizar a página (só existia local).
+    activateBuff: function (buffId, durationMs) {
+      return btiPost('/api/shop/activate-buff', { buffId: buffId, durationMs: durationMs }).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && window.S) {
+          if (!Array.isArray(window.S.activeBuffs)) window.S.activeBuffs = [];
+          var ex = null;
+          for (var i = 0; i < window.S.activeBuffs.length; i++) if (window.S.activeBuffs[i] && window.S.activeBuffs[i].id === buffId) ex = window.S.activeBuffs[i];
+          if (ex) ex.expiresAt = d.expiresAt; else window.S.activeBuffs.push({ id: buffId, expiresAt: d.expiresAt });
+          if (!window.S.buffs || typeof window.S.buffs !== 'object') window.S.buffs = {};
+          window.S.buffs[buffId] = (window.S.buffs[buffId] || 0) + 1;
+        }
+        return d;
+      });
+    },
+    // Chat global + RMT: lista (poll) e envia. O nome exibido é o do
+    // servidor (nome da máfia), nunca o que o cliente mandar.
+    chatList: function (room, since) {
+      return api('/api/chat?room=' + encodeURIComponent(room || 'global') + '&since=' + encodeURIComponent(since || 0)).then(function (r) { return r.json().catch(function () { return {}; }); });
+    },
+    chatSend: function (room, text) {
+      return btiPost('/api/chat', { room: room || 'global', text: text }).then(function (res) { return res.data || {}; });
+    },
+    // Quem sou eu: id + e-mail do jogador logado (só ele vê) — usado
+    // pelo painel do dono; não é mais exibido no painel do jogador.
     me: function () {
       return api('/api/me').then(function (r) { return r.json().catch(function () { return {}; }); });
     },
@@ -536,19 +559,6 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     removeTestButtons();
-    // Mostra o próprio id + e-mail no painel do jogador (só ele vê):
-    // vem junto na resposta do /api/save (sem fetch extra — um fetch a
-    // mais aqui quebrava a contagem de tentativas do loadSave nos
-    // testes). É o que o dono cola em RMT_OWNER_USER_ID no Render para
-    // o painel de conceder VIP aparecer no Shop.
-    function fillMyId(userId, email) {
-      if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return;
-      var el = document.getElementById('myIdInfo');
-      if (!el || !userId) return;
-      window.__myId = userId;
-      el.textContent = 'Seu ID: ' + userId + (email ? ' · ' + email : ' · e-mail não salvo — logue de novo');
-      el.title = 'Copie o ID ou o e-mail e cole em RMT_OWNER_USER_ID no Render';
-    }
     // Se o callback do Google falhou, o servidor volta para
     // /?login=erro — mostra o aviso se não houver sessão válida.
     var loginFailed = ((window.location && window.location.search) || '').indexOf('login=erro') >= 0;
@@ -560,7 +570,6 @@
     setLoginStatus('Carregando sua máfia...');
     loadSave().then(function (data) {
       hydrating = false;
-      if (data && data.ok) fillMyId(data.userId, data.email);
       var save = data && data.save;
       if (save && save.starterId) {
         try { hydrate(save); } catch (e) { hydrated = false; }

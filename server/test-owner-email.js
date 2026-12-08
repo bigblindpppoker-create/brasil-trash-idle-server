@@ -108,15 +108,21 @@ const rmtPix = require('./rmtPix');
   assert.strictEqual(t.b.isOwner, true, 'dono pelo id continua valendo');
   console.log('2. Dono por e-mail / começo do e-mail / id + /api/me: OK.');
 
-  // ============ 3. Front: "Seu ID" no painel do jogador ============
+  // ============ 3. Front: "Seu ID" REMOVIDO do painel do jogador ============
+  // Item 5 (pedido do Lucas, 2026-12-07): o campo "Seu ID" e o "e-mail
+  // não salvo" saíram do painel do jogador. O /api/me e o BTI.me
+  // continuam existindo (o painel do dono usa), mas nada mais exibe
+  // o ID/e-mail no painel do jogador.
   const html = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8');
-  assert.ok(html.includes('id="myIdInfo"'), 'painel do jogador tem o campo Seu ID');
-  assert.ok(html.includes('Seu ID:'), 'texto "Seu ID" no painel');
+  assert.ok(!html.includes('id="myIdInfo"'), 'painel do jogador NÃO tem mais o campo Seu ID');
+  assert.ok(!html.includes('Seu ID:'), 'texto "Seu ID" não aparece mais no painel');
+  assert.ok(!html.includes('e-mail não salvo'), 'texto "e-mail não salvo" não aparece mais');
   const client = fs.readFileSync(path.join(__dirname, 'client.js'), 'utf8');
   assert.ok(client.includes("me: function"), 'BTI.me existe');
   assert.ok(client.includes('/api/me'), 'BTI.me chama /api/me');
-  assert.ok(client.includes('myIdInfo'), 'client.js preenche o campo Seu ID');
-  console.log('3. Front (Seu ID no painel do jogador): OK.');
+  assert.ok(!client.includes('myIdInfo'), 'client.js não preenche mais o campo Seu ID');
+  assert.ok(!client.includes('fillMyId'), 'fillMyId removido do client.js');
+  console.log('3. Front (Seu ID removido do painel do jogador; /api/me mantido): OK.');
 
   server.close();
   console.log('test-owner-email: TODOS PASSARAM.');

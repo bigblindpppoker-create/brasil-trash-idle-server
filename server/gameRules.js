@@ -55,9 +55,15 @@ const STARTERS = {
   tereza:  { id: 'tereza',  name: 'Tereza',  dmg: 12, anchor: 2, stats: { hp: 43, atk: 49, def: 57 } },
 };
 // Stats sorteados ±6 por personagem (só jogáveis, na escolha/recruta).
+// Os três deltas nunca são 0 ao mesmo tempo — se cair tudo zero, sorteia de novo.
 function rollStats(base) {
   const r = () => Math.floor(Math.random() * 13) - 6;
-  return { hp: base.hp + r(), atk: base.atk + r(), def: base.def + r() };
+  let d, out;
+  do {
+    d = { hp: r(), atk: r(), def: r() };
+    out = { hp: base.hp + d.hp, atk: base.atk + d.atk, def: base.def + d.def };
+  } while (d.hp === 0 && d.atk === 0 && d.def === 0);
+  return out;
 }
 
 const MAPS = [
@@ -199,6 +205,18 @@ const SHOP_BUFFS = [
 ];
 // Só Luvas e Aura existem. As categorias vazias criadas sem pedido foram removidas.
 const SHOP_BUFF_IDS = SHOP_BUFFS.map(b => b.id);
+
+// Durações válidas (ms) de cada buff, derivadas das chaves de preço:
+// Luvas 1h/2h/3h; Aura só 20min. Usado pelo /api/shop/activate-buff.
+function shopBuffDurationsMs(buffId) {
+  const b = SHOP_BUFFS.find(x => x.id === buffId);
+  if (!b) return [];
+  return Object.keys(b.prices).map(k => {
+    const m = k.match(/^(\d+)(min|h)$/);
+    if (!m) return 0;
+    return m[2] === 'min' ? parseInt(m[1], 10) * 60000 : parseInt(m[1], 10) * 3600000;
+  }).filter(ms => ms > 0);
+}
 
 // --- VIP e buffs: SÓ o servidor marca, com expiração registrada ---
 // VIP pago: vipPaidUntil (ms desde a época, null = nunca pagou).
@@ -466,7 +484,7 @@ module.exports = {
   DROP_CHANCE, DROP_PITY_STEP, DROP_PITY_CAP, dropChanceWithPity,
   TICKET_CHANCE, POSTO_HEAL_COST, POSTO_HEAL_FREE_UNTIL,
   UNEQUIP_COST, DEATH_GOLD_LOSS_PCT, VIP_PRICE, VIP_TRIAL_MS, RMT_PRICE_CAP,
-  SHOP_BUFFS, SHOP_BUFF_IDS, vipActive, vipPaidOrTrial, VIP_FREE_FOR_ALL, buffActiveIn, pruneBuffs,
+  SHOP_BUFFS, SHOP_BUFF_IDS, shopBuffDurationsMs, vipActive, vipPaidOrTrial, VIP_FREE_FOR_ALL, buffActiveIn, pruneBuffs,
   validateSave, postoHealCost,
   rollDrop, rollRecruit, canEnterBoate,
 };

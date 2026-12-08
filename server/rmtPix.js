@@ -60,6 +60,11 @@ function pixEnabled() {
 function pixKeyConfigured() {
   return Boolean(process.env.PIX_KEY);
 }
+// Só para uso interno do servidor (montar o payload do Pix). A chave
+// nunca é devolvida ao cliente em texto — só dentro do BR Code/QR.
+function pixKey() {
+  return String(process.env.PIX_KEY || '').trim();
+}
 function canTransition(from, to) {
   return (TRANSITIONS[from] || []).includes(to);
 }
@@ -89,5 +94,5 @@ function ownerMatches(ownerValue, userId, userEmail) {
 
 module.exports = {
   STATUSES, TRANSITIONS, feePercent, splitSale,
-  pixEnabled, pixKeyConfigured, canTransition, isOwner, ownerMatches,
+  pixEnabled, pixKeyConfigured, pixKey, canTransition, isOwner, ownerMatches,
 };

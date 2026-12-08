@@ -15,6 +15,8 @@ const db = require('./db');
 const rules = require('./gameRules');
 const auth = require('./auth');
 const rmtPix = require('./rmtPix');
+const qr = require('./qr');
+const pixPayload = require('./pixPayload');
 
 const PORT = Number(process.env.PORT || 3000);
 const GAME_DIR = process.env.GAME_DIR
@@ -67,6 +69,34 @@ function rateLimited(req) {
   if (!rec || rec.resetAt <= now) { rec = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }; rateLimitHits.set(ip, rec); }
   rec.count += 1;
   return rec.count > RATE_LIMIT_MAX;
+}
+
+// --- Chat global + RMT (item 6) ---
+// Só em memória (reinicia com o servidor; sem persistência fora da
+// sessão, como pediu o Lucas): 2 salas (global e rmt), últimas 100
+// mensagens por sala, 1 mensagem a cada 2 s por jogador, máx. 300
+// caracteres. O nome exibido vem do save (nome da máfia) ou do login
+// Google — o cliente nunca escolhe o nome que aparece.
+const CHAT_ROOMS = ['global', 'rmt'];
+const CHAT_MAX_MSGS = 100;
+const CHAT_COOLDOWN_MS = 2000;
+const CHAT_MAX_LEN = 300;
+const chatStore = { global: [], rmt: [] };
+const chatLastPost = new Map(); // userId -> ms da última mensagem
+let chatSeq = 0;
+function chatPost(room, userId, name, text) {
+  const list = chatStore[room];
+  const msg = { id: ++chatSeq, room, userId, name: String(name || 'Jogador').slice(0, 40), text: String(text).slice(0, CHAT_MAX_LEN), ts: Date.now() };
+  list.push(msg);
+  while (list.length > CHAT_MAX_MSGS) list.shift();
+  return msg;
+}
+async function chatDisplayName(userId) {
+  const save = await db.getSave(userId);
+  if (save && typeof save.name === 'string' && save.name.trim()) return save.name.trim();
+  const user = await db.findUserById(userId);
+  if (user && user.name) return user.name;
+  return 'Jogador';
 }
 
 // Serve o jogo, injetando /server/client.js antes de </body> e
@@ -336,6 +366,33 @@ const server = http.createServer(async (req, res) => {
       const save = Object.assign({}, prev, { activeBuffs, buffs, vip: rules.vipActive(prev, now) });
       await db.putSave(body.userId, save);
       await db.logEvent(userId, 'shop-grant-buff', { target: body.userId, buffId: body.buffId, expiresAt });
+      return sendJson(res, 200, { ok: true, buffId: body.buffId, expiresAt });
+    }
+    // --- Shop: ativar um buff pra si (o jogador comprou e pagou fora do
+    // jogo, ou o teste grátis da noite de 2026-12-07 liberou). O buff
+    // vai pro save do SERVIDOR, por isso sobrevive ao reload: a ativação
+    // só local do cliente era o bug das Luvas sumindo ao atualizar.
+    // A duração é validada contra as opções reais do Shop (Luvas 1h/2h/3h,
+    // Aura só 20min) — nada fora da tabela é aceito. Comprar de novo soma.
+    if (url.pathname === '/api/shop/activate-buff' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const body = await readBody(req);
+      if (!rules.SHOP_BUFF_IDS.includes(body.buffId)) return sendJson(res, 400, { error: 'buff desconhecido — só luvas e aura' });
+      const durationMs = Number(body.durationMs);
+      if (!Number.isInteger(durationMs) || !rules.shopBuffDurationsMs(body.buffId).includes(durationMs)) return sendJson(res, 400, { error: 'durationMs inválido para esse buff' });
+      const prev = (await db.getSave(userId)) || {};
+      const now = Date.now();
+      const activeBuffs = rules.pruneBuffs(prev.activeBuffs, now);
+      const existing = activeBuffs.find(b => b.id === body.buffId);
+      const expiresAt = (existing ? Math.max(existing.expiresAt, now) : now) + durationMs;
+      if (existing) existing.expiresAt = expiresAt;
+      else activeBuffs.push({ id: body.buffId, expiresAt });
+      const buffs = (prev.buffs && typeof prev.buffs === 'object' && !Array.isArray(prev.buffs)) ? Object.assign({}, prev.buffs) : {};
+      buffs[body.buffId] = (buffs[body.buffId] || 0) + 1;
+      const save = Object.assign({}, prev, { activeBuffs, buffs, vip: rules.vipActive(prev, now) });
+      await db.putSave(userId, save);
+      await db.logEvent(userId, 'shop-activate-buff', { buffId: body.buffId, expiresAt });
       return sendJson(res, 200, { ok: true, buffId: body.buffId, expiresAt });
     }
     // --- Eventos com autoridade do servidor (G4/G7) ---
@@ -620,6 +677,12 @@ const server = http.createServer(async (req, res) => {
       // para outros jogadores — só o dono vê no painel de repasses.
       const id = await db.createListing(userId, { kind: body.kind, name: body.kind === 'item' ? payload.item.name : (payload.member.recruit.name || body.name), pricePix: price, payload, sellerPixKey: body.sellerPixKey || '' });
       await db.logEvent(userId, 'rmt-announce', { listingId: id, kind: body.kind, price });
+      // O anúncio também aparece no chat RMT, para todo mundo ver.
+      try {
+        const sellerName = await chatDisplayName(userId);
+        const itemName = body.kind === 'item' ? payload.item.name : (payload.member.recruit.name || body.name);
+        chatPost('rmt', userId, '📢 BOLSA', `${sellerName} anunciou ${itemName} por R$ ${Number(price).toFixed(2).replace('.', ',')} — veja na Bolsa (RMT).`);
+      } catch (e) { /* chat não pode quebrar o anúncio */ }
       return sendJson(res, 200, { ok: true, id });
     }
     // Vendedor cancela o próprio anúncio aberto: a reserva volta para
@@ -637,6 +700,34 @@ const server = http.createServer(async (req, res) => {
       await db.setListingStatus(listing.id, 'cancelled');
       await db.logEvent(userId, 'rmt-cancel-listing', { listingId: listing.id });
       return sendJson(res, 200, { ok: true, id: listing.id, status: 'cancelled' });
+    }
+    // --- Chat global + RMT (item 6) ---
+    // GET /api/chat?room=global|rmt&since=<id> — lista as mensagens da
+    // sala (só as com id maior que since, quando informado).
+    if (url.pathname === '/api/chat' && req.method === 'GET') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const room = url.searchParams.get('room') || 'global';
+      if (!CHAT_ROOMS.includes(room)) return sendJson(res, 400, { error: 'sala inválida — global ou rmt' });
+      const since = Number(url.searchParams.get('since') || 0);
+      const msgs = chatStore[room].filter(m => !Number.isFinite(since) || m.id > since);
+      return sendJson(res, 200, { ok: true, room, messages: msgs });
+    }
+    if (url.pathname === '/api/chat' && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const body = await readBody(req);
+      const room = body.room || 'global';
+      if (!CHAT_ROOMS.includes(room)) return sendJson(res, 400, { error: 'sala inválida — global ou rmt' });
+      const text = String(body.text || '').trim();
+      if (!text) return sendJson(res, 400, { error: 'mensagem vazia' });
+      if (text.length > CHAT_MAX_LEN) return sendJson(res, 400, { error: 'mensagem longa demais (máx. 300 caracteres)' });
+      const now = Date.now();
+      const last = chatLastPost.get(userId) || 0;
+      if (now - last < CHAT_COOLDOWN_MS) return sendJson(res, 429, { error: 'calma — espere 2 s entre mensagens', retryInMs: CHAT_COOLDOWN_MS - (now - last) });
+      chatLastPost.set(userId, now);
+      const msg = chatPost(room, userId, await chatDisplayName(userId), text);
+      return sendJson(res, 200, { ok: true, message: msg });
     }
     // --- RMT via Pix com escrow (o jogo no meio) ---
     // Enquanto PIX_ENABLED não for "1" (e PIX_KEY não estiver no
@@ -664,7 +755,22 @@ const server = http.createServer(async (req, res) => {
       });
       await db.setListingStatus(listing.id, 'reserved');
       await db.logEvent(userId, 'rmt-buy', { saleId, listingId: listing.id, price: split.price });
-      return sendJson(res, 200, { ok: true, saleId, status: 'aguardando_pagamento', price: split.price, fee: split.fee, sellerAmount: split.seller });
+      // Pix (item 12): gera o BR Code com a PIX_KEY do servidor e o
+      // QR Code dele. A chave NUNCA volta em texto visível — só o
+      // payload de pagamento e o QR. A confirmação continua manual:
+      // o Lucas confere no app do banco e marca como pago no painel.
+      let pix = null;
+      try {
+        const payload = pixPayload.buildPixPayload({
+          pixKey: rmtPix.pixKey(), amount: split.price, txid: 'BTI' + String(saleId).replace(/[^A-Za-z0-9]/g, '').slice(0, 21),
+        });
+        const made = qr.makeQrSvg(payload);
+        pix = { payload, qrSvg: made.svg, version: made.version };
+      } catch (e) {
+        console.error('pix qr falhou:', e && e.message);
+      }
+      if (!pix) return sendJson(res, 500, { error: 'não foi possível gerar o QR do Pix — tente de novo' });
+      return sendJson(res, 200, { ok: true, saleId, status: 'aguardando_pagamento', price: split.price, fee: split.fee, sellerAmount: split.seller, pix });
     }
     // Painel do dono: repasses pendentes + últimos repassados.
     // Só o dono (RMT_OWNER_USER_ID no Render) vê — e só ele marca os passos.

@@ -58,4 +58,21 @@ assert.ok(!html.includes('51,5%'), 'cliente não mostra mais 51,5% em lugar nenh
 assert.ok(!html.includes('Comuns 5%'), 'cliente não mostra mais Comuns 5%');
 assert.ok(!html.includes('0,5% cada'), 'cliente não mostra mais Ultra 0,5%');
 
+// --- 4. Stats sorteados ±6: o trio nunca é (0,0,0) (item 9) ---
+// Cada stat rola -6..+6 independente; se os três caem em 0, o sorteio
+// do trio recomeça. 2000 rolagens não podem dar nenhum trio todo zero,
+// e nenhum delta pode sair de [-6,+6].
+const BASE = { hp: 46, atk: 48, def: 50 };
+let allZero = 0;
+for (let i = 0; i < 2000; i++) {
+  const st = rules.rollStats(BASE);
+  const d = { hp: st.hp - BASE.hp, atk: st.atk - BASE.atk, def: st.def - BASE.def };
+  for (const k of ['hp', 'atk', 'def']) assert.ok(d[k] >= -6 && d[k] <= 6, 'delta ' + k + ' em [-6,+6], era ' + d[k]);
+  if (d.hp === 0 && d.atk === 0 && d.def === 0) allZero++;
+}
+assert.strictEqual(allZero, 0, 'nenhum trio (0,0,0) em 2000 rolagens');
+// O cliente tem a mesma regra (ensureRolledStats): o sorteio local
+// também re-rola o trio todo zero.
+assert.ok(html.includes('Os três deltas nunca são 0 ao mesmo tempo'), 'cliente re-rola o trio todo zero');
+
 console.log('recruit-rates: OK (28,1% total, 56,2% com Aura; pity na 5ª mantido).');
