@@ -196,6 +196,69 @@ function recordRmtDelivered(save, payload, saleId) {
   save.rmtDelivered = Array.isArray(save.rmtDelivered) ? save.rmtDelivered : [];
   if (!save.rmtDelivered.some(e => e && e.saleId === saleId && e.kind === entry.kind)) save.rmtDelivered.push(entry);
 }
+// --- Anti-golpe RMT: trava por chave (serializa ações concorrentes
+// sobre o mesmo usuário/anúncio/venda num único processo) ---
+// Node é single-thread, mas entre dois `await` duas requisições
+// concorrentes se intercalam: dois anúncios do mesmo item liam o save
+// antes de qualquer um reservar, e duas compras liam o anúncio como
+// 'open' antes de qualquer uma reservar. A trava fecha essa janela.
+const locks = new Map(); // chave -> Promise da vez atual
+async function withLock(key, fn) {
+  const prev = locks.get(key) || Promise.resolve();
+  let release;
+  const cur = new Promise(r => { release = r; });
+  locks.set(key, prev.then(() => cur));
+  await prev;
+  try { return await fn(); }
+  finally { release(); if (locks.get(key) === cur) locks.delete(key); }
+}
+// ANTI-GOLPE: um save velho do cliente NÃO pode ressuscitar um item
+// ou membro reservado num anúncio. Antes, o vendedor anunciava (o
+// servidor tirava o item do save) e depois um POST /api/save com o
+// save antigo — ou um cliente modificado — devolvia o item à mochila,
+// deixando o vendedor com o item E o anúncio (venda duplicada /
+// anúncio de item que ele "não tem mais"). O servidor remove, de
+// cada save que chega, exatamente 1 cópia de cada item/membro com
+// anúncio aberto ou reservado. Item ganho de novo depois do anúncio
+// (outra cópia legítima) não é tocado além dessa 1 cópia.
+async function stripReservedFromSave(userId, save) {
+  if (!save || typeof save !== 'object') return;
+  const listings = await db.listUserListings(userId);
+  for (const l of listings) {
+    const p = parseListingPayload(l);
+    if (p.item) {
+      if (Array.isArray(save.inventory)) {
+        const i = save.inventory.findIndex(x => x && x.name === p.item.name && x.bonus === p.item.bonus);
+        if (i >= 0) save.inventory.splice(i, 1);
+      }
+    } else if (p.member && p.member.recruit) {
+      const mid = p.member.recruit.id;
+      if (Array.isArray(save.recruits)) {
+        const i = save.recruits.findIndex(r => r && r.id === mid);
+        if (i >= 0) save.recruits.splice(i, 1);
+      }
+      if (save.charState) delete save.charState[mid];
+      if (save.fighter && save.fighter.id === mid) save.fighter = { id: save.starterId || 'lucas' };
+    }
+  }
+}
+// ANTI-GOLPE: reserva travada expira — comprador que reserva e nunca
+// paga não segura o item do vendedor para sempre. Expirou: a venda
+// vira 'cancelado', o item volta ao vendedor e o anúncio morre (para
+// vender de novo, anuncia outra vez — o anúncio nunca volta a 'open'
+// com o item de volta na mochila, senão o vendedor usaria o item E
+// venderia o anúncio).
+async function expireStaleReservation(listing) {
+  if (!listing || listing.status !== 'reserved') return null;
+  const active = await db.getActiveSaleForListing(listing.id);
+  if (!active || !rmtPix.isReservationExpired(active)) return null;
+  await restoreReservedToSeller(listing, parseListingPayload(listing));
+  await db.updateSaleStatus(active.id, 'cancelado', {});
+  await db.setListingStatus(listing.id, 'cancelled');
+  await db.logEvent(active.buyer_id, 'rmt-sale-expired', { saleId: active.id, listingId: listing.id });
+  return active;
+}
+
 // M9: entrega real — o item/personagem reservado no anúncio vai para o
 // save do comprador. Venda antiga sem reserva no anúncio (criada direto
 // no banco): nada a transferir, só marca o status (compatibilidade).
@@ -299,6 +362,10 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { save, userId, email: (user && user.email) || null });
       }
       if (req.method === 'POST') {
+        // Trava por usuário: o save NÃO pode se intercalar com um
+        // anúncio do mesmo jogador (o anúncio tira o item do save; um
+        // save concorrente o devolveria — venda duplicada).
+        return withLock('user:' + userId, async () => {
         const body = await readBody(req);
         const errors = rules.validateSave(body.save);
         if (errors.length) return sendJson(res, 400, { error: 'save rejeitado pelo servidor', errors });
@@ -327,10 +394,16 @@ const server = http.createServer(async (req, res) => {
           pendingRecruit: (prev.pendingRecruit && typeof prev.pendingRecruit === 'object') ? prev.pendingRecruit : null,
           rmtListings: [], // anúncios só existem no servidor (tabela listings)
         });
+        // ANTI-GOLPE: tira do save que chegou qualquer item/membro
+        // com anúncio aberto/reservado (ver stripReservedFromSave) —
+        // antes de reaplicar as entregas, para uma entrega legítima
+        // do mesmo item não ser confundida com a reserva.
+        await stripReservedFromSave(userId, clean);
         applyRmtDelivered(clean); // reanexa o que a entrega já deu e o save velho tirou
         await db.putSave(userId, clean);
         await db.logEvent(userId, 'save', { level: clean.level, gold: clean.gold });
         return sendJson(res, 200, { ok: true, vip: clean.vip });
+        });
       }
     }
     // --- VIP: trial (1x por conta, 24 h) e concessão paga (dono) ---
@@ -675,6 +748,9 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/rmt/announce' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      // Trava por usuário (ver POST /api/save): dois anúncios do mesmo
+      // item ao mesmo tempo não podem ler o save antes de reservar.
+      return withLock('user:' + userId, async () => {
       const body = await readBody(req);
       const save = (await db.getSave(userId)) || {};
       // Buffs do Shop NUNCA podem ser vendidos nem anunciados (decisão
@@ -689,7 +765,11 @@ const server = http.createServer(async (req, res) => {
       // M12: preço precisa ser número finito, maior que zero e com
       // teto (R$ 5.000). Antes, pricePix:"abc" passava (NaN <= 0 é
       // false) e o Postgres aceitava NaN em DOUBLE PRECISION.
-      const price = Number(body.pricePix);
+      // ANTI-GOLPE: o preço é CONGELADO em centavos no anúncio — a
+      // venda copia este valor e nada depois o altera (nem o vendedor,
+      // nem o comprador, nem o dono): o QR, o pago e o repasse usam
+      // sempre este número.
+      const price = Math.round(Number(body.pricePix) * 100) / 100;
       if (!Number.isFinite(price) || price <= 0 || price > rules.RMT_PRICE_CAP) return sendJson(res, 400, { error: 'preço em Pix inválido — de R$ 0,01 a R$ 5.000,00' });
       // Chave Pix do vendedor é OBRIGATÓRIA: é para onde vai o repasse
       // de 90% depois da venda. Sem ela, o dono não tem como pagar um
@@ -752,6 +832,7 @@ const server = http.createServer(async (req, res) => {
         chatPost('rmt', userId, '📢 BOLSA', `${sellerName} anunciou ${itemName} por R$ ${Number(price).toFixed(2).replace('.', ',')} — veja na Bolsa (RMT).`);
       } catch (e) { /* chat não pode quebrar o anúncio */ }
       return sendJson(res, 200, { ok: true, id });
+      });
     }
     // Vendedor cancela o próprio anúncio aberto: a reserva volta para
     // o save dele e o anúncio morre (não volta a 'open' — para vender
@@ -759,6 +840,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/rmt/cancel-listing' && req.method === 'POST') {
       const userId = await authedUserId(req);
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      return withLock('user:' + userId, async () => {
       const body = await readBody(req);
       const listing = await db.getListingById(body.listingId);
       if (!listing) return sendJson(res, 404, { error: 'anúncio não encontrado' });
@@ -768,6 +850,7 @@ const server = http.createServer(async (req, res) => {
       await db.setListingStatus(listing.id, 'cancelled');
       await db.logEvent(userId, 'rmt-cancel-listing', { listingId: listing.id });
       return sendJson(res, 200, { ok: true, id: listing.id, status: 'cancelled' });
+      });
     }
     // --- Chat global + RMT (item 6) ---
     // GET /api/chat?room=global|rmt&since=<id> — lista as mensagens da
@@ -811,17 +894,53 @@ const server = http.createServer(async (req, res) => {
       if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
       if (!rmtPix.pixEnabled()) return sendJson(res, 403, { error: 'Pix em construção — a compra ainda não está ligada', pixEnabled: false });
       const body = await readBody(req);
-      const listing = await db.getListingById(body.listingId);
-      if (!listing || listing.status !== 'open') return sendJson(res, 400, { error: 'anúncio não está mais disponível' });
+      if (!body.listingId || typeof body.listingId !== 'string') return sendJson(res, 400, { error: 'anúncio inválido' });
+      // ANTI-GOLPE (condição de corrida): a compra inteira roda sob
+      // trava do comprador + trava do anúncio. Antes, "se open, cria
+      // venda, depois marca reserved" deixava dois compradores
+      // passarem no "se" juntos — duas vendas, um item, dois QRs.
+      return withLock('buyer:' + userId, async () => withLock('listing:' + body.listingId, async () => {
+      let listing = await db.getListingById(body.listingId);
+      if (!listing) return sendJson(res, 400, { error: 'anúncio não encontrado' });
+      // Reserva travada expira: quem reservou e nunca pagou não segura
+      // o item do vendedor para sempre (ver expireStaleReservation).
+      await expireStaleReservation(listing);
+      listing = await db.getListingById(body.listingId);
+      if (!listing || listing.status !== 'open') return sendJson(res, 409, { error: 'anúncio não está mais disponível — outra compra já reservou este item/personagem' });
       if (listing.user_id === userId) return sendJson(res, 400, { error: 'você não pode comprar o próprio anúncio' });
+      // O comprador precisa ter save (é para onde vai a entrega) e,
+      // se for membro, vaga na equipe — senão a venda ficaria paga
+      // sem conseguir entregar.
+      const buyerSave = await db.getSave(userId);
+      if (!buyerSave) return sendJson(res, 400, { error: 'crie seu fundador antes de comprar' });
+      if (listing.kind === 'member' && Array.isArray(buyerSave.recruits) && buyerSave.recruits.length >= 4) return sendJson(res, 400, { error: 'sua equipe está cheia (5/5) — libere um espaço antes de comprar um membro' });
+      // Teto de compras aguardando pagamento (anti-trava de reserva).
+      if ((await db.countBuyerActiveSales(userId)) >= rmtPix.MAX_ACTIVE_UNPAID_PER_BUYER) return sendJson(res, 400, { error: 'você já tem 3 compras aguardando pagamento — pague ou cancele uma antes de comprar outra' });
+      // Reserva ATÔMICA (open -> reserved num só UPDATE com condição):
+      // só o primeiro comprador vira a reserva; o outro leva 409.
+      if (!(await db.reserveListing(listing.id))) return sendJson(res, 409, { error: 'anúncio não está mais disponível — outra compra já reservou este item/personagem' });
+      // Segunda camada contra venda duplicada: nunca duas vendas ativas
+      // no mesmo anúncio (se aparecer uma, desfaz a reserva).
+      if (await db.getActiveSaleForListing(listing.id)) {
+        await db.setListingStatus(listing.id, 'open');
+        return sendJson(res, 409, { error: 'este anúncio já tem uma venda em andamento' });
+      }
+      // Preço, taxa e chave Pix do vendedor são CONGELADOS na venda a
+      // partir do anúncio: nada depois os altera. A chave do repasse é
+      // a daqui — se o vendedor "trocar a chave" depois, não vale.
       const split = rmtPix.splitSale(listing.price_pix);
-      const saleId = await db.createSale({
-        listingId: listing.id, sellerId: listing.user_id, buyerId: userId,
-        kind: listing.kind, name: listing.name, pricePix: split.price,
-        feePercent: rmtPix.feePercent(), feeAmount: split.fee, sellerAmount: split.seller,
-        sellerPixKey: listing.seller_pix_key || '',
-      });
-      await db.setListingStatus(listing.id, 'reserved');
+      let saleId;
+      try {
+        saleId = await db.createSale({
+          listingId: listing.id, sellerId: listing.user_id, buyerId: userId,
+          kind: listing.kind, name: listing.name, pricePix: split.price,
+          feePercent: rmtPix.feePercent(), feeAmount: split.fee, sellerAmount: split.seller,
+          sellerPixKey: listing.seller_pix_key || '',
+        });
+      } catch (e) {
+        await db.setListingStatus(listing.id, 'open');
+        throw e;
+      }
       await db.logEvent(userId, 'rmt-buy', { saleId, listingId: listing.id, price: split.price });
       // Pix (item 12): gera o BR Code com a PIX_KEY do servidor e o
       // QR Code dele. A chave NUNCA volta em texto visível — só o
@@ -837,8 +956,17 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         console.error('pix qr falhou:', e && e.message);
       }
-      if (!pix) return sendJson(res, 500, { error: 'não foi possível gerar o QR do Pix — tente de novo' });
+      if (!pix) {
+        // Sem QR não há compra: desfaz tudo (venda cancelada, item
+        // de volta ao vendedor, anúncio morto) em vez de deixar uma
+        // venda fantasma reservando o item.
+        await db.updateSaleStatus(saleId, 'cancelado', {});
+        await restoreReservedToSeller(listing, parseListingPayload(listing));
+        await db.setListingStatus(listing.id, 'cancelled');
+        return sendJson(res, 500, { error: 'não foi possível gerar o QR do Pix — tente de novo' });
+      }
       return sendJson(res, 200, { ok: true, saleId, status: 'aguardando_pagamento', price: split.price, fee: split.fee, sellerAmount: split.seller, pix });
+      }));
     }
     // Painel do dono no RMT (VENDAS / REPASSES): TODAS as vendas, com
     // nome do vendedor e do comprador. Só o dono vê. O /api/rmt/payouts
@@ -878,6 +1006,32 @@ const server = http.createServer(async (req, res) => {
       if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo vê os repasses — falta configurar RMT_OWNER_USER_ID no Render (id ou e-mail do dono).' });
       return sendJson(res, 200, await db.listPayouts());
     }
+    // ANTI-GOLPE: comprador ou vendedor cancelam a PRÓPRIA venda só
+    // antes do pagamento (aguardando_pagamento) — é o destrave da
+    // reserva quando o comprador desiste ou some. Depois de pago não
+    // há cancelamento por aqui: o dinheiro já está no escrow e o
+    // cancelamento devolveria o item com o Pix já caído.
+    const partyCancel = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/cancel-request$/);
+    if (partyCancel && req.method === 'POST') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      const sale = await db.getSale(partyCancel[1]);
+      if (!sale) return sendJson(res, 404, { error: 'venda não encontrada' });
+      if (sale.buyer_id !== userId && sale.seller_id !== userId) return sendJson(res, 403, { error: 'só o comprador ou o vendedor cancelam esta venda' });
+      if (sale.status !== 'aguardando_pagamento') return sendJson(res, 400, { error: `só dá para cancelar antes do pagamento (status atual: ${sale.status}) — depois de pago, fala com o dono do jogo` });
+      return withLock('sale:' + sale.id, async () => {
+        const fresh = await db.getSale(sale.id);
+        if (!fresh || fresh.status !== 'aguardando_pagamento') return sendJson(res, 409, { error: 'a venda mudou de estado — recarregue e tente de novo' });
+        const listing = await db.getListingById(fresh.listing_id);
+        if (listing) {
+          await restoreReservedToSeller(listing, parseListingPayload(listing));
+          await db.setListingStatus(listing.id, 'cancelled');
+        }
+        if (!(await db.updateSaleStatusIfFrom(fresh.id, 'aguardando_pagamento', 'cancelado', {}))) return sendJson(res, 409, { error: 'a venda mudou de estado — recarregue e tente de novo' });
+        await db.logEvent(userId, 'rmt-sale-cancel-party', { saleId: fresh.id });
+        return sendJson(res, 200, { ok: true, saleId: fresh.id, status: 'cancelado' });
+      });
+    }
     const saleAction = url.pathname.match(/^\/api\/rmt\/sale\/([^/]+)\/(mark-paid|mark-delivered|queue-payout|mark-payout|cancel|redeliver)$/);
     if (saleAction && req.method === 'POST') {
       const userId = await authedUserId(req);
@@ -885,6 +1039,11 @@ const server = http.createServer(async (req, res) => {
       if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo marca os passos da venda' });
       const sale = await db.getSale(saleAction[1]);
       if (!sale) return sendJson(res, 404, { error: 'venda não encontrada' });
+      // ANTI-GOLPE: as ações do dono rodam sob trava da venda — duas
+      // marcações concorrentes não passam no "se" juntas.
+      return withLock('sale:' + sale.id, async () => {
+      const fresh = await db.getSale(sale.id);
+      if (!fresh) return sendJson(res, 404, { error: 'venda não encontrada' });
       // M9b — REENTREGA: a venda da Larissa (Paulão, R$ 1,00) já estava
       // ENTREGUE no painel, mas o membro tinha sido apagado do save
       // dela por um save velho do cliente antes deste fix — e o status
@@ -893,38 +1052,73 @@ const server = http.createServer(async (req, res) => {
       // registra a entrega durável; vale para entregue, repasse
       // pendente e repassado. Não muda o status da venda.
       if (saleAction[2] === 'redeliver') {
-        if (!['entregue', 'repasse_pendente', 'repassado'].includes(sale.status)) return sendJson(res, 400, { error: `só dá para reentregar uma venda já entregue (status atual: ${sale.status})` });
-        const listing = await db.getListingById(sale.listing_id);
+        if (!['entregue', 'repasse_pendente', 'repassado'].includes(fresh.status)) return sendJson(res, 400, { error: `só dá para reentregar uma venda já entregue (status atual: ${fresh.status})` });
+        const listing = await db.getListingById(fresh.listing_id);
         if (!listing) return sendJson(res, 400, { error: 'anúncio da venda não encontrado' });
-        const delivered = await deliverReservedToBuyer(sale, parseListingPayload(listing));
+        const delivered = await deliverReservedToBuyer(fresh, parseListingPayload(listing));
         if (delivered.error) return sendJson(res, 400, { error: delivered.error });
-        await db.logEvent(userId, 'rmt-sale-redeliver', { saleId: sale.id });
-        return sendJson(res, 200, { ok: true, saleId: sale.id, status: sale.status, redelivered: true });
+        await db.logEvent(userId, 'rmt-sale-redeliver', { saleId: fresh.id });
+        return sendJson(res, 200, { ok: true, saleId: fresh.id, status: fresh.status, redelivered: true });
       }
       const next = { 'mark-paid': 'pago', 'mark-delivered': 'entregue', 'queue-payout': 'repasse_pendente', 'mark-payout': 'repassado', 'cancel': 'cancelado' }[saleAction[2]];
-      if (!rmtPix.canTransition(sale.status, next)) return sendJson(res, 400, { error: `não dá para ir de "${sale.status}" para "${next}"`, status: sale.status });
+      if (!rmtPix.canTransition(fresh.status, next)) return sendJson(res, 400, { error: `não dá para ir de "${fresh.status}" para "${next}"`, status: fresh.status });
       const body = await readBody(req);
+      const extra = { payoutNote: body.payoutNote };
+      // ANTI-GOLPE (compra sem verificação / "aleguei que paguei"):
+      // marcar como pago exige a EVIDÊNCIA do que o dono conferiu no
+      // app do banco — valor exato da venda (em centavos) + referência
+      // do comprovante Pix. Sem isso, qualquer um com acesso ao painel
+      // marcava pago no clique, e o comprador alegava pagamento sem
+      // pagar. O comprador NUNCA marca pago: só o dono, e só com prova.
+      if (saleAction[2] === 'mark-paid') {
+        if (!rmtPix.amountsEqual(body.paidAmount, fresh.price_pix)) return sendJson(res, 400, { error: `o valor conferido no banco não bate com o preço da venda (R$ ${Number(fresh.price_pix).toFixed(2).replace('.', ',')}) — confira o Pix no app do banco antes de marcar como pago` });
+        if (!rmtPix.validRef(body.paymentRef)) return sendJson(res, 400, { error: 'informe a referência do comprovante Pix (ID da transação / end-to-end, como está no app do banco) — sem ela não dá para marcar como pago' });
+        extra.paidAmount = Number(body.paidAmount);
+        extra.paymentRef = String(body.paymentRef).trim();
+      }
+      // ANTI-GOLPE (repasse errado / chave trocada): o repasse só é
+      // marcado com o valor EXATO de 90% congelado na venda, a chave
+      // Pix EXATA congelada na venda e a referência do comprovante.
+      // A chave que vale é a da venda — se o vendedor "trocou a
+      // chave" depois da compra, o repasse continua indo para a chave
+      // da venda, e o dono é avisado se tentar outra.
+      if (saleAction[2] === 'mark-payout') {
+        if (!fresh.seller_pix_key) return sendJson(res, 400, { error: 'esta venda não tem chave Pix do vendedor — não dá para repassar sem saber para onde vai o dinheiro' });
+        if (!rmtPix.amountsEqual(body.payoutAmount, fresh.seller_amount)) return sendJson(res, 400, { error: `o repasse tem que ser exatamente R$ ${Number(fresh.seller_amount).toFixed(2).replace('.', ',')} (90% da venda) — confira o valor no app do banco` });
+        if (String(body.payoutPixKey || '').trim() !== fresh.seller_pix_key) return sendJson(res, 400, { error: 'a chave Pix do repasse tem que ser exatamente a chave Pix do vendedor registrada na venda — confira no painel antes de marcar' });
+        if (!rmtPix.validRef(body.payoutRef)) return sendJson(res, 400, { error: 'informe a referência do comprovante do repasse (ID da transação / end-to-end) — sem ela não dá para marcar o repasse como feito' });
+        extra.payoutAmount = Number(body.payoutAmount);
+        extra.payoutRef = String(body.payoutRef).trim();
+      }
       if (saleAction[2] === 'mark-delivered') {
         // M9: a entrega TRANSFERE o item/personagem reservado no
         // anúncio para o save do comprador — antes só mudava o status.
-        const listing = await db.getListingById(sale.listing_id);
+        // Só acontece a partir de 'pago' (a transição acima já barra
+        // entregar sem pagamento): entregar sem Pix caído era o golpe.
+        const listing = await db.getListingById(fresh.listing_id);
         if (!listing) return sendJson(res, 400, { error: 'anúncio da venda não encontrado' });
-        const delivered = await deliverReservedToBuyer(sale, parseListingPayload(listing));
+        const delivered = await deliverReservedToBuyer(fresh, parseListingPayload(listing));
         if (delivered.error) return sendJson(res, 400, { error: delivered.error });
         await db.setListingStatus(listing.id, 'sold');
       }
       if (saleAction[2] === 'cancel') {
         // m20: cancelar a venda devolve a reserva ao vendedor e mata
         // o anúncio (nunca fica 'open' com a reserva fora do save).
-        const listing = await db.getListingById(sale.listing_id);
+        // Só vale em 'aguardando_pagamento' (a transição acima barra
+        // cancelar depois de pago — o dinheiro já está no escrow).
+        const listing = await db.getListingById(fresh.listing_id);
         if (listing) {
           await restoreReservedToSeller(listing, parseListingPayload(listing));
           await db.setListingStatus(listing.id, 'cancelled');
         }
       }
-      await db.updateSaleStatus(sale.id, next, { payoutNote: body.payoutNote });
-      await db.logEvent(userId, 'rmt-sale-' + next, { saleId: sale.id });
-      return sendJson(res, 200, { ok: true, saleId: sale.id, status: next });
+      // Mudança CONDICIONAL de status: se outra ação mudou a venda
+      // no meio do caminho, nada é aplicado (409) em vez de entregar
+      // ou repassar duas vezes.
+      if (!(await db.updateSaleStatusIfFrom(fresh.id, fresh.status, next, extra))) return sendJson(res, 409, { error: 'a venda mudou de estado — recarregue o painel e tente de novo' });
+      await db.logEvent(userId, 'rmt-sale-' + next, { saleId: fresh.id, paidAmount: extra.paidAmount, paymentRef: extra.paymentRef, payoutAmount: extra.payoutAmount, payoutRef: extra.payoutRef });
+      return sendJson(res, 200, { ok: true, saleId: fresh.id, status: next });
+      });
     }
     // --- jogo estático ---
     if (req.method === 'GET') return serveGame(req, res);

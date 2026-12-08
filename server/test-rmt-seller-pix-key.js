@@ -89,7 +89,7 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.strictEqual(t.b.sales.length, 1);
   assert.strictEqual(t.b.sales[0].seller_pix_key, 'vendedor@pix', 'painel do dono mostra a chave Pix do vendedor');
   assert.strictEqual(t.b.sales[0].seller_amount, 90, 'repasse é 90% de R$ 100,00');
-  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: '{}' });
+  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: JSON.stringify({ paidAmount: 100, paymentRef: 'E2E-TESTE-2' }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: '{}' });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
@@ -102,7 +102,7 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.strictEqual(t.b.pending.length, 1);
   assert.strictEqual(t.b.pending[0].seller_pix_key, 'vendedor@pix', 'painel de repasses mostra a chave Pix do vendedor');
   assert.strictEqual(t.b.pending[0].seller_amount, 90, 'painel de repasses mostra o valor do repasse (90%)');
-  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-payout`, { method: 'POST', body: '{}' });
+  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-payout`, { method: 'POST', body: JSON.stringify({ payoutAmount: 90, payoutPixKey: 'vendedor@pix', payoutRef: 'REPASSE-TESTE-2' }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   assert.strictEqual(t.b.status, 'repassado');
 

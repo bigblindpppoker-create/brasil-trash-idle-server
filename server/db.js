@@ -86,7 +86,11 @@ CREATE TABLE IF NOT EXISTS rmt_sales (
   paid_at INTEGER,
   delivered_at INTEGER,
   payout_at INTEGER,
-  payout_note TEXT NOT NULL DEFAULT ''
+  payout_note TEXT NOT NULL DEFAULT '',
+  paid_amount REAL,
+  payment_ref TEXT NOT NULL DEFAULT '',
+  payout_amount REAL,
+  payout_ref TEXT NOT NULL DEFAULT ''
 );
 `;
 
@@ -147,7 +151,11 @@ CREATE TABLE IF NOT EXISTS rmt_sales (
   paid_at BIGINT,
   delivered_at BIGINT,
   payout_at BIGINT,
-  payout_note TEXT NOT NULL DEFAULT ''
+  payout_note TEXT NOT NULL DEFAULT '',
+  paid_amount DOUBLE PRECISION,
+  payment_ref TEXT NOT NULL DEFAULT '',
+  payout_amount DOUBLE PRECISION,
+  payout_ref TEXT NOT NULL DEFAULT ''
 );
 `;
 
@@ -165,6 +173,11 @@ function initDb() {
       await pgPool.query(PG_DDL);
       // Migração leve p/ bancos já criados antes da coluna existir.
       await pgPool.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS seller_pix_key TEXT NOT NULL DEFAULT \'\'');
+      // Anti-golpe RMT: evidência do pagamento/repasse na venda.
+      await pgPool.query('ALTER TABLE rmt_sales ADD COLUMN IF NOT EXISTS paid_amount DOUBLE PRECISION');
+      await pgPool.query('ALTER TABLE rmt_sales ADD COLUMN IF NOT EXISTS payment_ref TEXT NOT NULL DEFAULT \'\'');
+      await pgPool.query('ALTER TABLE rmt_sales ADD COLUMN IF NOT EXISTS payout_amount DOUBLE PRECISION');
+      await pgPool.query('ALTER TABLE rmt_sales ADD COLUMN IF NOT EXISTS payout_ref TEXT NOT NULL DEFAULT \'\'');
       // E-mail do login Google (painel do dono p/ conceder VIP): bancos
       // criados antes desta coluna não a têm — Higor e Larissa já
       // logaram sem e-mail salvo; no próximo login o e-mail é preenchido.
@@ -176,6 +189,13 @@ function initDb() {
       // SQLite não tem ADD COLUMN IF NOT EXISTS: tenta e ignora o erro
       // de coluna duplicada em bancos já migrados.
       try { sqliteDb.exec('ALTER TABLE listings ADD COLUMN seller_pix_key TEXT NOT NULL DEFAULT \'\''); } catch { /* já existe */ }
+      // Anti-golpe RMT: evidência do pagamento/repasse na venda.
+      for (const col of [
+        'ALTER TABLE rmt_sales ADD COLUMN paid_amount REAL',
+        'ALTER TABLE rmt_sales ADD COLUMN payment_ref TEXT NOT NULL DEFAULT \'\'',
+        'ALTER TABLE rmt_sales ADD COLUMN payout_amount REAL',
+        'ALTER TABLE rmt_sales ADD COLUMN payout_ref TEXT NOT NULL DEFAULT \'\'',
+      ]) { try { sqliteDb.exec(col); } catch { /* já existe */ } }
       try { sqliteDb.exec('ALTER TABLE users ADD COLUMN email TEXT'); } catch { /* já existe */ }
     }
   })();
@@ -368,15 +388,26 @@ async function getSale(id) {
   }
   return sqliteDb.prepare('SELECT * FROM rmt_sales WHERE id = ?').get(id) || null;
 }
-async function updateSaleStatus(id, status, extra = {}) {
-  await initDb();
-  const now = Date.now();
+// Monta o SET de uma mudança de status da venda, incluindo a
+// evidência do pagamento/repasse (valor conferido + referência do
+// comprovante) — o que prova que o dono conferiu no app do banco.
+function saleStatusSets(status, extra = {}) {
   const sets = ['status = ?'];
   const vals = [status];
+  const now = Date.now();
   if (status === 'pago') { sets.push('paid_at = ?'); vals.push(now); }
   if (status === 'entregue') { sets.push('delivered_at = ?'); vals.push(now); }
   if (status === 'repassado') { sets.push('payout_at = ?'); vals.push(now); }
   if (extra.payoutNote !== undefined) { sets.push('payout_note = ?'); vals.push(String(extra.payoutNote).slice(0, 200)); }
+  if (extra.paidAmount !== undefined) { sets.push('paid_amount = ?'); vals.push(Number(extra.paidAmount)); }
+  if (extra.paymentRef !== undefined) { sets.push('payment_ref = ?'); vals.push(String(extra.paymentRef).trim().slice(0, 100)); }
+  if (extra.payoutAmount !== undefined) { sets.push('payout_amount = ?'); vals.push(Number(extra.payoutAmount)); }
+  if (extra.payoutRef !== undefined) { sets.push('payout_ref = ?'); vals.push(String(extra.payoutRef).trim().slice(0, 100)); }
+  return { sets, vals };
+}
+async function updateSaleStatus(id, status, extra = {}) {
+  await initDb();
+  const { sets, vals } = saleStatusSets(status, extra);
   vals.push(id);
   if (USE_PG) {
     const pgSets = sets.map((s, i) => s.replace('?', '$' + (i + 1))).join(', ');
@@ -385,17 +416,69 @@ async function updateSaleStatus(id, status, extra = {}) {
   }
   sqliteDb.prepare(`UPDATE rmt_sales SET ${sets.join(', ')} WHERE id = ?`).run(...vals);
 }
+// ANTI-GOLPE: mudança de status CONDICIONAL — só muda se a venda ainda
+// estiver no estado esperado. Sem isso, duas marcações concorrentes
+// (ex.: dois mark-delivered) passavam no "se" e as duas entregavam.
+// Devolve false quando outra ação já mudou a venda (409 no servidor).
+async function updateSaleStatusIfFrom(id, from, status, extra = {}) {
+  await initDb();
+  const { sets, vals } = saleStatusSets(status, extra);
+  vals.push(id, from);
+  if (USE_PG) {
+    const pgSets = sets.map((s, i) => s.replace('?', '$' + (i + 1))).join(', ');
+    const res = await pgPool.query(
+      `UPDATE rmt_sales SET ${pgSets} WHERE id = $${vals.length - 1} AND status = $${vals.length}`, vals);
+    return res.rowCount > 0;
+  }
+  const r = sqliteDb.prepare(`UPDATE rmt_sales SET ${sets.join(', ')} WHERE id = ? AND status = ?`).run(...vals);
+  return r.changes > 0;
+}
+// ANTI-GOLPE: reserva ATÔMICA do anúncio — open -> reserved só se ainda
+// estiver open. Dois compradores chegando juntos: só um vira a reserva;
+// o outro recebe false (409). O "se open, então reserva" em duas
+// chamadas separadas era a condição de corrida.
+async function reserveListing(id) {
+  await initDb();
+  if (USE_PG) {
+    const res = await pgPool.query("UPDATE listings SET status = 'reserved' WHERE id = $1 AND status = 'open'", [id]);
+    return res.rowCount > 0;
+  }
+  const r = sqliteDb.prepare("UPDATE listings SET status = 'reserved' WHERE id = ? AND status = 'open'").run(id);
+  return r.changes > 0;
+}
+// Venda em andamento (não cancelada) de um anúncio — segunda camada
+// contra venda duplicada: mesmo com a reserva, nunca pode haver duas.
+async function getActiveSaleForListing(listingId) {
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery("SELECT * FROM rmt_sales WHERE listing_id = $1 AND status <> 'cancelado' ORDER BY created_at DESC LIMIT 1", [listingId]);
+    return rows[0] || null;
+  }
+  return sqliteDb.prepare("SELECT * FROM rmt_sales WHERE listing_id = ? AND status <> 'cancelado' ORDER BY created_at DESC LIMIT 1").get(listingId) || null;
+}
+// Compras aguardando pagamento de um comprador (teto anti-trava).
+async function countBuyerActiveSales(buyerId) {
+  await initDb();
+  if (USE_PG) {
+    const rows = await pgQuery("SELECT COUNT(*) AS n FROM rmt_sales WHERE buyer_id = $1 AND status = 'aguardando_pagamento'", [buyerId]);
+    return Number(rows[0] && rows[0].n) || 0;
+  }
+  const row = sqliteDb.prepare("SELECT COUNT(*) AS n FROM rmt_sales WHERE buyer_id = ? AND status = 'aguardando_pagamento'").get(buyerId);
+  return Number(row && row.n) || 0;
+}
 // Painel do dono: repasses pendentes (entregue ou na fila) + últimos repassados.
 async function listPayouts() {
   await initDb();
   const q = `SELECT id, listing_id, seller_id, buyer_id, kind, name, price_pix,
     fee_percent, fee_amount, seller_amount, seller_pix_key, status,
-    created_at, paid_at, delivered_at, payout_at, payout_note
+    created_at, paid_at, delivered_at, payout_at, payout_note,
+    paid_amount, payment_ref, payout_amount, payout_ref
     FROM rmt_sales WHERE status IN ('entregue', 'repasse_pendente')
     ORDER BY created_at ASC LIMIT 100`;
   const qDone = `SELECT id, listing_id, seller_id, buyer_id, kind, name, price_pix,
     fee_percent, fee_amount, seller_amount, seller_pix_key, status,
-    created_at, paid_at, delivered_at, payout_at, payout_note
+    created_at, paid_at, delivered_at, payout_at, payout_note,
+    paid_amount, payment_ref, payout_amount, payout_ref
     FROM rmt_sales WHERE status = 'repassado'
     ORDER BY payout_at DESC LIMIT 50`;
   if (USE_PG) {
@@ -418,7 +501,8 @@ async function listSales() {
   await initDb();
   const q = `SELECT id, listing_id, seller_id, buyer_id, kind, name, price_pix,
     fee_percent, fee_amount, seller_amount, seller_pix_key, status,
-    created_at, paid_at, delivered_at, payout_at, payout_note
+    created_at, paid_at, delivered_at, payout_at, payout_note,
+    paid_amount, payment_ref, payout_amount, payout_ref
     FROM rmt_sales ORDER BY created_at ASC LIMIT 100`;
   if (USE_PG) return pgQuery(q, []);
   return sqliteDb.prepare(q).all();
@@ -439,5 +523,6 @@ module.exports = {
   initDb,
   createUser, findUserByGoogleSub, findUserById, updateUserEmail, listUsers, getSave, putSave,
   createSession, userIdForToken, logEvent, createListing, listOpenListings, listUserListings,
-  getListingById, setListingStatus, createSale, getSale, updateSaleStatus, listPayouts, listSales,
+  getListingById, setListingStatus, reserveListing, getActiveSaleForListing, countBuyerActiveSales,
+  createSale, getSale, updateSaleStatus, updateSaleStatusIfFrom, listPayouts, listSales,
 };

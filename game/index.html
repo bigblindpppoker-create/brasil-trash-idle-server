@@ -3450,7 +3450,7 @@ function renderOwnerSalesPanel(){
   if(!__ownerSalesCache){ box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
   var html = "<h2>💰 VENDAS / REPASSES (DONO)</h2>" +
-    "<p class='owner-sales-note'>Confere o Pix no app do banco e marca cada passo. <b>Marcar como entregue</b> envia o item/membro para o comprador; <b>Marcar repasse como feito</b> é depois de você fazer o Pix de 90% ao vendedor no app do banco.</p>";
+    "<p class='owner-sales-note'>Confere o Pix no app do banco e marca cada passo. <b>Marcar como pago</b> pede o valor que caiu e a referência do comprovante — sem conferir não marca. <b>Marcar como entregue</b> envia o item/membro para o comprador; <b>Marcar repasse como feito</b> é depois de você fazer o Pix de 90% ao vendedor no app do banco, com o valor e a chave exatos da venda.</p>";
   if(__ownerSalesNotice){
     html += "<p class='owner-sale-sent' role='status'>✅ " + escHtml(__ownerSalesNotice) + "</p>";
   }
@@ -3470,14 +3470,17 @@ function renderOwnerSalesPanel(){
       " · Comprador: <b style='color:#fff'>" + escHtml(sale.buyerName || "Outro jogador") + "</b>" +
       (sale.seller_pix_key ? "<br>Chave Pix do vendedor: <b style='color:#fff'>" + escHtml(sale.seller_pix_key) + "</b>" : "") +
       (when ? "<br>" + when : "") +
+      (sale.payment_ref ? "<br>Comprovante do pagamento: " + escHtml(sale.payment_ref) : "") +
+      (sale.payout_ref ? "<br>Comprovante do repasse: " + escHtml(sale.payout_ref) : "") +
       (sale.payout_note ? "<br>Obs. repasse: " + escHtml(sale.payout_note) : "") + "</small></div>" +
       "<div class='sale-actions'>";
     if(sale.status === "aguardando_pagamento"){
       html += "<button class='btn' type='button' data-sale-action='mark-paid' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar venda de " + escHtml(sale.name) + " como paga'>Marcar como pago</button>" +
         "<button class='btn small danger' type='button' data-sale-action='cancel' data-sale-id='" + escHtml(sale.id) + "' aria-label='Cancelar venda de " + escHtml(sale.name) + "'>Cancelar venda</button>";
     } else if(sale.status === "pago"){
-      html += "<button class='btn' type='button' data-sale-action='mark-delivered' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar venda de " + escHtml(sale.name) + " como entregue'>Marcar como entregue</button>" +
-        "<button class='btn small danger' type='button' data-sale-action='cancel' data-sale-id='" + escHtml(sale.id) + "' aria-label='Cancelar venda de " + escHtml(sale.name) + "'>Cancelar venda</button>";
+      /* Sem botão de cancelar aqui: depois de pago não há cancelamento
+         (o Pix já caiu no escrow) — o único caminho é entregar. */
+      html += "<button class='btn' type='button' data-sale-action='mark-delivered' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar venda de " + escHtml(sale.name) + " como entregue'>Marcar como entregue</button>";
     } else if(sale.status === "entregue"){
       html += "<button class='btn' type='button' data-sale-action='queue-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Colocar venda de " + escHtml(sale.name) + " na fila de repasse'>Fila de repasse</button>" +
         (sale.seller_pix_key ? "<button class='btn small' type='button' data-sale-action='copy-pix-key' data-sale-id='" + escHtml(sale.id) + "' aria-label='Copiar a chave Pix do vendedor de " + escHtml(sale.name) + "'>📋 Copiar chave Pix</button>" : "") +
@@ -3519,8 +3522,34 @@ function renderOwnerSalesPanel(){
       }[action] || "Confirmar esta ação?";
       if(!window.confirm(msg)) return;
       if(!window.BTI || typeof window.BTI.rmtSaleAction !== "function"){ toast("Concluir vendas só funciona no servidor."); return; }
+      /* Anti-golpe: marcar como pago/repassado exige a evidência do que
+         foi conferido no app do banco — o servidor barra sem ela. O
+         valor tem que ser o exato da venda (pago) ou do repasse de 90%
+         (repasse), e a chave do repasse a exata da venda. */
+      var parseBRL = function(v){ var t = String(v == null ? "" : v).replace(/R\$\s?/g, "").trim().replace(/\./g, "").replace(",", "."); var n = Number(t); return n; };
+      var body = {};
+      if(action === "mark-paid"){
+        var paidStr = window.prompt("Valor do Pix que caiu na conta do jogo (tem que ser exatamente " + fmtBRL(sale.price_pix) + "):", String(sale.price_pix).replace(".", ","));
+        if(paidStr === null) return;
+        var paidVal = parseBRL(paidStr);
+        if(!isFinite(paidVal) || paidVal <= 0){ toast("Valor inválido — confira o Pix no app do banco."); return; }
+        var payRef = window.prompt("Referência do comprovante Pix (ID da transação / end-to-end, como está no app do banco):", "");
+        if(payRef === null) return;
+        body = { paidAmount: paidVal, paymentRef: payRef };
+      }
+      if(action === "mark-payout"){
+        var outStr = window.prompt("Valor do Pix de repasse que você fez ao vendedor (tem que ser exatamente " + fmtBRL(sale.seller_amount) + "):", String(sale.seller_amount).replace(".", ","));
+        if(outStr === null) return;
+        var outVal = parseBRL(outStr);
+        if(!isFinite(outVal) || outVal <= 0){ toast("Valor inválido — confira o repasse no app do banco."); return; }
+        var outKey = window.prompt("Chave Pix para onde você enviou o repasse (tem que ser exatamente a chave da venda):", sale.seller_pix_key || "");
+        if(outKey === null) return;
+        var outRef = window.prompt("Referência do comprovante do repasse (ID da transação / end-to-end):", "");
+        if(outRef === null) return;
+        body = { payoutAmount: outVal, payoutPixKey: outKey, payoutRef: outRef };
+      }
       btn.disabled = true;
-      window.BTI.rmtSaleAction(saleId, action).then(function(d){
+      window.BTI.rmtSaleAction(saleId, action, body).then(function(d){
         if(d && d.ok){
           var buyerName = sale ? (sale.buyerName || "o comprador") : "o comprador";
           var sent = (action === "mark-delivered" || action === "redeliver" || d.redelivered);

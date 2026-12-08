@@ -101,7 +101,7 @@ delete process.env.RMT_OWNER_USER_ID;
   assert.strictEqual(t.s, 403, JSON.stringify(t));
 
   // 2. Fluxo completo do dono: pago -> entregue -> fila -> repassado.
-  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: '{}' });
+  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: JSON.stringify({ paidAmount: 1, paymentRef: 'E2E-PAULAO-1' }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   assert.strictEqual(t.b.status, 'pago');
   // Só marcar como pago NÃO entrega o boneco ainda.
@@ -117,7 +117,7 @@ delete process.env.RMT_OWNER_USER_ID;
   t = await call(seller.cookie, `/api/rmt/sale/${saleId}/queue-payout`, { method: 'POST', body: '{}' });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   assert.strictEqual(t.b.status, 'repasse_pendente');
-  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-payout`, { method: 'POST', body: JSON.stringify({ payoutNote: 'Pix de R$ 0,90 feito no app do banco' }) });
+  t = await call(seller.cookie, `/api/rmt/sale/${saleId}/mark-payout`, { method: 'POST', body: JSON.stringify({ payoutNote: 'Pix de R$ 0,90 feito no app do banco', payoutAmount: 0.9, payoutPixKey: 'lucas@pix', payoutRef: 'REPASSE-PAULAO-1' }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   assert.strictEqual(t.b.status, 'repassado');
   // Painel novo mostra a venda repassada; o antigo mostra nos concluídos.

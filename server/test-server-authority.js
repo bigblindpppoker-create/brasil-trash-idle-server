@@ -344,7 +344,7 @@ function baseSave(over = {}) {
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   const saleId = t.b.saleId;
   assert.strictEqual(t.b.sellerAmount, 225, 'vendedor recebe 90% de R$ 250');
-  t = await call(owner.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: '{}' });
+  t = await call(owner.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: JSON.stringify({ paidAmount: 250, paymentRef: 'E2E-AUTH-250' }) });
   assert.strictEqual(t.s, 200);
   t = await call(owner.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: '{}' });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));

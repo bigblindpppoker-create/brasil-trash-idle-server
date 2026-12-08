@@ -33,6 +33,8 @@ assert.deepStrictEqual(rmtPix.splitSale(250), { price: 250, fee: 25, seller: 225
 assert.strictEqual(rmtPix.canTransition('aguardando_pagamento', 'pago'), true);
 assert.strictEqual(rmtPix.canTransition('aguardando_pagamento', 'entregue'), false);
 assert.strictEqual(rmtPix.canTransition('pago', 'entregue'), true);
+assert.strictEqual(rmtPix.canTransition('pago', 'cancelado'), false, 'depois de pago não cancela (anti-golpe)');
+assert.strictEqual(rmtPix.canTransition('aguardando_pagamento', 'cancelado'), true);
 assert.strictEqual(rmtPix.canTransition('entregue', 'repasse_pendente'), true);
 assert.strictEqual(rmtPix.canTransition('repasse_pendente', 'repassado'), true);
 assert.strictEqual(rmtPix.canTransition('repassado', 'pago'), false);
@@ -115,7 +117,12 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   // Não pula etapa: entregue antes de pago -> 400.
   t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: '{}' });
   assert.strictEqual(t.s, 400);
+  // Marcar como pago exige evidência: valor exato + ref do comprovante.
   t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: '{}' });
+  assert.strictEqual(t.s, 400, 'marcar como pago sem evidência é barrado: ' + JSON.stringify(t));
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: JSON.stringify({ paidAmount: 99, paymentRef: 'E2E-TESTE-1234' }) });
+  assert.strictEqual(t.s, 400, 'valor diferente do preço é barrado: ' + JSON.stringify(t));
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-paid`, { method: 'POST', body: JSON.stringify({ paidAmount: 100, paymentRef: 'E2E-TESTE-1234' }) });
   assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'pago');
   t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-delivered`, { method: 'POST', body: '{}' });
   assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'entregue');
@@ -134,6 +141,8 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   assert.strictEqual(t.b.pending[0].seller_amount, 90);
   assert.strictEqual(t.b.pending[0].seller_pix_key, 'vendedor@pix');
   t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-payout`, { method: 'POST', body: JSON.stringify({ payoutNote: 'Pix feito no app do banco' }) });
+  assert.strictEqual(t.s, 400, 'marcar repasse sem evidência é barrado: ' + JSON.stringify(t));
+  t = await call(buyer.cookie, `/api/rmt/sale/${saleId}/mark-payout`, { method: 'POST', body: JSON.stringify({ payoutNote: 'Pix feito no app do banco', payoutAmount: 90, payoutPixKey: 'vendedor@pix', payoutRef: 'REPASSE-TESTE-1' }) });
   assert.strictEqual(t.s, 200); assert.strictEqual(t.b.status, 'repassado');
   t = await call(buyer.cookie, '/api/rmt/payouts');
   assert.strictEqual(t.b.pending.length, 0);

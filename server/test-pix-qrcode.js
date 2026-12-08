@@ -90,6 +90,10 @@ console.log('Pix payload + QR: CRC16, EMV, finder patterns e versão OK (payload
   const sellerSave = { starterId: 'lucas', level: 2, xp: 0, gold: 0, tickets: 0, vip: false, hp: null, fighter: { id: 'lucas' }, map: { id: 'parque' }, equipped: [], inventory: [{ name: 'Cano de Ferro', bonus: 26 }], potions: {}, revives: {}, recruits: [], charState: {}, rmtListings: [], buffs: {}, activeBuffs: [], bags: 0, sinceDrop: 0 };
   let t = await call(seller.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: sellerSave }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
+  // O comprador precisa ter save (é para onde vai a entrega).
+  const buyerSave = Object.assign({}, sellerSave, { starterId: 'higor', fighter: { id: 'higor' }, inventory: [] });
+  t = await call(buyer.cookie, '/api/save', { method: 'POST', body: JSON.stringify({ save: buyerSave }) });
+  assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 1, sellerPixKey: 'vendedor@pix' }) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   const listingId = t.b.id;

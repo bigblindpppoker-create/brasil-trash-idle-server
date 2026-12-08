@@ -31,14 +31,52 @@ const STATUSES = [
 ];
 
 // Transições permitidas entre status (o dono do jogo marca cada passo).
+// ANTI-GOLPE: 'pago' NÃO pode ir para 'cancelado'. Depois que o Pix
+// caiu na conta do jogo, cancelar devolveria o item ao vendedor com o
+// dinheiro já no escrow — o comprador perderia o pagamento e o item.
+// Cancelar só vale em 'aguardando_pagamento' (ainda não houve Pix).
+// Depois de pago, o único caminho é entregar -> repassar.
 const TRANSITIONS = {
   aguardando_pagamento: ['pago', 'cancelado'],
-  pago: ['entregue', 'cancelado'],
+  pago: ['entregue'],
   entregue: ['repasse_pendente'],
   repasse_pendente: ['repassado'],
   repassado: [],
   cancelado: [],
 };
+
+// Reserva de compra: quanto tempo um comprador pode segurar um anúncio
+// (aguardando_pagamento) antes de a reserva expirar e o item voltar ao
+// vendedor. Sem isso, um comprador travava o item do vendedor para
+// sempre sem pagar. Padrão 24 h; RMT_RESERVATION_MS sobrescreve.
+function reservationMs() {
+  const n = Number(process.env.RMT_RESERVATION_MS || '');
+  if (Number.isFinite(n) && n > 0) return n;
+  return 24 * 3600 * 1000;
+}
+function isReservationExpired(sale, now) {
+  return Boolean(sale && sale.status === 'aguardando_pagamento'
+    && Number.isFinite(sale.created_at)
+    && (now || Date.now()) - sale.created_at > reservationMs());
+}
+
+// Teto de compras aguardando pagamento por comprador: sem ele, um
+// comprador reservava todos os anúncios e nunca pagava (trava de
+// reserva em massa). 3 é o bastante para comprar de verdade.
+const MAX_ACTIVE_UNPAID_PER_BUYER = 3;
+
+// Comparação em centavos (evita erro de float: 0,9 !== 0,90 em reais).
+function cents(v) { return Math.round(Number(v) * 100); }
+function amountsEqual(a, b) {
+  return Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && cents(a) === cents(b);
+}
+// Referência do comprovante Pix (ID da transação / end-to-end): o dono
+// tem que informar o que conferiu no app do banco — sem ela, marcar
+// como pago/repassado é só palavra, e "aleguei que paguei" vira golpe.
+function validRef(s) {
+  const t = String(s || '').trim();
+  return t.length >= 4 && t.length <= 100;
+}
 
 function feePercent() {
   const n = Number(process.env.RMT_FEE_PERCENT || '10');
@@ -95,4 +133,6 @@ function ownerMatches(ownerValue, userId, userEmail) {
 module.exports = {
   STATUSES, TRANSITIONS, feePercent, splitSale,
   pixEnabled, pixKeyConfigured, pixKey, canTransition, isOwner, ownerMatches,
+  reservationMs, isReservationExpired, MAX_ACTIVE_UNPAID_PER_BUYER,
+  cents, amountsEqual, validRef,
 };
