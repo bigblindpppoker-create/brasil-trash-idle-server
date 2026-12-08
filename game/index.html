@@ -584,6 +584,21 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .rmt-tag.gold{background:#8a6d1f;color:#fef9c3}
 .rmt-price-input{width:118px;background:#0a0a0a;border:3px solid #000;box-shadow:inset 0 0 0 2px #134e4a;border-radius:5px;color:#5eead4;font:inherit;font-weight:800;font-size:15px;padding:8px 10px;font-variant-numeric:tabular-nums}
 .rmt-empty{background:#0d1512;border:3px dashed #0f766e;border-radius:6px;padding:26px 18px;text-align:center}
+.owner-sales{margin-top:16px;border:3px solid #8a6d1f;background:#1c1603;border-radius:5px;padding:12px 14px;box-shadow:3px 3px 0 #000}
+.owner-sales h2{font-family:"Press Start 2P",monospace;font-size:12px;color:#fef9c3;margin:0 0 4px;text-shadow:2px 2px 0 #000}
+.owner-sales .owner-sales-note{font-size:13px;color:#e7d9a0;line-height:1.5;margin:0 0 10px}
+.owner-sale{border-top:1px solid #8a6d1f;padding:10px 0;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.owner-sale .grow{flex:1;min-width:200px}
+.owner-sale .grow b{font-size:15px;color:#fff;display:block;line-height:1.3}
+.owner-sale .grow small{display:block;font-size:12.5px;color:#d8cfae;line-height:1.5;margin-top:2px}
+.owner-sale .sale-status{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle;letter-spacing:.4px;background:#44403c;color:#fef9c3}
+.owner-sale .sale-status.pago{background:#166534;color:#dcfce7}
+.owner-sale .sale-status.entregue{background:#1d4ed8;color:#dbeafe}
+.owner-sale .sale-status.repasse_pendente{background:#92400e;color:#fef3c7}
+.owner-sale .sale-status.repassado{background:#065f46;color:#a7f3d0}
+.owner-sale .sale-status.cancelado{background:#7f1d1d;color:#fecaca}
+.owner-sale .sale-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.owner-sale .sale-actions .btn{white-space:nowrap}
 .rmt-empty h2{font-family:"Press Start 2P",monospace;font-size:12px;line-height:1.7;color:#fff;margin:0 0 10px;text-shadow:2px 2px 0 #000}
 .rmt-empty p{color:#b9cdc4;font-size:14.5px;line-height:1.6;margin:0 auto;max-width:480px}
 @media (max-width:700px){ .rmt-row{flex-wrap:wrap} .rmt-row .rmt-price{text-align:left} }
@@ -1072,6 +1087,8 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
         </div>
       </div>
     </div>
+
+    <div id="ownerSalesPanel" class="owner-sales" hidden aria-label="Painel do dono: vendas e repasses do RMT"></div>
 
     <div class="registry-actions">
       <button class="btn" id="rmtBackToGameBtn" type="button">← Voltar pro jogo</button>
@@ -2850,6 +2867,27 @@ function rmtListingSmall(l){
   if(l.def != null) s += " · DEF −" + defReductionPct(l.def) + "%";
   return s;
 }
+/* Miniatura do membro anunciado: resolve SEMPRE pelo catálogo
+   (CARAVANA_RECRUITS), por memberId ou pelo nome — nunca confia só
+   no img guardado no registro do membro ou no anúncio. Foi o bug da
+   noite de 2026-12-07: o Paulão do Lucas não mostrava a miniatura
+   para ele (vendedor, aba "Meus anúncios") porque o registro dele
+   vinha sem img, mas aparecia para a Larissa (compradora), que
+   carregava o anúncio do servidor com o img do catálogo. */
+function rmtMemberImg(l){
+  if(!l || l.kind !== "member") return null;
+  if(l.img) return l.img;
+  var id = l.memberId || l.id || null;
+  var cat = null;
+  if(id && typeof recruitById === "function") cat = recruitById(id);
+  if(cat && cat.img) return cat.img;
+  if(typeof CARAVANA_RECRUITS !== "undefined"){
+    for(var i = 0; i < CARAVANA_RECRUITS.length; i++){
+      if(CARAVANA_RECRUITS[i].name === l.name) return CARAVANA_RECRUITS[i].img;
+    }
+  }
+  return null;
+}
 function renderRmtBuyList(){
   var box = $("rmtList"); if(!box) return;
   var q = (($("rmtSearch") && $("rmtSearch").value) || "").trim().toLowerCase();
@@ -2874,7 +2912,8 @@ function renderRmtBuyList(){
   }
   list.forEach(function(l){
     var d = document.createElement("div"); d.className = "rmt-row" + (l.mine ? " mine" : "");
-    var ico = (l.kind === "member" && l.img) ? "<img class='pixel' src='" + l.img + "' alt=''>" : "<span aria-hidden='true'>⚔️</span>";
+    var mImg = rmtMemberImg(l);
+    var ico = (l.kind === "member" && mImg) ? "<img class='pixel' src='" + mImg + "' alt=''>" : "<span aria-hidden='true'>⚔️</span>";
     var tag = l.mine ? "<span class='rmt-tag gold'>SEU ANÚNCIO</span>" : "";
     d.innerHTML = "<div class='rmt-ico'>" + ico + "</div><div class='grow'><b>" + l.name + tag + "</b><small>" + rmtListingSmall(l) + "</small></div>" +
       "<div><div class='rmt-price'>" + fmtBRL(l.price) + "<small>via Pix</small></div><div class='rmt-seller'>Vendedor: " + escHtml(l.seller) + "</div></div>";
@@ -2921,7 +2960,8 @@ function renderRmtSellView(){
     var fake = { kind:"member", name:r.name, role:r.role, rarity:r.rarity, combat:r.combat, weapon:r.weapon,
       level:(es ? es.level : r.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : r.dmg), def:(es ? es.def : null) };
     var d = document.createElement("div"); d.className = "rmt-row";
-    var ico = r.img ? "<img class='pixel' src='" + r.img + "' alt=''>" : "<span aria-hidden='true'>🥊</span>";
+    var sellImg = r.img || rmtMemberImg({ kind:"member", memberId:r.id, name:r.name });
+    var ico = sellImg ? "<img class='pixel' src='" + sellImg + "' alt=''>" : "<span aria-hidden='true'>🥊</span>";
     d.innerHTML = "<div class='rmt-ico'>" + ico + "</div><div class='grow'><b>" + r.name + "</b><small>" + rmtListingSmall(fake) + (inField ? " · ⚠ ESTÁ EM CAMPO" : "") + "</small></div>";
     var inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.className = "rmt-price-input";
     inp.value = (RMT_MEMBER_SUGGEST[r.rarity] || 100).toFixed(2).replace(".", ",");
@@ -3007,7 +3047,7 @@ function rmtCreateMemberListing(recruitId, priceInput){
     window.BTI.announce("member", entry.name, recruitId, price, "").then(function(res){
       if(!res || res.error){ toast("Não deu pra anunciar: " + ((res && res.error) || "tente de novo.")); return; }
       var es = recruitEntryStats(entryCopy);
-      S.rmtListings.push({ id: res.id, kind:"member", name:entryCopy.name, role:entryCopy.role, rarity:entryCopy.rarity, img:entryCopy.img, combat:entryCopy.combat, weapon:entryCopy.weapon,
+      S.rmtListings.push({ id: res.id, kind:"member", name:entryCopy.name, role:entryCopy.role, rarity:entryCopy.rarity, img:entryCopy.img || rmtMemberImg({ kind:"member", memberId:recruitId, name:entryCopy.name }), combat:entryCopy.combat, weapon:entryCopy.weapon,
         level:(es ? es.level : entryCopy.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entryCopy.dmg), def:(es ? es.def : null),
         price:price, pricePix:price, seller:(S.name && S.name.trim()) || "Você", mine:true, entry:entryCopy, memberId:recruitId });
       log("📣 <b>RMT:</b> você anunciou o membro <b>" + entryCopy.name + "</b> por <b>" + fmtBRL(price) + "</b> via Pix. Ele saiu da equipe enquanto o anúncio estiver no ar. Equipe agora: <b>" + teamSize() + "/5</b>.");
@@ -3019,7 +3059,7 @@ function rmtCreateMemberListing(recruitId, priceInput){
   }
   var es = recruitEntryStats(entry);
   S.recruits = (S.recruits || []).filter(function(r){ return r.id !== recruitId; });
-  S.rmtListings.push({ id:"my-" + Date.now() + "-" + (++rmtSeq), kind:"member", name:entry.name, role:entry.role, rarity:entry.rarity, img:entry.img, combat:entry.combat, weapon:entry.weapon,
+  S.rmtListings.push({ id:"my-" + Date.now() + "-" + (++rmtSeq), kind:"member", name:entry.name, role:entry.role, rarity:entry.rarity, img:entry.img || rmtMemberImg({ kind:"member", memberId:entry.id, name:entry.name }), combat:entry.combat, weapon:entry.weapon,
     level:(es ? es.level : entry.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entry.dmg), def:(es ? es.def : null),
     price:price, seller:(S.name && S.name.trim()) || "Você", mine:true, entry:entry });
   log("📣 <b>RMT:</b> você anunciou o membro <b>" + entry.name + "</b> por <b>" + fmtBRL(price) + "</b> via Pix. Ele saiu da equipe enquanto o anúncio estiver no ar. Equipe agora: <b>" + teamSize() + "/5</b>.");
@@ -3101,6 +3141,9 @@ function rmtNormalizeServerListing(row){
     l.item = { name: row.name, bonus: row.bonus, map: l.map };
   } else {
     var cat = (row.memberId && typeof recruitById === "function") ? recruitById(row.memberId) : null;
+    if(!cat && typeof CARAVANA_RECRUITS !== "undefined"){
+      for(var i = 0; i < CARAVANA_RECRUITS.length; i++){ if(CARAVANA_RECRUITS[i].name === row.name){ cat = CARAVANA_RECRUITS[i]; break; } }
+    }
     if(cat){ l.role = cat.role; l.rarity = cat.rarity; l.img = cat.img; l.combat = cat.combat; l.weapon = cat.weapon; }
     l.level = row.level || null; l.hp = row.hp || null; l.dmg = row.dmg || null; l.def = row.def || null;
     l.memberId = row.memberId;
@@ -3112,6 +3155,7 @@ function openRmt(){
   renderRmt(); show("rmtScreen");
   /* A lista de anúncios vem do servidor (/api/rmt/list): os meus
      anúncios (mine) se juntam aos dos outros jogadores. */
+  if(typeof loadOwnerSalesPanel === "function") loadOwnerSalesPanel();
   if(window.BTI && typeof window.BTI.listRmt === "function"){
     window.BTI.listRmt().then(function(d){
       if(!d || !Array.isArray(d.listings)) return;
@@ -3344,6 +3388,106 @@ function loadOwnerVipPanel(){
       if(d && d.ok && Array.isArray(d.players)){ __ownerPlayersCache = d.players; renderOwnerVipPanel(); }
     });
   }).catch(function(){ __ownerVipLoading = false; });
+}
+
+/* Painel do dono no RMT (VENDAS / REPASSES — só o dono vê): lista
+   TODAS as vendas do RMT (aguardando pagamento, pago, entregue, fila
+   de repasse, repassado, cancelado) com os botões de cada passo.
+   O fluxo é o do servidor: pago = Pix confirmado; entregue = o
+   item/membro vai para o save do comprador; fila = entra na fila de
+   repasse; repassado = o Lucas fez o Pix de 90% ao vendedor no app do
+   banco e marcou como feito. */
+var __ownerSalesCache = null; /* vendas carregadas do servidor */
+var __ownerSalesLoading = false;
+var RMT_SALE_STATUS_LABEL = {
+  aguardando_pagamento: "AGUARDANDO PAGAMENTO",
+  pago: "PAGO",
+  entregue: "ENTREGUE",
+  repasse_pendente: "REPASSE PENDENTE",
+  repassado: "REPASSADO",
+  cancelado: "CANCELADO"
+};
+function renderOwnerSalesPanel(){
+  var box = $("ownerSalesPanel"); if(!box) return;
+  if(!__ownerSalesCache){ box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  var html = "<h2>💰 VENDAS / REPASSES (DONO)</h2>" +
+    "<p class='owner-sales-note'>Confere o Pix no app do banco e marca cada passo. <b>Marcar como entregue</b> envia o item/membro para o comprador; <b>Marcar repasse como feito</b> é depois de você fazer o Pix de 90% ao vendedor no app do banco.</p>";
+  if(!__ownerSalesCache.length){
+    html += "<p class='owner-sales-note'>Nenhuma venda ainda. Quando alguém comprar um anúncio, a venda aparece aqui.</p>";
+  }
+  __ownerSalesCache.forEach(function(sale){
+    var label = RMT_SALE_STATUS_LABEL[sale.status] || sale.status;
+    var kind = sale.kind === "member" ? "Membro da equipe" : "Item dropado";
+    var when = sale.created_at ? new Date(sale.created_at).toLocaleString("pt-BR") : "";
+    var saleImg = (sale.kind === "member") ? rmtMemberImg({ kind:"member", memberId:sale.memberId, name:sale.name }) : null;
+    var saleIco = saleImg ? "<div class='rmt-ico'><img class='pixel' src='" + saleImg + "' alt=''></div>" : "<div class='rmt-ico'><span aria-hidden='true'>⚔️</span></div>";
+    html += "<div class='owner-sale'>" + saleIco + "<div class='grow'><b>" + escHtml(sale.name) +
+      "<span class='sale-status " + escHtml(sale.status) + "'>" + label + "</span></b>" +
+      "<small>" + kind + " · " + fmtBRL(sale.price_pix) + " · taxa " + fmtBRL(sale.fee_amount) +
+      " · repasse ao vendedor " + fmtBRL(sale.seller_amount) + "<br>Vendedor: <b style='color:#fff'>" + escHtml(sale.sellerName || "Outro jogador") + "</b>" +
+      " · Comprador: <b style='color:#fff'>" + escHtml(sale.buyerName || "Outro jogador") + "</b>" +
+      (sale.seller_pix_key ? "<br>Chave Pix do vendedor: <b style='color:#fff'>" + escHtml(sale.seller_pix_key) + "</b>" : "") +
+      (when ? "<br>" + when : "") +
+      (sale.payout_note ? "<br>Obs. repasse: " + escHtml(sale.payout_note) : "") + "</small></div>" +
+      "<div class='sale-actions'>";
+    if(sale.status === "aguardando_pagamento"){
+      html += "<button class='btn' type='button' data-sale-action='mark-paid' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar venda de " + escHtml(sale.name) + " como paga'>Marcar como pago</button>" +
+        "<button class='btn small danger' type='button' data-sale-action='cancel' data-sale-id='" + escHtml(sale.id) + "' aria-label='Cancelar venda de " + escHtml(sale.name) + "'>Cancelar venda</button>";
+    } else if(sale.status === "pago"){
+      html += "<button class='btn' type='button' data-sale-action='mark-delivered' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar venda de " + escHtml(sale.name) + " como entregue'>Marcar como entregue</button>" +
+        "<button class='btn small danger' type='button' data-sale-action='cancel' data-sale-id='" + escHtml(sale.id) + "' aria-label='Cancelar venda de " + escHtml(sale.name) + "'>Cancelar venda</button>";
+    } else if(sale.status === "entregue"){
+      html += "<button class='btn' type='button' data-sale-action='queue-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Colocar venda de " + escHtml(sale.name) + " na fila de repasse'>Fila de repasse</button>";
+    } else if(sale.status === "repasse_pendente"){
+      html += "<button class='btn' type='button' data-sale-action='mark-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar repasse da venda de " + escHtml(sale.name) + " como feito'>Marcar repasse como feito</button>";
+    }
+    html += "</div></div>";
+  });
+  box.innerHTML = html;
+  box.querySelectorAll("[data-sale-action]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var saleId = btn.getAttribute("data-sale-id");
+      var action = btn.getAttribute("data-sale-action");
+      var sale = null;
+      (__ownerSalesCache || []).forEach(function(x){ if(x.id === saleId) sale = x; });
+      var what = sale ? sale.name + " por " + fmtBRL(sale.price_pix) : "esta venda";
+      var msg = {
+        "mark-paid": "Confirmar que o Pix de " + what + " caiu na conta do jogo e marcar como pago?",
+        "mark-delivered": "Entregar " + what + " para o comprador?",
+        "queue-payout": "Colocar " + what + " na fila de repasse ao vendedor?",
+        "mark-payout": "Confirmar que você já fez o Pix de repasse ao vendedor de " + what + " no app do banco?",
+        "cancel": "Cancelar " + what + "? O item/membro volta para o vendedor."
+      }[action] || "Confirmar esta ação?";
+      if(!window.confirm(msg)) return;
+      if(!window.BTI || typeof window.BTI.rmtSaleAction !== "function"){ toast("Concluir vendas só funciona no servidor."); return; }
+      btn.disabled = true;
+      window.BTI.rmtSaleAction(saleId, action).then(function(d){
+        if(d && d.ok){
+          toast("Venda atualizada: " + (RMT_SALE_STATUS_LABEL[d.status] || d.status) + ".");
+          log("💰 <b>Dono (RMT):</b> venda de <b>" + escHtml(sale ? sale.name : "") + "</b> marcada como <b>" + (RMT_SALE_STATUS_LABEL[d.status] || d.status) + "</b>.");
+          __ownerSalesCache = null; loadOwnerSalesPanel();
+        } else {
+          toast("Não foi marcar: " + ((d && d.error) || "erro no servidor"));
+          btn.disabled = false;
+        }
+      }).catch(function(){ toast("Não foi marcar — tente de novo."); btn.disabled = false; });
+    });
+  });
+}
+function loadOwnerSalesPanel(){
+  /* Só no servidor (window.BTI) e só se quem logou for o dono. */
+  if(!window.BTI || typeof window.BTI.ownerStatus !== "function") return;
+  if(__ownerSalesLoading) return;
+  __ownerSalesLoading = true;
+  window.BTI.ownerStatus().then(function(st){
+    if(!st || !st.isOwner){ __ownerSalesLoading = false; return; }
+    if(typeof window.BTI.listRmtSales !== "function"){ __ownerSalesLoading = false; return; }
+    return window.BTI.listRmtSales().then(function(d){
+      __ownerSalesLoading = false;
+      if(d && d.ok && Array.isArray(d.sales)){ __ownerSalesCache = d.sales; renderOwnerSalesPanel(); }
+    });
+  }).catch(function(){ __ownerSalesLoading = false; });
 }
 
 function renderShop(){

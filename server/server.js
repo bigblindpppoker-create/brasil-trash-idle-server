@@ -772,6 +772,36 @@ const server = http.createServer(async (req, res) => {
       if (!pix) return sendJson(res, 500, { error: 'não foi possível gerar o QR do Pix — tente de novo' });
       return sendJson(res, 200, { ok: true, saleId, status: 'aguardando_pagamento', price: split.price, fee: split.fee, sellerAmount: split.seller, pix });
     }
+    // Painel do dono no RMT (VENDAS / REPASSES): TODAS as vendas, com
+    // nome do vendedor e do comprador. Só o dono vê. O /api/rmt/payouts
+    // continua existindo, mas só devolve entregue/repasse/repassado —
+    // a venda aguardando pagamento (ex.: a da Larissa) não aparecia lá.
+    if (url.pathname === '/api/rmt/sales' && req.method === 'GET') {
+      const userId = await authedUserId(req);
+      if (!userId) return sendJson(res, 401, { error: 'sem sessão' });
+      if (!(await isOwnerUser(userId))) return sendJson(res, 403, { error: 'só o dono do jogo vê as vendas — falta configurar RMT_OWNER_USER_ID no Render (id ou e-mail do dono).' });
+      const sales = await db.listSales();
+      const users = await db.listUsers();
+      const byId = {};
+      users.forEach(function (u) { byId[u.id] = u.name; });
+      const out = [];
+      for (const sale of sales) {
+        // Miniatura no painel: o id do membro vem do anúncio (payload),
+        // para o front resolver a imagem pelo catálogo.
+        let memberId = null;
+        if (sale.kind === 'member') {
+          const listing = await db.getListingById(sale.listing_id);
+          const payload = parseListingPayload(listing);
+          if (payload.member && payload.member.recruit) memberId = payload.member.recruit.id;
+        }
+        out.push(Object.assign({}, sale, {
+          sellerName: byId[sale.seller_id] || 'Outro jogador',
+          buyerName: byId[sale.buyer_id] || 'Outro jogador',
+          memberId,
+        }));
+      }
+      return sendJson(res, 200, { ok: true, sales: out });
+    }
     // Painel do dono: repasses pendentes + últimos repassados.
     // Só o dono (RMT_OWNER_USER_ID no Render) vê — e só ele marca os passos.
     if (url.pathname === '/api/rmt/payouts' && req.method === 'GET') {

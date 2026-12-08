@@ -407,6 +407,14 @@
     listOwnerPlayers: function () {
       return api('/api/owner/players').then(function (r) { return r.json().catch(function () { return {}; }); });
     },
+    // Painel do dono no RMT (VENDAS / REPASSES): lista todas as vendas
+    // e marca os passos (pago -> entregue -> fila -> repassado).
+    listRmtSales: function () {
+      return api('/api/rmt/sales').then(function (r) { return r.json().catch(function () { return {}; }); });
+    },
+    rmtSaleAction: function (saleId, action, body) {
+      return btiPost('/api/rmt/sale/' + encodeURIComponent(saleId) + '/' + encodeURIComponent(action), body || {}).then(function (res) { return res.data || {}; });
+    },
     grantVip: function (userId, days) {
       return btiPost('/api/vip/grant', { userId: userId, days: days || 30 }).then(function (res) { return res.data || {}; });
     },

@@ -2,7 +2,7 @@
   "dependencies": {
     "pg": "^8.23.1"
   },
-  "description": "Servidor do Brasil Trash Idle — save por conta, login Google, validação no servidor. Node 24+, driver `pg` só para Postgres (DATABASE_URL); sem ele, SQLite local.",
+  "description": "Servidor do Brasil Trash Idle \u2014 save por conta, login Google, valida\u00e7\u00e3o no servidor. Node 24+, driver `pg` s\u00f3 para Postgres (DATABASE_URL); sem ele, SQLite local.",
   "engines": {
     "node": ">=24"
   },
@@ -10,7 +10,7 @@
   "name": "brasil-trash-idle-server",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-hydration.js && node test-choose-after-login.js && node test-aura-20min.js && node test-rmt-pix.js && node test-pix-qrcode.js && node test-chat-buff.js && node test-server-authority.js && node test-session-retry.js && node test-pg-mem.js && node test-integration.js && node test-farm-menus-open.js && node test-hidden-farm.js && node test-boate-exit.js && node test-recruit-rates.js && node test-owner-vip.js && node test-owner-email.js && node test-vip-free.js && node test-reroll-removal.js",
+    "test": "node test.js && node test-hydration.js && node test-choose-after-login.js && node test-aura-20min.js && node test-rmt-pix.js && node test-pix-qrcode.js && node test-chat-buff.js && node test-server-authority.js && node test-session-retry.js && node test-pg-mem.js && node test-integration.js && node test-farm-menus-open.js && node test-hidden-farm.js && node test-boate-exit.js && node test-recruit-rates.js && node test-owner-vip.js && node test-owner-email.js && node test-vip-free.js && node test-reroll-removal.js && node test-rmt-owner-sales.js",
     "test:pg": "node test-pg.js"
   },
   "version": "0.1.0",

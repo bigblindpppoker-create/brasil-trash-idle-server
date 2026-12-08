@@ -410,6 +410,19 @@ async function listOpenListings() {
   }
   return sqliteDb.prepare("SELECT id, user_id, kind, name, price_pix, payload_json, status, created_at FROM listings WHERE status='open' ORDER BY created_at DESC LIMIT 100").all();
 }
+// Painel do dono (VENDAS / REPASSES no RMT): TODAS as vendas, em
+// qualquer status — inclusive aguardando_pagamento e pago, que o
+// listPayouts (só entregue/repasse/repassado) não devolve. Sem isso o
+// dono não via a venda para marcar como pago.
+async function listSales() {
+  await initDb();
+  const q = `SELECT id, listing_id, seller_id, buyer_id, kind, name, price_pix,
+    fee_percent, fee_amount, seller_amount, seller_pix_key, status,
+    created_at, paid_at, delivered_at, payout_at, payout_note
+    FROM rmt_sales ORDER BY created_at ASC LIMIT 100`;
+  if (USE_PG) return pgQuery(q, []);
+  return sqliteDb.prepare(q).all();
+}
 // Anúncios de um vendedor (abertos ou reservados) — para barrar anúncio
 // duplicado do mesmo item/personagem (M9).
 async function listUserListings(userId) {
@@ -426,5 +439,5 @@ module.exports = {
   initDb,
   createUser, findUserByGoogleSub, findUserById, updateUserEmail, listUsers, getSave, putSave,
   createSession, userIdForToken, logEvent, createListing, listOpenListings, listUserListings,
-  getListingById, setListingStatus, createSale, getSale, updateSaleStatus, listPayouts,
+  getListingById, setListingStatus, createSale, getSale, updateSaleStatus, listPayouts, listSales,
 };
