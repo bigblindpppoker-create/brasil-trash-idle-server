@@ -307,7 +307,7 @@ const server = http.createServer(async (req, res) => {
           id: u.id,
           name: u.name || 'Jogador',
           email: u.email || null, // null = logou antes do e-mail ser salvo; logando de novo, preenche
-          vip: save ? rules.vipActive(save) : false,
+          vip: rules.vipActive(save), // vipActive(null) = false, salvo com VIP_FREE_FOR_ALL ligado
           vipPaidUntil: (save && Number.isFinite(save.vipPaidUntil)) ? save.vipPaidUntil : null,
         });
       }

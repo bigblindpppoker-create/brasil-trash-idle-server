@@ -79,8 +79,11 @@ function baseSave(over = {}) {
   assert.strictEqual(rules.fighterHpForLevel(macaca, 10), 92);
   assert.strictEqual(rules.fighterDamageForLevel(macaca, 10), 41);
   assert.strictEqual(rules.fighterDefForLevel(macaca, 10), 66);
-  assert.strictEqual(rules.vipActive({ vipPaidUntil: Date.now() - 1000 }), false, 'VIP pago vencido não vale');
-  assert.strictEqual(rules.vipActive({ vipTrialUntil: Date.now() + 1000 }), true, 'VIP trial vigente vale');
+  // A lógica pura de expiração vive em vipPaidOrTrial; vipActive() hoje
+  // retorna true para todos por causa do VIP_FREE_FOR_ALL temporário
+  // (teste 2026-12-07) — ver test-vip-free.js.
+  assert.strictEqual(rules.vipPaidOrTrial({ vipPaidUntil: Date.now() - 1000 }), false, 'VIP pago vencido não vale');
+  assert.strictEqual(rules.vipPaidOrTrial({ vipTrialUntil: Date.now() + 1000 }), true, 'VIP trial vigente vale');
   console.log('1. validateSave rigoroso + catálogo de recrutas (M7): OK.');
 
   // ============ 2. API: servidor, logins e sessão ============
@@ -124,7 +127,10 @@ function baseSave(over = {}) {
   // ============ 3. VIP no servidor (G3) ============
   await saveAs(alice.cookie, baseSave({ vip: true, vipPaidUntil: Date.now() + 30 * 24 * 3600 * 1000, activeBuffs: [{ id: 'aura', expiresAt: Date.now() + 3600000 }] }));
   let sv = await getSave(alice.cookie);
-  assert.strictEqual(sv.vip, false, 'vip:true do cliente é descartado');
+  // TEMPORÁRIO (VIP_FREE_FOR_ALL, teste 2026-12-07): todo mundo tem VIP,
+  // então o que prova que a forja foi descartada é o vipPaidUntil null —
+  // o cliente não conseguiu se registrar como VIP pago.
+  assert.strictEqual(sv.vip, true, 'VIP liberado geral no teste (não é a forja que vale)');
   assert.strictEqual(sv.vipPaidUntil, null, 'vipPaidUntil forjado é descartado');
   assert.deepStrictEqual(sv.activeBuffs, [], 'buff forjado do cliente é descartado (G6)');
   // Trial: 24 h, uma vez por conta.

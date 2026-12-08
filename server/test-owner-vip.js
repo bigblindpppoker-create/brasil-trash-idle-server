@@ -107,8 +107,9 @@ const auth = require('./auth');
   assert.strictEqual(t.s, 401, 'sem sessão não lista jogadores');
   console.log('3. Não-dono barrado (status/players/grant): OK.');
 
-  // Dono: status true, lista traz os 3 (Higor e Larissa sem VIP, sem e-mail
-  // no dev-login — no Google real o e-mail vem no login).
+  // Dono: status true, lista traz os 3 (Higor e Larissa com VIP pelo
+  // VIP_FREE_FOR_ALL temporário, sem e-mail no dev-login — no Google
+  // real o e-mail vem no login).
   t = await call(owner.cookie, '/api/owner/status');
   assert.strictEqual(t.b.isOwner, true, 'dono reconhecido');
   t = await call(owner.cookie, '/api/owner/players');
@@ -116,9 +117,12 @@ const auth = require('./auth');
   assert.strictEqual(t.b.players.length, 6, 'lista traz todos que logaram (3 do db + 3 dev-login)');
   const h = t.b.players.find(p => p.id === higor.id);
   const l = t.b.players.find(p => p.id === larissa.id);
-  assert.strictEqual(h.vip, false, 'Higor começa sem VIP');
+  // TEMPORÁRIO (VIP_FREE_FOR_ALL, teste 2026-12-07): todo mundo já tem
+  // VIP ativo, mas sem vipPaidUntil — a concessão do dono continua
+  // registrando o VIP pago de 30 dias (testado abaixo).
+  assert.strictEqual(h.vip, true, 'Higor já tem VIP (liberado geral no teste)');
   assert.strictEqual(h.email, null, 'dev-login não tem e-mail (só Google salva)');
-  assert.strictEqual(l.vip, false, 'Larissa começa sem VIP');
+  assert.strictEqual(l.vip, true, 'Larissa já tem VIP (liberado geral no teste)');
 
   // Dono concede VIP 30 dias para Higor e Larissa.
   const before = Date.now();

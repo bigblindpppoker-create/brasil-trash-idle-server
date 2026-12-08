@@ -209,12 +209,22 @@ const SHOP_BUFF_IDS = SHOP_BUFFS.map(b => b.id);
 // ignora os valores do cliente e preserva os do save do servidor.
 const VIP_TRIAL_MS = 24 * 3600 * 1000; // trial grátis: 24 h, uma vez por conta
 const RMT_PRICE_CAP = 5000; // teto de preço de anúncio em Pix (M12)
-function vipActive(save, now) {
+// TEMPORÁRIO — teste da noite de 2026-12-07 (Lucas): VIP liberado para
+// TODOS os jogadores, sem pagar e sem trial, só para Higor e Larissa
+// testarem. Para voltar ao normal (só pago R$ 7,50 + trial 24 h 1x),
+// basta trocar VIP_FREE_FOR_ALL para false e fazer Manual Deploy.
+// Nenhum preço, trial ou outra regra foi mudado — só esta chave.
+const VIP_FREE_FOR_ALL = true;
+function vipPaidOrTrial(save, now) {
   now = now || Date.now();
   if (!save || typeof save !== 'object') return false;
   return Boolean(
     (Number.isFinite(save.vipPaidUntil) && save.vipPaidUntil > now) ||
     (Number.isFinite(save.vipTrialUntil) && save.vipTrialUntil > now));
+}
+function vipActive(save, now) {
+  if (VIP_FREE_FOR_ALL) return true;
+  return vipPaidOrTrial(save, now);
 }
 function buffActiveIn(save, buffId, now) {
   now = now || Date.now();
@@ -457,7 +467,7 @@ module.exports = {
   DROP_CHANCE, DROP_PITY_STEP, DROP_PITY_CAP, dropChanceWithPity,
   TICKET_CHANCE, POSTO_HEAL_COST, POSTO_HEAL_FREE_UNTIL,
   UNEQUIP_COST, DEATH_GOLD_LOSS_PCT, REROLL_COST, VIP_PRICE, VIP_TRIAL_MS, RMT_PRICE_CAP,
-  SHOP_BUFFS, SHOP_BUFF_IDS, vipActive, buffActiveIn, pruneBuffs,
+  SHOP_BUFFS, SHOP_BUFF_IDS, vipActive, vipPaidOrTrial, VIP_FREE_FOR_ALL, buffActiveIn, pruneBuffs,
   validateSave, postoHealCost,
   rollDrop, rollRecruit, canEnterBoate,
 };

@@ -63,7 +63,11 @@ console.log('gameRules: todos os testes passaram.');
   t = await authJson('/api/save');
   assert.strictEqual(t.s, 200);
   assert.strictEqual(t.b.save.gold, 42);
-  assert.strictEqual(t.b.save.vip, false);
+  // TEMPORÁRIO (VIP_FREE_FOR_ALL, teste 2026-12-07): todo mundo tem VIP;
+  // o que prova que o vip:true do cliente foi descartado é o
+  // vipPaidUntil null — o cliente não se registrou como VIP pago.
+  assert.strictEqual(t.b.save.vip, true);
+  assert.strictEqual(t.b.save.vipPaidUntil, null);
   // Boate: o servidor lê nível/tickets do SAVE, não do corpo.
   t = await authJson('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ save: { starterId: 'lucas', level: 19, xp: 0, gold: 0, tickets: 5, vip: false } }) });
   assert.strictEqual(t.s, 200);
