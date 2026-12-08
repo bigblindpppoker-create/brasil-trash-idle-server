@@ -41,6 +41,11 @@
 //     segundos e o jogador não pode clicar no Google de novo. Quando
 //     termina, entra direto no jogo (com save) ou na escolha do
 //     fundador (sem save), como já era.
+//     Desde 2026-12-08 os botões já nascem DESABILITADOS no HTML e o
+//     bloco de loading já vem no HTML (#entryLoadingStatic): antes, o
+//     client.js só travava o botão depois de carregar pela rede, e no
+//     reload o botão do Google piscava habilitado — quem clicasse
+//     rápido caía na intro simulada em vez de esperar a sessão.
 (function () {
   'use strict';
   var hydrating = true; // true até a hidratação terminar: nada salva por cima do save do servidor antes disso
@@ -209,19 +214,33 @@
     if (entryLoading) {
       try {
         if (!loadingEl) {
-          var card = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
-          if (!card || typeof document.createElement !== 'function') return;
-          loadingEl = document.createElement('div');
-          loadingEl.className = 'entryLoading';
-          var img = document.createElement('img');
-          img.src = 'assets/starter-lucas.png';
-          img.alt = 'Lucas, o chefão, com fedora';
-          loadingEl.appendChild(img);
-          loginStatusEl = document.createElement('p');
-          loginStatusEl.id = 'serverWakeStatus';
-          loginStatusEl.textContent = 'Carregando sua máfia...';
-          loadingEl.appendChild(loginStatusEl);
-          card.appendChild(loadingEl);
+          // O bloco de loading já vem no HTML (#entryLoadingStatic),
+          // visível desde a primeira pintura: reaproveita ele em vez
+          // de criar outro (evita duplicar o Lucas + o texto).
+          var staticEl = (typeof document.getElementById === 'function') ? document.getElementById('entryLoadingStatic') : null;
+          if (staticEl) {
+            loadingEl = staticEl;
+            loginStatusEl = (typeof document.getElementById === 'function') ? document.getElementById('serverWakeStatus') : null;
+          } else {
+            var card = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
+            if (!card || typeof document.createElement !== 'function') return;
+            loadingEl = document.createElement('div');
+            loadingEl.className = 'entryLoading';
+            var img = document.createElement('img');
+            img.src = 'assets/starter-lucas.png';
+            img.alt = 'Lucas, o chefão, com fedora';
+            loadingEl.appendChild(img);
+            loginStatusEl = document.createElement('p');
+            loginStatusEl.id = 'serverWakeStatus';
+            loginStatusEl.textContent = 'Carregando sua máfia...';
+            loadingEl.appendChild(loginStatusEl);
+            card.appendChild(loadingEl);
+          }
+        }
+        if (loadingEl) {
+          if (loadingEl.style) loadingEl.style.display = '';
+          var card2 = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
+          if (card2 && loadingEl.parentNode !== card2) card2.appendChild(loadingEl);
         }
       } catch (e) { loadingEl = null; }
     } else if (loadingEl) {
@@ -240,12 +259,16 @@
         if (loginStatusEl) { loginStatusEl.textContent = msg; return; }
       }
       if (!loginStatusEl) {
-        var card = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
-        if (!card || typeof document.createElement !== 'function') return;
-        loginStatusEl = document.createElement('p');
-        loginStatusEl.id = 'serverWakeStatus';
-        loginStatusEl.style.cssText = 'margin:12px 0 0;text-align:center;font-size:13.5px;color:#9aa79c;line-height:1.5';
-        card.appendChild(loginStatusEl);
+        var existing = (typeof document.getElementById === 'function') ? document.getElementById('serverWakeStatus') : null;
+        if (existing) { loginStatusEl = existing; }
+        else {
+          var card = (document.querySelector && document.querySelector('#accountScreen .cardbox')) || null;
+          if (!card || typeof document.createElement !== 'function') return;
+          loginStatusEl = document.createElement('p');
+          loginStatusEl.id = 'serverWakeStatus';
+          loginStatusEl.style.cssText = 'margin:12px 0 0;text-align:center;font-size:13.5px;color:#9aa79c;line-height:1.5';
+          card.appendChild(loginStatusEl);
+        }
       }
       loginStatusEl.textContent = msg;
     } else if (loginStatusEl) {

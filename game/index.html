@@ -803,15 +803,19 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   <p class="tagline">Você se revoltou com a corrupção — agora chegou a hora de montar a sua máfia e tomar o país. Escolha seu capanga fundador, farme nas ruas, cace o drop raríssimo e vire o chefão mais temido do Brasil.</p>
   <div class="cardbox">
     <p style="margin:0 0 14px;font-weight:700;font-size:16px">Entrar pra máfia</p>
-    <button class="googlebtn" id="googleBtn" type="button">
+    <button class="googlebtn" id="googleBtn" type="button" disabled>
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
       Continuar com o Google
     </button>
     <p class="empty" style="margin:12px 0 0">Cadastro <b style="color:#fff">somente com conta Google</b>. Sem e-mail/senha, sem formulário.</p>
     <p class="empty" style="margin:12px 0 0">Login com Google em fase de testes: por enquanto só entram as contas liberadas como usuárias de teste. Jogo <b style="color:#fff">100% gratuito</b> nesta fase de construção; o RMT já aceita anúncios e compras via Pix (QR + copia-e-cola). Seu progresso fica salvo no servidor — ao abrir o jogo de novo, sua máfia volta do jeito que estava.</p>
+    <div class="entryLoading" id="entryLoadingStatic">
+      <img src="assets/starter-lucas.png" alt="Lucas, o chefão, com fedora">
+      <p id="serverWakeStatus">Carregando sua máfia...</p>
+    </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px">
-      <button class="btn sec small" id="skipToIntroBtn" type="button">Ir pra intro →</button>
-      <button class="btn sec small" id="skipToChooseBtn" type="button">Ir pros lutadores →</button>
+      <button class="btn sec small" id="skipToIntroBtn" type="button" disabled>Ir pra intro →</button>
+      <button class="btn sec small" id="skipToChooseBtn" type="button" disabled>Ir pros lutadores →</button>
     </div>
   </div>
 </section>
@@ -880,8 +884,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     </div>
     <div class="registry-actions">
       <button class="btn" id="registryBackToGameBtn" type="button">← Voltar pro jogo</button>
-      <button class="btn sec" id="registryHomeBtn" type="button">🏠 Início</button>
-      <button class="btn sec" id="registryChooseBtn" type="button">🥊 Lutadores</button>
     </div>
   </div>
 </section>
@@ -1042,8 +1044,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
     <div class="registry-actions">
       <button class="btn" id="marketBackToGameBtn" type="button">← Voltar pro jogo</button>
-      <button class="btn sec" id="marketHomeBtn" type="button">🏠 Início</button>
-      <button class="btn sec" id="marketChooseBtn" type="button">🥊 Lutadores</button>
     </div>
   </div>
 </section>
@@ -1108,8 +1108,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
     <div class="registry-actions">
       <button class="btn" id="rmtBackToGameBtn" type="button">← Voltar pro jogo</button>
-      <button class="btn sec" id="rmtHomeBtn" type="button">🏠 Início</button>
-      <button class="btn sec" id="rmtChooseBtn" type="button">🥊 Lutadores</button>
     </div>
   </div>
 </section>
@@ -1159,8 +1157,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
     <div class="registry-actions">
       <button class="btn" id="shopBackToGameBtn" type="button">← Voltar pro jogo</button>
-      <button class="btn sec" id="shopHomeBtn" type="button">🏠 Início</button>
-      <button class="btn sec" id="shopChooseBtn" type="button">🥊 Lutadores</button>
     </div>
   </div>
 </section>
@@ -1204,8 +1200,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     <button class="btn boate-enter" id="boateEnterBtn" type="button">🪩 Entrar na Boate</button>
     <div class="registry-actions">
       <button class="btn sec" id="boateBackToGameBtn" type="button">← Voltar pro jogo</button>
-      <button class="btn sec" id="boateHomeBtn" type="button">🏠 Início</button>
-      <button class="btn sec" id="boateChooseBtn" type="button">🥊 Lutadores</button>
     </div>
   </div>
 </section>
@@ -1259,8 +1253,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
     <div class="registry-actions">
       <button class="btn hidden" id="postoBackToGameBtn" type="button">← Voltar pro jogo</button>
       <button class="btn" id="postoMapsBtn" type="button">🗺 Mapas</button>
-      <button class="btn sec" id="postoHomeBtn" type="button">🏠 Início</button>
-      <button class="btn sec" id="postoChooseBtn" type="button">🥊 Lutadores</button>
     </div>
   </div>
 </section>
@@ -2548,6 +2540,17 @@ function goToGame(){
   startGame();
 }
 $("googleBtn").addEventListener("click", function(){ ensurePlayer(); show("introScreen"); });
+/* Login nasce travado no HTML (botão do Google desabilitado desde a
+   primeira pintura): se o client.js do servidor não chegar, libera
+   os botões após 8 s para não travar o login; com o client.js no ar,
+   é ele quem trava/libera durante o carregamento da sessão. */
+setTimeout(function(){
+  if (window.BTI) return;
+  ["googleBtn","skipToIntroBtn","skipToChooseBtn"].forEach(function(id){
+    var b = document.getElementById(id); if (b) b.disabled = false;
+  });
+  var st = document.getElementById("entryLoadingStatic"); if (st) st.remove();
+}, 8000);
 $("skipToIntroBtn").addEventListener("click", function(){ ensurePlayer(); show("introScreen"); });
 $("skipToChooseBtn").addEventListener("click", function(){ ensurePlayer(); show("chooseScreen"); });
 $("toChooseBtn").addEventListener("click", function(){ show("chooseScreen"); });
@@ -2557,16 +2560,13 @@ $("backToIntroBtn").addEventListener("click", function(){ show("introScreen"); }
 $("introToGameBtn").addEventListener("click", goToGame);
 $("chooseToGameBtn").addEventListener("click", goToGame);
 /* Botões Início/Intro/Lutadores removidos do menu de cima do jogo
-   (decisão do Lucas): quem está dentro do jogo não volta para a
-   tela de entrada nem para a escolha de fundador, que é permanente.
-   Os handlers abaixo ficam protegidos caso o botão não exista. */
-var _nh=$("navHomeBtn"); if(_nh) _nh.addEventListener("click", function(){ show("accountScreen"); });
-var _ni=$("navIntroBtn"); if(_ni) _ni.addEventListener("click", function(){ show("introScreen"); });
-var _nc=$("navChooseBtn"); if(_nc) _nc.addEventListener("click", function(){
-  if(S.fighter){ selectedFighter = S.fighter; }
-  show("chooseScreen");
-  syncFighterSelection();
-});
+   e dos rodapés de todas as telas dentro do jogo (decisão do Lucas,
+   2026-12-08): quem está dentro do jogo não volta para a tela de
+   entrada (Google) nem para a escolha de fundador, que é permanente.
+   O único caminho de volta é "Voltar pro jogo" (e "Mapas", no Posto).
+   Os botões de voltar da intro/escolha (tela de entrada, antes de
+   jogar) foram mantidos: sem eles, um jogador novo sem login ficaria
+   preso na intro/escolha sem caminho de volta ao Google. */
 
 /* ================= BESTIÁRIO — uma tela só, duas abas =================
    Aba Máfia: fundadores + membros da Boate. Aba Inimigos: um inimigo
@@ -2642,8 +2642,6 @@ var _btm = $("bestTabMafiaBtn"); if(_btm) _btm.addEventListener("click", functio
 var _bte = $("bestTabEnemyBtn"); if(_bte) _bte.addEventListener("click", function(){ setBestiaryTab("inimigos"); });
 $("registryCloseBtn").addEventListener("click", goToGame);
 $("registryBackToGameBtn").addEventListener("click", goToGame);
-$("registryHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("registryChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 
 /* ================= MARKET — poções de vida e revives =================
    Janela no layout da loja: abas Comprar/Vender, categorias à
@@ -2875,8 +2873,6 @@ bindMarketGrid($("potionGrid"));
 bindMarketGrid($("reviveGrid"));
 $("marketCloseBtn").addEventListener("click", goToGame);
 $("marketBackToGameBtn").addEventListener("click", goToGame);
-$("marketHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("marketChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 
 /* ================= RMT — MERCADO PIX (dinheiro real) =================
    Menu "RMT · Pix" do menu de cima, no MESMO layout do Market: abas
@@ -3270,8 +3266,6 @@ function setRmtCat(cat){ rmtCat = cat; if(rmtMode !== "buy") rmtMode = "buy"; re
 $("navRmtBtn").addEventListener("click", openRmt);
 $("rmtCloseBtn").addEventListener("click", goToGame);
 $("rmtBackToGameBtn").addEventListener("click", goToGame);
-$("rmtHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("rmtChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 $("rmtTabBuy").addEventListener("click", function(){ setRmtMode("buy"); });
 $("rmtTabSell").addEventListener("click", function(){ setRmtMode("sell"); });
 $("rmtCatAll").addEventListener("click", function(){ setRmtCat("all"); });
@@ -3809,8 +3803,6 @@ function openShop(){ renderShop(); show("shopScreen"); loadOwnerVipPanel(); }
 $("navShopBtn").addEventListener("click", openShop);
 $("shopCloseBtn").addEventListener("click", goToGame);
 $("shopBackToGameBtn").addEventListener("click", goToGame);
-$("shopHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("shopChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 document.querySelectorAll(".shop-cat").forEach(function(btn){
   btn.addEventListener("click", function(){ setShopCategory(btn.getAttribute("data-cat") || "all"); });
 });
@@ -3913,8 +3905,6 @@ function openBoate(){ renderBoate(); show("boateScreen"); }
 $("navBoateBtn").addEventListener("click", openBoate);
 $("boateCloseBtn").addEventListener("click", goToGame);
 $("boateBackToGameBtn").addEventListener("click", goToGame);
-$("boateHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("boateChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 $("boateEnterBtn").addEventListener("click", function(){
   /* já está DENTRO da Boate: apertar Entrar de novo NÃO gasta outro
      ticket nem zera o cronômetro dos 12 min — só volta pra pista */
@@ -4360,8 +4350,6 @@ function postoOpenMaps(){
 $("postoCloseBtn").addEventListener("click", postoOpenMaps);
 $("postoMapsBtn").addEventListener("click", postoOpenMaps);
 var pbb = $("postoBackToGameBtn"); if(pbb) pbb.addEventListener("click", postoOpenMaps);
-$("postoHomeBtn").addEventListener("click", function(){ show("accountScreen"); });
-$("postoChooseBtn").addEventListener("click", function(){ if(S.fighter){ selectedFighter = S.fighter; } show("chooseScreen"); syncFighterSelection(); });
 /* caminho clicável do Posto pro Market: cai direto na aba Comprar,
    categoria Poções de Vida — pra abastecer antes de voltar pro mapa */
 $("postoShopBtn").addEventListener("click", function(){ setMarketMode("buy"); setMarketCategory("potions"); openMarket(); });
