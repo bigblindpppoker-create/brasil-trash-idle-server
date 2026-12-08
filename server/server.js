@@ -691,6 +691,14 @@ const server = http.createServer(async (req, res) => {
       // false) e o Postgres aceitava NaN em DOUBLE PRECISION.
       const price = Number(body.pricePix);
       if (!Number.isFinite(price) || price <= 0 || price > rules.RMT_PRICE_CAP) return sendJson(res, 400, { error: 'preço em Pix inválido — de R$ 0,01 a R$ 5.000,00' });
+      // Chave Pix do vendedor é OBRIGATÓRIA: é para onde vai o repasse
+      // de 90% depois da venda. Sem ela, o dono não tem como pagar um
+      // vendedor que ele não conhece (caso real: o Lucas só conseguiu
+      // repassar R$ 1,00 para a Larissa porque já sabia a chave dela).
+      // Validado ANTES de reservar o item/membro, para um anúncio
+      // recusado não tirar nada do save do vendedor.
+      const sellerPixKey = String(body.sellerPixKey || '').trim();
+      if (!sellerPixKey || sellerPixKey.length < 4 || sellerPixKey.length > 100 || /\s/.test(sellerPixKey)) return sendJson(res, 400, { error: 'digita sua chave Pix — é para onde vai o repasse de 90% depois da venda (CPF, e-mail, telefone ou chave aleatória)' });
       let payload;
       if (body.kind === 'item') {
         const dropName = Object.keys(rules.DROP_BY_NAME).find(n => n.toLowerCase() === buffName);
@@ -732,10 +740,10 @@ const server = http.createServer(async (req, res) => {
         if (save.charState) delete save.charState[body.memberId];
       }
       await db.putSave(userId, save);
-      // Chave Pix do vendedor (opcional por enquanto): é para onde o
-      // repasse vai depois da venda. Guardada no anúncio, nunca exibida
-      // para outros jogadores — só o dono vê no painel de repasses.
-      const id = await db.createListing(userId, { kind: body.kind, name: body.kind === 'item' ? payload.item.name : (payload.member.recruit.name || body.name), pricePix: price, payload, sellerPixKey: body.sellerPixKey || '' });
+      // Chave Pix do vendedor (obrigatória, validada acima): é para
+      // onde o repasse vai depois da venda. Guardada no anúncio, nunca
+      // exibida para outros jogadores — só o dono vê no painel de repasses.
+      const id = await db.createListing(userId, { kind: body.kind, name: body.kind === 'item' ? payload.item.name : (payload.member.recruit.name || body.name), pricePix: price, payload, sellerPixKey });
       await db.logEvent(userId, 'rmt-announce', { listingId: id, kind: body.kind, price });
       // O anúncio também aparece no chat RMT, para todo mundo ver.
       try {

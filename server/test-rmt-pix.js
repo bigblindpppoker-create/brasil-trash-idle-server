@@ -80,7 +80,7 @@ console.log('rmtPix: taxa 10%, divisão 90/10 e transições OK.');
   const sellerAfterAnnounce = await db.getSave(await db.userIdForToken(seller.cookie.split('=')[1]));
   assert.deepStrictEqual(sellerAfterAnnounce.inventory, [], 'item reservado sai da mochila ao anunciar');
   // Anúncio duplicado do mesmo item é barrado (o item nem está mais na mochila).
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, JSON.stringify(t));
   // 3. Comprar com Pix desligado: bloqueado, sem venda criada.
   t = await call(buyer.cookie, '/api/rmt/buy', { method: 'POST', body: JSON.stringify({ listingId }) });

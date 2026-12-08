@@ -292,22 +292,22 @@ function baseSave(over = {}) {
   await saveAs(seller.cookie, sellerSave);
   await saveAs(buyer.cookie, baseSave({ starterId: 'lucas', fighter: { id: 'lucas' }, level: 2, xp: 0, charState: { lucas: { level: 2, xp: 0, hp: null, rolledStats: { hp: 50, atk: 52, def: 54 } } } }));
   // Preço NaN e acima do teto.
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 'abc' }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 'abc' , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'preço NaN barrado (M12)');
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 5001 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 5001 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'preço acima de R$ 5.000 barrado (M12)');
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 5000 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 5000 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 200, 'preço no teto (R$ 5.000) passa: ' + JSON.stringify(t.b));
   const listingTet = t.b.id;
   // Anúncio duplicado do mesmo item.
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'anúncio duplicado barrado');
   // Item sem ter na mochila.
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Taser', pricePix: 100 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Taser', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'anunciar item que não tem é barrado');
   // Item equipado.
   await saveAs(seller.cookie, baseSave({ inventory: [{ name: 'Soco Inglês', bonus: 15 }], equipped: [{ name: 'Soco Inglês', bonus: 15 }] }));
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 100 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'item equipado não anuncia');
   // Membro em campo.
   await saveAs(seller.cookie, baseSave({
@@ -317,11 +317,11 @@ function baseSave(over = {}) {
       daniel: { level: 10, xp: 0, hp: null, rolledStats: { hp: 36, atk: 28, def: 20 } },
     },
   }));
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'member', name: 'Daniel', memberId: 'daniel', pricePix: 100 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'member', name: 'Daniel', memberId: 'daniel', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 400, 'membro em campo não anuncia (M12)');
   // Membro fora de campo: anuncia, reserva, cancela e volta.
   await saveAs(seller.cookie, sellerSave);
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'member', name: 'Daniel', memberId: 'daniel', pricePix: 250 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'member', name: 'Daniel', memberId: 'daniel', pricePix: 250 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   const memberListing = t.b.id;
   sv = await getSave(seller.cookie);
@@ -357,7 +357,7 @@ function baseSave(over = {}) {
   assert.strictEqual((await db.getListingById(saleListing)).status, 'sold');
   // Cancelar venda (m20): anuncia outro item, compra, cancela — item volta.
   // (Usa o Soco Inglês: o Cano de Ferro ainda tem o anúncio de R$ 5.000 aberto.)
-  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 100 }) });
+  t = await call(seller.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Soco Inglês', pricePix: 100 , sellerPixKey: 'vendedor@pix'}) });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   const cancelListing = t.b.id;
   t = await call(buyer.cookie, '/api/rmt/buy', { method: 'POST', body: JSON.stringify({ listingId: cancelListing }) });

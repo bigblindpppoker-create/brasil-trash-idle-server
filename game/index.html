@@ -583,6 +583,8 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .rmt-tag{display:inline-block;background:#0f766e;color:#ecfdf5;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;letter-spacing:.4px}
 .rmt-tag.gold{background:#8a6d1f;color:#fef9c3}
 .rmt-price-input{width:118px;background:#0a0a0a;border:3px solid #000;box-shadow:inset 0 0 0 2px #134e4a;border-radius:5px;color:#5eead4;font:inherit;font-weight:800;font-size:15px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.rmt-pixkey-input{flex:1;min-width:190px;background:#0a0a0a;border:3px solid #000;box-shadow:inset 0 0 0 2px #134e4a;border-radius:5px;color:#fde68a;font:inherit;font-weight:700;font-size:14px;padding:8px 10px}
+.bag-sell .rmt-pixkey-input{flex:1;min-width:180px}
 .rmt-empty{background:#0d1512;border:3px dashed #0f766e;border-radius:6px;padding:26px 18px;text-align:center}
 .owner-sales{margin-top:16px;border:3px solid #8a6d1f;background:#1c1603;border-radius:5px;padding:12px 14px;box-shadow:3px 3px 0 #000}
 .owner-sales h2{font-family:"Press Start 2P",monospace;font-size:12px;color:#fef9c3;margin:0 0 4px;text-shadow:2px 2px 0 #000}
@@ -1086,7 +1088,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 
         <div id="rmtSellView" class="hidden">
           <div class="market-cat-head">
-            <div><h2>Anunciar item dropado</h2><p>Escolhe um loot raro da sua mochila, define o preço em reais e anuncia. O item sai da mochila enquanto o anúncio estiver no ar — cancelar devolve ele. Buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos nem anunciados.</p></div>
+            <div><h2>Anunciar item dropado</h2><p>Escolhe um loot raro da sua mochila, define o preço em reais, digita <b>sua chave Pix</b> e anuncia. O repasse de 90% depois da venda vai pra essa chave — sem ela não dá pra anunciar. O item sai da mochila enquanto o anúncio estiver no ar — cancelar devolve ele. Buffs do Shop (Aura e Luvas de Saque) não podem ser vendidos nem anunciados.</p></div>
           </div>
           <div class="rmt-list" id="rmtSellItems" aria-label="Seus itens dropados pra anunciar"></div>
           <div class="market-cat-head" style="margin-top:14px">
@@ -1469,7 +1471,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   </div>
   <p class="bag-gold">🪙 Seu ouro: <b id="bagGoldVal">0</b></p>
   <p class="bag-note">Item equipado vale <b>só pro personagem</b> que está com ele. Pra tirar de um personagem e passar pra outro, <b>desequipar custa 15.000 de ouro</b> — o item volta pra mochila.</p>
-  <p class="bag-note">📣 <b>Anunciar pra venda (RMT · Pix):</b> só dá pra anunciar o que está <b>na mochila, desequipado</b> — item <b>equipado num personagem NÃO pode</b> ser anunciado: desequipa ele primeiro pra ele voltar pra mochila. Personagem da equipe também dá pra anunciar, desde que <b>não esteja em campo</b>. Em cada anúncio, <b>você digita o valor em Pix (R$)</b> que quer por ele. Anunciou, o item/personagem sai da bolsa enquanto o anúncio estiver no ar — cancelar o anúncio no menu <b>RMT · Pix</b> devolve ele. <b>Buffs do Shop (Aura e Luvas de Saque) NÃO podem ser vendidos nem anunciados.</b></p>
+  <p class="bag-note">📣 <b>Anunciar pra venda (RMT · Pix):</b> só dá pra anunciar o que está <b>na mochila, desequipado</b> — item <b>equipado num personagem NÃO pode</b> ser anunciado: desequipa ele primeiro pra ele voltar pra mochila. Personagem da equipe também dá pra anunciar, desde que <b>não esteja em campo</b>. Em cada anúncio, <b>você digita o valor em Pix (R$)</b> que quer por ele e <b>sua chave Pix</b> — o repasse de 90% depois da venda vai pra essa chave. Anunciou, o item/personagem sai da bolsa enquanto o anúncio estiver no ar — cancelar o anúncio no menu <b>RMT · Pix</b> devolve ele. <b>Buffs do Shop (Aura e Luvas de Saque) NÃO podem ser vendidos nem anunciados.</b></p>
   <h4 class="bag-section">⚔ EQUIPADOS — NÃO DÁ PRA ANUNCIAR</h4>
   <div id="bagEquipped"></div>
   <h4 class="bag-section">🎒 NA MOCHILA — LOOT RARO</h4>
@@ -2862,6 +2864,23 @@ $("marketChooseBtn").addEventListener("click", function(){ if(S.fighter){ select
 function fmtBRL(n){ n = Number(n) || 0; return "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 }); }
 function rmtParseRefPrice(str){ var m = String(str || "").replace(/\./g, "").match(/(\d+),(\d{2})/); return m ? parseFloat(m[1] + "." + m[2]) : 100; }
 function rmtReadPrice(input){ var v = parseFloat(String((input && input.value) || "").replace(/\./g, "").replace(",", ".")); if(isNaN(v) || v <= 0) return 0; return Math.round(v * 100) / 100; }
+/* Chave Pix do vendedor: OBRIGATÓRIA em todo anúncio — é para onde vai
+   o repasse de 90% depois da venda. Sem ela, o dono não tem como pagar
+   um vendedor que ele não conhece. A chave fica guardada no anúncio e
+   só o dono vê, no painel VENDAS / REPASSES; nunca aparece para outros
+   jogadores. A última chave digitada fica salva neste navegador, para
+   não ter que digitar de novo a cada anúncio. */
+function rmtReadPixKey(input){ return String((input && input.value) || "").trim(); }
+function rmtPixKeyValid(key){ return !!key && key.length >= 4 && key.length <= 100 && !/\s/.test(key); }
+function rmtPixKeyInput(name){
+  var inp = document.createElement("input"); inp.type = "text"; inp.className = "rmt-pixkey-input";
+  inp.placeholder = "Sua chave Pix (CPF, e-mail, telefone ou aleatória)";
+  inp.setAttribute("aria-label", "Sua chave Pix pra receber o repasse de " + name);
+  inp.setAttribute("autocomplete", "off");
+  try{ var saved = window.localStorage && localStorage.getItem("bti_seller_pix_key"); if(saved) inp.value = saved; }catch(e){}
+  return inp;
+}
+function rmtSavePixKey(key){ try{ if(window.localStorage) localStorage.setItem("bti_seller_pix_key", key); }catch(e){} }
 var RMT_MEMBER_SUGGEST = { comum:90, incomum:220, raro:650, ultra:2400 };
 var rmtMode = "buy"; /* "buy" (Comprar) ou "sell" (Anunciar) */
 var rmtCat = "all";  /* "all" | "items" | "members" | "mine" */
@@ -2955,10 +2974,11 @@ function renderRmtSellView(){
     var inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.className = "rmt-price-input";
     inp.value = rmtParseRefPrice(it.price).toFixed(2).replace(".", ",");
     inp.setAttribute("aria-label", "Preço em reais pra anunciar " + it.name);
+    var keyInp = rmtPixKeyInput(it.name);
     var btn = document.createElement("button"); btn.className = "btn small"; btn.type = "button"; btn.textContent = "📣 Anunciar";
     btn.setAttribute("aria-label", "Anunciar " + it.name + " no RMT");
-    btn.addEventListener("click", function(){ rmtCreateItemListing(idx, inp); });
-    d.appendChild(inp); d.appendChild(btn); itemsBox.appendChild(d);
+    btn.addEventListener("click", function(){ rmtCreateItemListing(idx, inp, keyInp); });
+    d.appendChild(inp); d.appendChild(keyInp); d.appendChild(btn); itemsBox.appendChild(d);
   });
   var recruits = S.recruits || [];
   if(!recruits.length){
@@ -2976,11 +2996,12 @@ function renderRmtSellView(){
     var inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.className = "rmt-price-input";
     inp.value = (RMT_MEMBER_SUGGEST[r.rarity] || 100).toFixed(2).replace(".", ",");
     inp.setAttribute("aria-label", "Preço em reais pra anunciar " + r.name);
+    var keyInp = rmtPixKeyInput(r.name);
     var btn = document.createElement("button"); btn.className = "btn small"; btn.type = "button"; btn.textContent = "📣 Anunciar";
     btn.setAttribute("aria-label", "Anunciar o membro " + r.name + " no RMT");
     if(inField){ btn.disabled = true; btn.title = "Ele está em campo — troca ele antes de anunciar."; }
-    btn.addEventListener("click", function(){ rmtCreateMemberListing(r.id, inp); });
-    d.appendChild(inp); d.appendChild(btn); memBox.appendChild(d);
+    btn.addEventListener("click", function(){ rmtCreateMemberListing(r.id, inp, keyInp); });
+    d.appendChild(inp); d.appendChild(keyInp); d.appendChild(btn); memBox.appendChild(d);
   });
 }
 function renderRmt(){
@@ -3011,7 +3032,7 @@ function rmtAfterChange(){
   if(typeof renderTeam === "function") renderTeam();
   if(typeof updateHUD === "function") updateHUD();
 }
-function rmtCreateItemListing(invIdx, priceInput){
+function rmtCreateItemListing(invIdx, priceInput, pixKeyInput){
   var it = S.inventory[invIdx]; if(!it) return;
   /* Buffs do Shop NUNCA podem ser vendidos (decisão do Lucas, 2026-12-07):
      Aura e Luvas de Saque são buffs de tempo da loja dos donos — só os
@@ -3023,12 +3044,15 @@ function rmtCreateItemListing(invIdx, priceInput){
   var price = rmtReadPrice(priceInput);
   var note = $("rmtSellNote");
   if(!price){ if(note) note.textContent = "Define um preço válido em reais pra anunciar " + it.name + "."; toast("Preço inválido — digita um valor em reais maior que zero."); return; }
+  var pixKey = rmtReadPixKey(pixKeyInput);
+  if(!rmtPixKeyValid(pixKey)){ if(note) note.textContent = "Digita sua chave Pix pra anunciar " + it.name + " — é pra onde vai o repasse de 90% depois da venda."; toast("Falta sua chave Pix — digita ela, que é pra onde vai o repasse de 90% depois da venda."); return; }
   /* AUTORIDADE DO SERVIDOR (G4/M9): com BTI, o anúncio vai pro
      servidor, que reserva o item no anúncio — o cliente só mostra. */
   if(window.BTI && typeof window.BTI.announce === "function"){
     var nm = it.name, bn = it.bonus, mp = it.map, pr = it.price;
-    window.BTI.announce("item", it.name, null, price, "").then(function(res){
+    window.BTI.announce("item", it.name, null, price, pixKey).then(function(res){
       if(!res || res.error){ toast("Não deu pra anunciar: " + ((res && res.error) || "tente de novo.")); return; }
+      rmtSavePixKey(pixKey);
       S.rmtListings.push({ id: res.id, kind:"item", name:nm, bonus:bn, map:mp, price:pr, pricePix:price, seller:(S.name && S.name.trim()) || "Você", mine:true, item:{ name:nm, bonus:bn, map:mp, price:pr } });
       log("📣 <b>RMT:</b> você anunciou <b>" + nm + "</b> por <b>" + fmtBRL(price) + "</b> via Pix. O item saiu da mochila enquanto o anúncio estiver no ar.");
       toast("Anúncio criado: " + nm + " por " + fmtBRL(price) + ".");
@@ -3044,18 +3068,21 @@ function rmtCreateItemListing(invIdx, priceInput){
   rmtMode = "buy"; rmtCat = "mine";
   rmtAfterChange();
 }
-function rmtCreateMemberListing(recruitId, priceInput){
+function rmtCreateMemberListing(recruitId, priceInput, pixKeyInput){
   var entry = recruitEntryById(recruitId); if(!entry) return;
   if(S.fighter && S.fighter.id === recruitId){ toast(entry.name + " está em campo — coloca outro em campo antes de anunciar ele."); return; }
   var price = rmtReadPrice(priceInput);
   var note = $("rmtSellNote");
   if(!price){ if(note) note.textContent = "Define um preço válido em reais pra anunciar " + entry.name + "."; toast("Preço inválido — digita um valor em reais maior que zero."); return; }
+  var pixKey = rmtReadPixKey(pixKeyInput);
+  if(!rmtPixKeyValid(pixKey)){ if(note) note.textContent = "Digita sua chave Pix pra anunciar " + entry.name + " — é pra onde vai o repasse de 90% depois da venda."; toast("Falta sua chave Pix — digita ela, que é pra onde vai o repasse de 90% depois da venda."); return; }
   /* AUTORIDADE DO SERVIDOR (G4/M9): com BTI, o anúncio vai pro
      servidor, que reserva o membro no anúncio — o cliente só mostra. */
   if(window.BTI && typeof window.BTI.announce === "function"){
     var entryCopy = entry;
-    window.BTI.announce("member", entry.name, recruitId, price, "").then(function(res){
+    window.BTI.announce("member", entry.name, recruitId, price, pixKey).then(function(res){
       if(!res || res.error){ toast("Não deu pra anunciar: " + ((res && res.error) || "tente de novo.")); return; }
+      rmtSavePixKey(pixKey);
       var es = recruitEntryStats(entryCopy);
       S.rmtListings.push({ id: res.id, kind:"member", name:entryCopy.name, role:entryCopy.role, rarity:entryCopy.rarity, img:entryCopy.img || rmtMemberImg({ kind:"member", memberId:recruitId, name:entryCopy.name }), combat:entryCopy.combat, weapon:entryCopy.weapon,
         level:(es ? es.level : entryCopy.level), hp:(es ? es.hp : null), dmg:(es ? es.dmg : entryCopy.dmg), def:(es ? es.def : null),
@@ -3453,9 +3480,11 @@ function renderOwnerSalesPanel(){
         "<button class='btn small danger' type='button' data-sale-action='cancel' data-sale-id='" + escHtml(sale.id) + "' aria-label='Cancelar venda de " + escHtml(sale.name) + "'>Cancelar venda</button>";
     } else if(sale.status === "entregue"){
       html += "<button class='btn' type='button' data-sale-action='queue-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Colocar venda de " + escHtml(sale.name) + " na fila de repasse'>Fila de repasse</button>" +
+        (sale.seller_pix_key ? "<button class='btn small' type='button' data-sale-action='copy-pix-key' data-sale-id='" + escHtml(sale.id) + "' aria-label='Copiar a chave Pix do vendedor de " + escHtml(sale.name) + "'>📋 Copiar chave Pix</button>" : "") +
         "<button class='btn small' type='button' data-sale-action='redeliver' data-sale-id='" + escHtml(sale.id) + "' aria-label='Reentregar " + escHtml(sale.name) + " ao comprador'>↻ Reentregar ao comprador</button>";
     } else if(sale.status === "repasse_pendente"){
       html += "<button class='btn' type='button' data-sale-action='mark-payout' data-sale-id='" + escHtml(sale.id) + "' aria-label='Marcar repasse da venda de " + escHtml(sale.name) + " como feito'>Marcar repasse como feito</button>" +
+        (sale.seller_pix_key ? "<button class='btn small' type='button' data-sale-action='copy-pix-key' data-sale-id='" + escHtml(sale.id) + "' aria-label='Copiar a chave Pix do vendedor de " + escHtml(sale.name) + "'>📋 Copiar chave Pix</button>" : "") +
         "<button class='btn small' type='button' data-sale-action='redeliver' data-sale-id='" + escHtml(sale.id) + "' aria-label='Reentregar " + escHtml(sale.name) + " ao comprador'>↻ Reentregar ao comprador</button>";
     } else if(sale.status === "repassado"){
       html += "<button class='btn small' type='button' data-sale-action='redeliver' data-sale-id='" + escHtml(sale.id) + "' aria-label='Reentregar " + escHtml(sale.name) + " ao comprador'>↻ Reentregar ao comprador</button>";
@@ -3469,6 +3498,16 @@ function renderOwnerSalesPanel(){
       var action = btn.getAttribute("data-sale-action");
       var sale = null;
       (__ownerSalesCache || []).forEach(function(x){ if(x.id === saleId) sale = x; });
+      if(action === "copy-pix-key"){
+        /* Só copia a chave Pix do vendedor (que só o dono vê) para
+           colar no app do banco na hora do repasse de 90%. */
+        var key = sale ? (sale.seller_pix_key || "") : "";
+        if(!key){ toast("Essa venda não tem chave Pix do vendedor."); return; }
+        var doneCopy = function(){ toast("Chave Pix do vendedor copiada: " + key); };
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(key).then(doneCopy, function(){ toast("Chave Pix do vendedor: " + key); }); }
+        else { toast("Chave Pix do vendedor: " + key); }
+        return;
+      }
       var what = sale ? sale.name + " por " + fmtBRL(sale.price_pix) : "esta venda";
       var msg = {
         "mark-paid": "Confirmar que o Pix de " + what + " caiu na conta do jogo e marcar como pago?",
@@ -7191,10 +7230,12 @@ function bagSellControls(defaultPriceStr, name, onAnnounce){
   var inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.className = "rmt-price-input";
   inp.value = defaultPriceStr;
   inp.setAttribute("aria-label", "Valor em Pix, em reais, pra anunciar " + name);
+  var keyLab = document.createElement("label"); keyLab.textContent = "Sua chave Pix (repasse):";
+  var keyInp = rmtPixKeyInput(name);
   var btn = document.createElement("button"); btn.className = "btn small"; btn.type = "button"; btn.textContent = "📣 Anunciar pra venda";
   btn.setAttribute("aria-label", "Anunciar " + name + " pra venda por Pix");
-  btn.addEventListener("click", function(){ onAnnounce(inp); });
-  wrap.appendChild(lab); wrap.appendChild(inp); wrap.appendChild(btn);
+  btn.addEventListener("click", function(){ onAnnounce(inp, keyInp); });
+  wrap.appendChild(lab); wrap.appendChild(inp); wrap.appendChild(keyLab); wrap.appendChild(keyInp); wrap.appendChild(btn);
   return wrap;
 }
 /* botão Anunciar DESLIGADO dos itens equipados: item equipado num
@@ -7207,26 +7248,28 @@ function bagEquippedAnnounceBtn(it){
   b.setAttribute("aria-label", "Anunciar " + it.name + " — bloqueado: item equipado não pode ser anunciado, desequipa antes");
   return b;
 }
-function announceItemFromBag(invIdx, priceInput){
+function announceItemFromBag(invIdx, priceInput, pixKeyInput){
   var note = $("bagSellNote");
   var it = S.inventory[invIdx];
   if(!it){ toast("Esse item não está mais na mochila."); renderBag(); return; }
   if((S.equipped || []).indexOf(it) >= 0){ toast(it.name + " está equipado num personagem — desequipa ele antes de anunciar."); return; }
   var price = rmtReadPrice(priceInput);
   if(!price){ if(note) note.textContent = "Digita o valor em Pix (R$) que você quer por " + it.name + " — tem que ser maior que zero."; toast("Preço inválido — digita o valor em Pix (R$) maior que zero pra anunciar " + it.name + "."); return; }
+  if(!rmtPixKeyValid(rmtReadPixKey(pixKeyInput))){ if(note) note.textContent = "Digita sua chave Pix pra anunciar " + it.name + " — é pra onde vai o repasse de 90% depois da venda."; toast("Falta sua chave Pix — digita ela, que é pra onde vai o repasse de 90% depois da venda."); return; }
   var nm = it.name;
-  rmtCreateItemListing(invIdx, priceInput);
+  rmtCreateItemListing(invIdx, priceInput, pixKeyInput);
   if(note) note.textContent = "✅ Anúncio criado: " + nm + " por " + fmtBRL(price) + " via Pix — tá no ar em RMT · Pix → Meus anúncios. Cancelar o anúncio devolve o item pra mochila.";
 }
-function announceMemberFromBag(recruitId, priceInput){
+function announceMemberFromBag(recruitId, priceInput, pixKeyInput){
   var note = $("bagSellNote");
   var entry = recruitEntryById(recruitId);
   if(!entry){ toast("Esse personagem não está na sua equipe."); renderBag(); return; }
   if(S.fighter && S.fighter.id === recruitId){ if(note) note.textContent = entry.name + " está em campo — coloca outro personagem em campo antes de anunciar ele."; toast(entry.name + " está em campo — troca ele antes de anunciar."); return; }
   var price = rmtReadPrice(priceInput);
   if(!price){ if(note) note.textContent = "Digita o valor em Pix (R$) que você quer por " + entry.name + " — tem que ser maior que zero."; toast("Preço inválido — digita o valor em Pix (R$) maior que zero pra anunciar " + entry.name + "."); return; }
+  if(!rmtPixKeyValid(rmtReadPixKey(pixKeyInput))){ if(note) note.textContent = "Digita sua chave Pix pra anunciar " + entry.name + " — é pra onde vai o repasse de 90% depois da venda."; toast("Falta sua chave Pix — digita ela, que é pra onde vai o repasse de 90% depois da venda."); return; }
   var nm = entry.name;
-  rmtCreateMemberListing(recruitId, priceInput);
+  rmtCreateMemberListing(recruitId, priceInput, pixKeyInput);
   if(note) note.textContent = "✅ Anúncio criado: " + nm + " por " + fmtBRL(price) + " via Pix — tá no ar em RMT · Pix → Meus anúncios. Cancelar o anúncio traz ele de volta pra equipe.";
 }
 function renderInventory(){
@@ -7268,7 +7311,7 @@ function renderInventory(){
     d.appendChild(btn);
     /* item NA MOCHILA (desequipado): pode anunciar pra venda — o player
        digita o valor em Pix (R$) que quer por ele */
-    d.appendChild(bagSellControls(rmtParseRefPrice(it.price).toFixed(2).replace(".", ","), it.name, function(inp){ announceItemFromBag(idx, inp); }));
+    d.appendChild(bagSellControls(rmtParseRefPrice(it.price).toFixed(2).replace(".", ","), it.name, function(inp, keyInp){ announceItemFromBag(idx, inp, keyInp); }));
     box.appendChild(d);
   });
   var mk = $("marketList"); mk.innerHTML = "";
@@ -7323,7 +7366,7 @@ function renderBag(){
     d.appendChild(btn);
     /* item NA MOCHILA (desequipado): pode anunciar pra venda direto da
        Bolsa — o player digita o valor em Pix (R$) que quer por ele */
-    d.appendChild(bagSellControls(rmtParseRefPrice(it.price).toFixed(2).replace(".", ","), it.name, function(inp){ announceItemFromBag(idx, inp); }));
+    d.appendChild(bagSellControls(rmtParseRefPrice(it.price).toFixed(2).replace(".", ","), it.name, function(inp, keyInp){ announceItemFromBag(idx, inp, keyInp); }));
     invBox.appendChild(d);
   });
   /* PERSONAGENS da equipe na Bolsa: recruta fora de campo pode ser
@@ -7351,7 +7394,7 @@ function renderBag(){
       }
       d.innerHTML = "<img class='bag-char-img pixel' src='" + o.img + "' alt=''><div class='grow'><b>" + o.name + "</b><small>" + small + status + "</small></div>";
       if(entry && !inField){
-        d.appendChild(bagSellControls((RMT_MEMBER_SUGGEST[entry.rarity] || 100).toFixed(2).replace(".", ","), entry.name, function(inp){ announceMemberFromBag(id, inp); }));
+        d.appendChild(bagSellControls((RMT_MEMBER_SUGGEST[entry.rarity] || 100).toFixed(2).replace(".", ","), entry.name, function(inp, keyInp){ announceMemberFromBag(id, inp, keyInp); }));
       } else {
         var ab = document.createElement("button"); ab.className = "btn small"; ab.type = "button"; ab.textContent = "📣 Anunciar";
         ab.disabled = true;

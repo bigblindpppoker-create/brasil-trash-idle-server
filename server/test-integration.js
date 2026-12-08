@@ -153,7 +153,7 @@ async function main() {
 
   // --- 5. RMT: lista enriquecida (mine + detalhes) ---
   await saveAs(alice.cookie, baseSave({ inventory: [{ name: 'Soco Inglês', bonus: 15 }], gold: 5000 }));
-  t = await call(alice.cookie, '/api/rmt/announce', { method: 'POST', body: { kind: 'item', name: 'Soco Inglês', pricePix: 100 } });
+  t = await call(alice.cookie, '/api/rmt/announce', { method: 'POST', body: { kind: 'item', name: 'Soco Inglês', pricePix: 100, sellerPixKey: 'alice@pix' } });
   assert.strictEqual(t.s, 200, JSON.stringify(t.b));
   const listingId = t.b.id;
   t = await call(bob.cookie, '/api/rmt/list');

@@ -83,7 +83,7 @@ delete process.env.PIX_KEY;
   assert.strictEqual(t.s, 429, '2ª mensagem em < 2 s é 429');
 
   // --- Chat RMT: anúncio posta sozinho ---
-  t = await call(alice.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 10 }) });
+  t = await call(alice.cookie, '/api/rmt/announce', { method: 'POST', body: JSON.stringify({ kind: 'item', name: 'Cano de Ferro', pricePix: 10 , sellerPixKey: 'alice@pix'}) });
   assert.strictEqual(t.s, 200, JSON.stringify(t));
   t = await call(bob.cookie, '/api/chat?room=rmt');
   assert.strictEqual(t.b.messages.length, 1, 'anúncio aparece no chat rmt');
