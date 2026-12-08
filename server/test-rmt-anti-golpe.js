@@ -68,6 +68,14 @@ delete process.env.RMT_OWNER_USER_ID;
   const buyer2Id = await db.userIdForToken(buyer2.cookie.split('=')[1]);
   process.env.RMT_OWNER_USER_ID = sellerId; // dono = vendedor (Lucas)
 
+  // ---- 0. Reserva padrão é 10 min (decisão do Lucas, 2026-12-08) ----
+  delete process.env.RMT_RESERVATION_MS;
+  assert.strictEqual(rmtPix.reservationMs(), 10 * 60 * 1000, 'reserva padrão: 10 minutos');
+  const now = Date.now();
+  assert.strictEqual(rmtPix.isReservationExpired({ status: 'aguardando_pagamento', created_at: now - 9 * 60 * 1000 }, now), false, 'com 9 min ainda não expirou');
+  assert.strictEqual(rmtPix.isReservationExpired({ status: 'aguardando_pagamento', created_at: now - 11 * 60 * 1000 }, now), true, 'com 11 min já expirou');
+  assert.strictEqual(rmtPix.isReservationExpired({ status: 'pago', created_at: now - 60 * 60 * 1000 }, now), false, 'venda paga não expira');
+
   // ---- 1/2/3. Corrida na reserva + venda duplicada ----
   const sellerSave = baseSave('lucas');
   sellerSave.inventory = [{ name: 'Cano de Ferro', bonus: 26 }];

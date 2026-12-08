@@ -1546,7 +1546,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
   <p style="line-height:1.6;color:var(--muted)">Você está comprando:</p>
   <div class="pixcode" id="pixDialogItem">—</div>
   <div id="pixQrWrap" style="text-align:center;margin:12px 0 4px"></div>
-  <p style="font-size:13px;color:var(--muted);line-height:1.55;margin:6px 0">Escaneie o QR no app do banco ou copie o código abaixo. Depois de pagar, avise o vendedor — o <b style="color:#fff">Lucas confere no app do banco e marca como pago</b>, e aí o item/membro é entregue pra você.</p>
+  <p style="font-size:13px;color:var(--muted);line-height:1.55;margin:6px 0">Escaneie o QR no app do banco ou copie o código abaixo. <b style="color:#fff">Você tem 10 minutos para pagar</b> — depois disso a reserva expira e o anúncio volta para o vendedor. Depois de pagar, avise o vendedor — o <b style="color:#fff">Lucas confere no app do banco e marca como pago</b>, e aí o item/membro é entregue pra você. A entrega pode demorar até 1 dia, porque a confirmação do pagamento é manual pelo dono.</p>
   <div class="pixcode" id="pixDialogCode" style="word-break:break-all;font-size:12px;max-height:110px;overflow-y:auto">—</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
     <button class="btn" id="pixCopyBtn" type="button">📋 Copiar código Pix</button>
@@ -3161,8 +3161,8 @@ function openPixBuy(l){
     }
     if(qrWrap) qrWrap.innerHTML = res.pix.qrSvg || "";
     if(codeBox) codeBox.textContent = res.pix.payload || "";
-    log("💸 <b>RMT:</b> compra de <b>" + l.name + "</b> por <b>" + fmtBRL(res.price) + "</b> criada — pague o Pix pelo QR ou pelo código copia-e-cola. O Lucas confirma no app do banco e marca como pago, e aí o item/membro é entregue.");
-    toast("QR do Pix gerado — pague no app do banco!");
+    log("💸 <b>RMT:</b> compra de <b>" + l.name + "</b> por <b>" + fmtBRL(res.price) + "</b> criada — pague o Pix pelo QR ou pelo código copia-e-cola em até <b>10 minutos</b> (depois a reserva expira e o anúncio volta pro vendedor). O Lucas confirma no app do banco e marca como pago, e aí o item/membro é entregue — a entrega pode demorar até 1 dia, porque a confirmação é manual.");
+    toast("QR do Pix gerado — você tem 10 minutos pra pagar!");
   }).catch(function(){
     if(qrWrap) qrWrap.innerHTML = "<p style='color:#fca5a5'>Falha de conexão — não deu pra gerar o QR. Tente de novo.</p>";
   });

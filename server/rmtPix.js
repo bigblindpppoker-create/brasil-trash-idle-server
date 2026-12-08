@@ -48,11 +48,13 @@ const TRANSITIONS = {
 // Reserva de compra: quanto tempo um comprador pode segurar um anúncio
 // (aguardando_pagamento) antes de a reserva expirar e o item voltar ao
 // vendedor. Sem isso, um comprador travava o item do vendedor para
-// sempre sem pagar. Padrão 24 h; RMT_RESERVATION_MS sobrescreve.
+// sempre sem pagar. Padrão 10 min (decisão do Lucas, 2026-12-08: 24 h
+// era muito — um clique por engano travava o anúncio por um dia);
+// RMT_RESERVATION_MS sobrescreve.
 function reservationMs() {
   const n = Number(process.env.RMT_RESERVATION_MS || '');
   if (Number.isFinite(n) && n > 0) return n;
-  return 24 * 3600 * 1000;
+  return 10 * 60 * 1000;
 }
 function isReservationExpired(sale, now) {
   return Boolean(sale && sale.status === 'aguardando_pagamento'
